@@ -776,14 +776,20 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
+    const idempKey = `IDEMP-${currentCargoData.id}-S${stage}-${avsecDecision}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
     fetch('api/simulate.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
         body: JSON.stringify({
             cargo_id: currentCargoData.id,
             stage: stage,
             action: actionParam,
-            avsec_decision: avsecDecision
+            avsec_decision: avsecDecision,
+            idempotency_key: idempKey
         })
     })
     .then(r => r.json())
@@ -982,6 +988,10 @@ function triggerAutoRun() {
                         initSimulation(currentCargoData.id, res.cargo ? parseInt(res.cargo.current_stage || 7) : 7, currentSystemDashboard);
                     });
                 } else {
+                    if (res.cargo) currentCargoData = res.cargo;
+                    if (res.payload) currentMasterPayload = res.payload;
+                    if (res.loadmaster_agent) currentLoadmasterDecision = res.loadmaster_agent;
+                    if (Array.isArray(res.ulds)) currentUldsList = res.ulds;
                     Swal.fire({
                         title: 'Peringatan',
                         text: res.message,
@@ -990,6 +1000,8 @@ function triggerAutoRun() {
                         color: '#0D1C42',
                         confirmButtonColor: '#087F8A',
                         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                    }).then(() => {
+                        initSimulation(currentCargoData.id, res.cargo ? parseInt(res.cargo.current_stage || currentStageView) : currentStageView, currentSystemDashboard);
                     });
                 }
             })
@@ -1140,10 +1152,11 @@ function updatePayloadInspector(stage) {
                 "iata_special_handling": isHea ? "HEA (Heavy Cargo >=150kg)" : "GEN (General Cargo)"
             },
             "flight_loading_criteria": {
-                "max_ake_net_payload_kg": 1513.0,
-                "max_uld_gross_weight_kg": 1588.0,
-                "aircraft_type": "Boeing 737-800F (GA-707)",
-                "criteria_status": actual <= 1513.0 ? "APPROVED_FOR_AKE_LOADING" : "REQUIRES_PMC_OR_BREAKBULK"
+                "uld_type": c.uld_type || "AKE",
+                "max_net_payload_kg": (c.uld_type === 'PMC') ? 6690.0 : 1513.0,
+                "max_uld_gross_weight_kg": parseFloat(c.uld_max_weight || (c.uld_type === 'PMC' ? 6800.0 : 1588.0)),
+                "aircraft_type": `${c.aircraft_type || 'Boeing 737-800F'} (${c.flight_number || 'GA-707'})`,
+                "criteria_status": actual <= ((c.uld_type === 'PMC') ? 6690.0 : 1513.0) ? `APPROVED_FOR_${c.uld_type || 'AKE'}_LOADING` : "REQUIRES_PMC_OR_BREAKBULK"
             },
             "weighed_at": new Date().toISOString()
         };
@@ -1158,51 +1171,80 @@ function updatePayloadInspector(stage) {
         };
     } else if (stage === 6) {
         const netCargo = c.actual_weight_kg ? parseFloat(c.actual_weight_kg) : parseFloat(c.declared_weight_kg || 150.0);
-        const tareWeight = 75.0;
+        const uldTypeCode = (c.uld_type || 'AKE').toUpperCase();
+        const tareWeight = (uldTypeCode === 'PMC') ? 110.0 : 75.0;
         const grossWeight = +(netCargo + tareWeight).toFixed(2);
-        const maxCapacity = parseFloat(c.uld_max_weight || 1588.0);
+        const maxCapacity = parseFloat(c.uld_max_weight || (uldTypeCode === 'PMC' ? 6800.0 : 1588.0));
         const isOverload = grossWeight > maxCapacity;
         const utilPct = +((grossWeight / maxCapacity) * 100).toFixed(1);
+        const commType = (c.commodity_type || 'GENERAL').toUpperCase();
+        const thermalZone = commType === 'PHARMA' ? 'COLD_STORAGE_PHARMA_2_8C' : (commType === 'PERISHABLE' ? 'CHILLER_BAY_4_10C' : 'AMBIENT_HIGHBAY');
 
         currentRequestJson = {
             "event_type": "ULD_CONSOLIDATION_AND_LOAD_PLANNING",
             "cargo_id": c.id,
             "target_uld": {
                 "uld_code": c.uld_code || "AKE-12345-GA",
-                "uld_type": c.uld_type || "AKE",
+                "uld_type": uldTypeCode,
                 "tare_weight_kg": tareWeight,
                 "net_cargo_weight_kg": netCargo,
                 "gross_uld_weight_kg": grossWeight,
                 "max_certified_capacity_kg": maxCapacity,
                 "utilization_percent": utilPct,
-                "structural_status": isOverload ? "OVERLOAD_EXCEEDS_AKE_LIMIT" : "COMPLIANT_WITHIN_AKE_LIMIT"
+                "structural_status": isOverload ? `OVERLOAD_EXCEEDS_${uldTypeCode}_LIMIT` : `COMPLIANT_WITHIN_${uldTypeCode}_LIMIT`
             },
             "weight_and_balance_engine": {
-                "aircraft": "Boeing 737-800F",
-                "assigned_compartment": c.compartment || "AFT-LOWER-1",
-                "center_of_gravity_index": 28.4,
+                "aircraft": c.aircraft_type || "Boeing 737-800F",
+                "assigned_compartment": c.compartment || (uldTypeCode === 'PMC' ? "MAIN-DECK-01" : "AFT-LOWER-1"),
+                "center_of_gravity_index": (currentLoadmasterDecision && currentLoadmasterDecision.cg_mac) ? currentLoadmasterDecision.cg_mac : 28.4,
                 "cg_safety_envelope": "18.0% - 34.0% MAC",
                 "within_safety_envelope": true,
                 "floor_load_limit_status": "WITHIN_STRUCTURAL_LIMIT"
+            },
+            "wcs_mhe_execution": {
+                "wcs_controller": "WCS-PLC-ASRS-01",
+                "actuator": "ETV (Elevating Transfer Vehicle) & AS-RS ULD Rack",
+                "thermal_zone": thermalZone,
+                "rack_cell_assigned": `ASRS-${uldTypeCode.slice(0, 3)}-${String(c.id || '01').slice(-2)}`,
+                "plc_command": "PUTAWAY_ULD_TO_AIRSIDE_STAGING",
+                "conveyor_transfer_status": "STORED_IN_ASRS_AWAITING_DEPARTURE"
             },
             "timestamp": new Date().toISOString()
         };
         currentResponseJson = {
             "status": isOverload ? "422_OVERLOAD_WARNING" : "200_OK",
             "message": isOverload 
-                ? `Beban gross ULD (${grossWeight} kg) melebihi batas struktural kontainer AKE (1.588 kg). Diperlukan pengalihan ke palet PMC!` 
-                : `Kargo berhasil dikonsolidasikan ke dalam kontainer ULD ${c.uld_code || 'AKE-12345-GA'} (Gross: ${grossWeight} kg).`,
+                ? `Beban gross ULD (${grossWeight} kg) melebihi batas struktural kontainer ${uldTypeCode} (${maxCapacity} kg). Diperlukan pengalihan ke palet PMC!` 
+                : `Kargo berhasil dikonsolidasikan ke dalam kontainer ULD ${c.uld_code || 'AKE-12345-GA'} (Gross: ${grossWeight} kg) dan disimpan di rack AS/RS (${thermalZone}).`,
             "load_position_locked": !isOverload
         };
     } else if (stage === 7) {
         const isLoaded = (c.status === 'LOADED');
         const cargoWt = parseFloat(c.actual_weight_kg || c.declared_weight_kg || 150.0);
-        const grossUld = +(cargoWt + 75.0).toFixed(1);
+        const declaredWt7 = parseFloat(c.declared_weight_kg || cargoWt);
+        const uldType7 = (c.uld_type || 'AKE').toUpperCase();
+        const tareWt7 = (uldType7 === 'PMC') ? 110.0 : 75.0;
+        const grossUld = +(cargoWt + tareWt7).toFixed(1);
         const flightNum = c.flight_number || "GA-707";
         const dest = c.flight_destination || "DPS";
+        const comm7 = (c.commodity_type || 'GENERAL').toUpperCase();
+        const isIntl = (/SIN/i.test(dest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+        const devRatio = declaredWt7 > 0 ? Math.abs(cargoWt - declaredWt7) / declaredWt7 : 0;
+        const needsCca = devRatio > 0.05;
+        const mS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload) ? currentMasterPayload.stages['7'].request_payload : null;
+        const erpTotalIdr = (mS7Req && mS7Req.erp_finance_settlement && mS7Req.erp_finance_settlement.total_amount_idr)
+            ? mS7Req.erp_finance_settlement.total_amount_idr
+            : Math.round((cargoWt * 1850) + (comm7 === 'PHARMA' ? 350000 : 0));
+        const ceisaRef = (mS7Req && mS7Req.customs_ceisa_40 && mS7Req.customs_ceisa_40.document_number)
+            ? mS7Req.customs_ceisa_40.document_number
+            : ((isIntl ? 'NPE-CEISA4-' : 'REL-DOM-') + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + (String(c.id || '').slice(-5) || '00001'));
+        const erpInv = (mS7Req && mS7Req.erp_finance_settlement && mS7Req.erp_finance_settlement.invoice_number)
+            ? mS7Req.erp_finance_settlement.invoice_number
+            : `INV-ERP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(c.id || '').slice(-5) || '00001'}`;
+
         currentRequestJson = {
             "event_type": "FLIGHT_MANIFEST_FINALIZATION",
-            "flight_manifest_id": "FL-GA707-2026",
+            "flight_manifest_id": `FL-${flightNum.replace(/[^A-Z0-9]/g, '')}-2026`,
             "flight_number": flightNum,
             "loadsheet_number": `LS-${flightNum.replace(/[^A-Z0-9]/g, '')}-${(new Date()).toISOString().slice(0, 10).replace(/-/g, '')}`,
             "aircraft_type": c.aircraft_type || "Boeing 737-800F",
@@ -1216,13 +1258,31 @@ function updatePayloadInspector(stage) {
                 }
             ],
             "total_cargo_payload_kg": grossUld,
+            "customs_ceisa_40": {
+                "portal": isIntl ? "CEISA 4.0 Bea Cukai RI (Ekspor/Impor)" : "Domestik Non-Kepabeanan",
+                "document_type": isIntl ? "NPE / PEB Export Clearance" : "DO / CSD Domestic Clearance",
+                "customs_ref_number": ceisaRef,
+                "customs_status": isIntl ? "SPPB_NPE_GRANTED" : "EXEMPT_DOMESTIC_VERIFIED"
+            },
+            "erp_finance_settlement": {
+                "erp_system": "SAP S/4HANA & E-Billing Cargo",
+                "invoice_number": erpInv,
+                "chargeable_weight_kg": cargoWt,
+                "e_cca_adjustment_required": needsCca,
+                "total_charges_idr": erpTotalIdr,
+                "settlement_status": isLoaded ? "POSTED_AUTO_INVOICE" : "READY_FOR_POSTING"
+            },
             "departure_clearance": isLoaded ? "APPROVED" : "PENDING",
             "timestamp": new Date().toISOString()
         };
         currentResponseJson = {
             "status": isLoaded ? "200_OK_DISPATCHED" : "PENDING_EXECUTION",
+            "ceisa_customs_ref": ceisaRef,
+            "erp_invoice_id": erpInv,
+            "erp_total_idr": erpTotalIdr,
+            "e_cca_triggered": needsCca,
             "message": isLoaded
-                ? "SELESAI & TERKIRIM: Manifes penerbangan final telah diterbitkan. Kargo sudah dimuat ke pesawat & Loadsheet resmi terkirim ke kokpit & flight ops."
+                ? `SELESAI & TERKIRIM: Manifes ${flightNum} terbit, CEISA 4.0 (${ceisaRef}) & Auto-Invoice ERP (${erpInv}) tercatat.`
                 : "Menunggu eksekusi Tahap 7 untuk penerbitan manifes final & pemuatan ke pesawat.",
             "delivery_status": isLoaded ? "SENT_TO_COCKPIT_AND_LOADED" : "PENDING_DISPATCH",
             "electronic_loadsheet_status": isLoaded ? "SENT_TO_COCKPIT_EFB" : "DRAFT_AWAITING_DISPATCH",
@@ -1294,19 +1354,32 @@ function renderAuditTimeline(logs) {
     let html = '';
     logs.forEach(log => {
         const timeStr = new Date(log.timestamp).toLocaleTimeString();
+        const code = parseInt(log.http_status || 200, 10);
+        const isErr5xx = code >= 500;
+        const isWarn4xx = code >= 400 && code < 500;
+        const dotClass = isErr5xx ? 'bg-rose-600' : (isWarn4xx ? 'bg-amber-500' : 'bg-[#087F8A]');
+        const httpClass = isErr5xx
+            ? 'font-mono text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200'
+            : (isWarn4xx
+                ? 'font-mono text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200'
+                : 'font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200');
+        const idempTag = (log.id && String(log.id).startsWith('LOG-IDEMP-'))
+            ? '<span class="ml-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-50 text-[#087F8A] border border-teal-200 font-bold">IDEMPOTENT</span>'
+            : '';
+
         html += `
             <div class="p-3 rounded-xl bg-slate-50 border border-gray-200 text-xs hover:border-[#0CA1AF] transition-colors">
                 <div class="flex items-center justify-between mb-1">
                     <span class="font-bold text-[#0D1C42] flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-[#087F8A] mr-2"></span>
-                        Tahap ${log.stage}: ${log.stage_name}
+                        <span class="w-2 h-2 rounded-full ${dotClass} mr-2"></span>
+                        Tahap ${log.stage}: ${log.stage_name}${idempTag}
                     </span>
                     <span class="text-[10px] font-mono text-slate-400 font-semibold">${timeStr}</span>
                 </div>
                 <p class="text-[11.5px] text-slate-600 pl-4">${log.action}</p>
                 <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 pl-4">
                     <span>HW: <strong class="text-slate-700 font-semibold">${log.hardware_device}</strong></span>
-                    <span class="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">HTTP ${log.http_status}</span>
+                    <span class="${httpClass}">HTTP ${log.http_status}</span>
                 </div>
             </div>
         `;
@@ -2764,14 +2837,30 @@ function renderLoadBalanceDashboard(c) {
     const uldCode = document.getElementById('lb-uld-code');
     if (uldCode) uldCode.textContent = c.uld_code || 'AKE-12345-GA';
 
-    const tareWt = 75.0;
+    const uldType = (c.uld_type || 'AKE').toUpperCase();
+    const tareWt = (uldType === 'PMC') ? 110.0 : 75.0;
     const grossUldWt = displayWt + tareWt;
-    const maxUldKg = parseFloat(c.uld_max_weight || 1588.0);
-    const maxAircraftPayloadKg = parseFloat(c.flight_max_weight || 18500.0);
+    const maxUldKg = parseFloat(c.uld_max_weight || (uldType === 'PMC' ? 6800.0 : 1588.0));
     const flightNum = c.flight_number || "GA-707";
-    const aircraftType = c.aircraft_type || "Boeing 737-800F";
+    const maxAircraftPayloadKg = parseFloat(c.flight_max_weight || (flightNum === 'SQ-801' ? 45000.0 : 18500.0));
+    const aircraftType = c.aircraft_type || (flightNum === 'SQ-801' ? "Boeing 777F" : "Boeing 737-800F");
+    const compartmentCode = c.compartment || (uldType === 'PMC' ? "MAIN-DECK-01" : "AFT-LOWER-1");
     const isUldFit = grossUldWt <= maxUldKg;
     const uldUtilization = ((grossUldWt / maxUldKg) * 100).toFixed(1);
+
+    const uldTypeHdr = document.getElementById('lb-uld-type-hdr');
+    if (uldTypeHdr) uldTypeHdr.textContent = uldType === 'PMC' ? 'Palet ULD (PMC / P6P)' : 'Kontainer ULD (AKE/LD3)';
+    const uldTareLbl = document.getElementById('lb-uld-tare-lbl');
+    if (uldTareLbl) uldTareLbl.textContent = `Tare ULD (${uldType}):`;
+
+    const flightCodeEl = document.getElementById('lb-flight-code');
+    if (flightCodeEl) flightCodeEl.textContent = flightNum;
+    const flightMaxEl = document.getElementById('lb-flight-max');
+    if (flightMaxEl) flightMaxEl.textContent = `${Math.round(maxAircraftPayloadKg).toLocaleString('id-ID')} KG`;
+    const aircraftModelEl = document.getElementById('lb-aircraft-model');
+    if (aircraftModelEl) aircraftModelEl.textContent = `${aircraftType} ${uldType === 'PMC' ? 'Main Deck Freighter' : 'Belly Cargo'}`;
+    const compEl = document.getElementById('lb-compartment');
+    if (compEl) compEl.textContent = compartmentCode;
 
     const netWtEl = document.getElementById('lb-cargo-net-wt');
     if (netWtEl) netWtEl.textContent = `${displayWt.toFixed(1)} kg`;
@@ -2781,7 +2870,7 @@ function renderLoadBalanceDashboard(c) {
 
     const grossWtEl = document.getElementById('lb-uld-gross-wt');
     if (grossWtEl) {
-        grossWtEl.textContent = `${grossUldWt.toFixed(1)} kg / ${maxUldKg.toFixed(0)} kg`;
+        grossWtEl.textContent = `${grossUldWt.toFixed(1)} kg / ${Math.round(maxUldKg).toLocaleString('id-ID')} kg`;
         grossWtEl.className = isUldFit ? 'font-mono text-emerald-700 font-bold' : 'font-mono text-rose-600 font-bold';
     }
 
@@ -2803,9 +2892,24 @@ function renderLoadBalanceDashboard(c) {
             uldStatusBadge.textContent = 'Layak Dimuat (Compliant)';
         } else {
             uldStatusBadge.className = 'text-[9px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200';
-            uldStatusBadge.textContent = 'Overload (Ditolak AKE)';
+            uldStatusBadge.textContent = `Overload (Ditolak ${uldType})`;
         }
     }
+
+    const lbDest = c.flight_destination || ((c.consignee && /singapore|sg/i.test(c.consignee)) ? 'SIN' : 'DPS');
+    const commUpper = (c.commodity_type || 'GENERAL').toUpperCase();
+    const isIntlFlight = (/SIN/i.test(lbDest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+    const mLbS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload) ? currentMasterPayload.stages['7'].request_payload : null;
+    const ceisaRefLb = (mLbS7Req && mLbS7Req.customs_ceisa_40 && mLbS7Req.customs_ceisa_40.document_number)
+        ? mLbS7Req.customs_ceisa_40.document_number
+        : ((isIntlFlight ? 'NPE-CEISA4-' : 'REL-DOM-') + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + (String(c.id || '').slice(-5) || '00001'));
+    const erpInvLb = (mLbS7Req && mLbS7Req.erp_finance_settlement && mLbS7Req.erp_finance_settlement.invoice_number)
+        ? mLbS7Req.erp_finance_settlement.invoice_number
+        : `INV-ERP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(c.id || '').slice(-5) || '00001'}`;
+    const erpTotalLb = (mLbS7Req && mLbS7Req.erp_finance_settlement && mLbS7Req.erp_finance_settlement.total_amount_idr)
+        ? mLbS7Req.erp_finance_settlement.total_amount_idr
+        : Math.round((displayWt * 1850) + (commUpper === 'PHARMA' ? 350000 : 0));
+    const lbThermalZone = commUpper === 'PHARMA' ? 'COLD_STORAGE_PHARMA_2_8C' : (commUpper === 'PERISHABLE' ? 'CHILLER_BAY_4_10C' : 'AMBIENT_HIGHBAY');
 
     const lbJson = {
         "event_type": "SMART_SCALE_WEIGHT_ACQUISITION",
@@ -2832,14 +2936,20 @@ function renderLoadBalanceDashboard(c) {
         },
         "uld_container_criteria": {
             "assigned_container": c.uld_code || "AKE-12345-GA",
-            "container_type": "AKE (LD3 Contour)",
+            "container_type": uldType === 'PMC' ? "PMC (P6P Main Deck Pallet)" : "AKE (LD3 Contour)",
             "container_tare_kg": tareWt,
             "net_cargo_payload_kg": parseFloat(displayWt.toFixed(1)),
             "total_gross_weight_kg": parseFloat(grossUldWt.toFixed(1)),
             "max_gross_weight_capacity_kg": maxUldKg,
             "capacity_utilization_percent": parseFloat(uldUtilization),
             "container_payload_status": isUldFit ? "COMPLIANT_WITHIN_ULD_LIMIT" : "OVERLOAD_EXCEEDS_ULD_LIMIT",
-            "assigned_compartment": c.compartment || "AFT-LOWER-1"
+            "assigned_compartment": compartmentCode
+        },
+        "wcs_mhe_execution": {
+            "wcs_controller": "WCS-PLC-ASRS-01",
+            "actuator": "ETV (Elevating Transfer Vehicle) & AS-RS ULD Rack",
+            "thermal_zone": lbThermalZone,
+            "rack_cell_assigned": `ASRS-${uldType.slice(0, 3)}-${String(c.id || '01').slice(-2)}`
         },
         "aircraft_flight_criteria": {
             "aircraft_model": aircraftType,
@@ -2851,6 +2961,18 @@ function renderLoadBalanceDashboard(c) {
             "safe_cg_envelope": "18.0% - 34.0% MAC",
             "flight_trim_status": "OPTIMAL_SAFETY_TRIM",
             "electronic_loadsheet": (c.status === 'LOADED') ? "ISSUED_TO_EFB_COCKPIT" : "PENDING_FINAL_DISPATCH"
+        },
+        "customs_ceisa_40": {
+            "portal": isIntlFlight ? "CEISA 4.0 Bea Cukai RI (NPE/PEB)" : "Domestik Non-Kepabeanan",
+            "customs_ref": ceisaRefLb,
+            "status": isIntlFlight ? "SPPB_NPE_GRANTED" : "EXEMPT_DOMESTIC_VERIFIED"
+        },
+        "erp_finance_settlement": {
+            "invoice_number": erpInvLb,
+            "chargeable_weight_kg": parseFloat(displayWt.toFixed(1)),
+            "e_cca_adjustment_required": !isWithinTolerance,
+            "total_charges_idr": erpTotalLb,
+            "settlement_status": (c.status === 'LOADED') ? "POSTED_AUTO_INVOICE" : "READY_FOR_POSTING"
         }
     };
 
@@ -2921,14 +3043,26 @@ function renderLoadBalanceDashboard(c) {
 
     const s7Banner = document.getElementById('lb-stage7-completed-banner');
     const s7Detail = document.getElementById('lb-stage7-completed-detail');
+    const ceisaErpBox = document.getElementById('lb-ceisa-erp-badges');
     if (s7Banner) {
         if (isLoaded) {
             s7Banner.classList.remove('hidden');
             if (s7Detail) {
                 s7Detail.textContent = `Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) ${flightNum} & ULD ${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg) sudah dimuat ke pesawat.`;
             }
+            if (ceisaErpBox) {
+                const ccaBadge = !isWithinTolerance
+                    ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold">e-CCA Diterbitkan</span>'
+                    : '';
+                ceisaErpBox.innerHTML = `
+                    <span class="px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">CEISA 4.0: ${escapeHtml(ceisaRefLb)}</span>
+                    <span class="px-2 py-0.5 rounded bg-white text-[#087F8A] border border-teal-200 text-[10px] font-mono font-bold">${escapeHtml(erpInvLb)} &middot; Rp ${erpTotalLb.toLocaleString('id-ID')}</span>
+                    ${ccaBadge}
+                `;
+            }
         } else {
             s7Banner.classList.add('hidden');
+            if (ceisaErpBox) ceisaErpBox.innerHTML = '';
         }
     }
 
@@ -3377,4 +3511,235 @@ function sendAndOpenLiveSimulation() {
         return;
     }
     doExecuteStageAction(7, 'CLEARED', true);
+}
+
+// =========================================================================
+// EXCEPTION HANDLING, IDEMPOTENCY-KEY & BCP RESILIENCE LAB
+// =========================================================================
+
+function updateResilienceStripState(mode, statusLabel, hintText) {
+    const badge = document.getElementById('resilienceStatusBadge');
+    const strip = document.getElementById('resilienceRecoveryStrip');
+    const recText = document.getElementById('resilienceRecoveryText');
+    const btnNoRead = document.getElementById('btn-recover-noread');
+    const btnDlq = document.getElementById('btn-recover-dlq');
+
+    if (badge && statusLabel) {
+        badge.textContent = statusLabel;
+        if (mode === 'warning') {
+            badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold';
+        } else if (mode === 'danger') {
+            badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-300 font-bold animate-pulse';
+        } else {
+            badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold';
+        }
+    }
+
+    if (!strip) return;
+    if (mode === 'ok') {
+        strip.classList.add('hidden');
+        if (btnNoRead) btnNoRead.classList.add('hidden');
+        if (btnDlq) btnDlq.classList.add('hidden');
+        return;
+    }
+
+    strip.classList.remove('hidden');
+    if (recText && hintText) recText.textContent = hintText;
+    if (btnNoRead) btnNoRead.classList.toggle('hidden', mode !== 'warning');
+    if (btnDlq) btnDlq.classList.toggle('hidden', mode !== 'danger');
+}
+
+function runResilienceTest(scenario) {
+    if (!currentCargoData || !currentCargoData.id) {
+        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#087F8A' });
+        return;
+    }
+
+    const isDlq = (scenario === 'network_dlq_backoff');
+    Swal.fire({
+        title: isDlq ? 'Mensimulasikan Network Outage & Backoff...' : 'Mensimulasikan Barcode No-Read...',
+        text: isDlq ? 'Menguji 4x Exponential Backoff + Jitter lalu rute ke Dead Letter Queue (DLQ)...' : 'Menguji sensor No-Read & aktuasi WCS Pneumatic Diverter...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); },
+        background: '#ffffff',
+        color: '#0D1C42',
+        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+    });
+
+    fetch('api/simulate.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            cargo_id: currentCargoData.id,
+            action: 'simulate_exception',
+            scenario: scenario
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.success) throw new Error(res.message || 'Gagal menjalankan simulasi exception');
+
+        if (scenario === 'barcode_noread') {
+            updateResilienceStripState('warning', 'HTTP 422 · Diverted to WCS Reject Spur', 'Kargo dialihkan ke jalur Reject Spur — menunggu PDA Re-Scan Recovery.');
+        } else if (scenario === 'network_dlq_backoff') {
+            updateResilienceStripState('danger', 'HTTP 503 · Edge Offline BCP (DLQ)', 'Koneksi pusat terputus: transaksi tersimpan aman di Edge Offline Queue (RPO=0).');
+        }
+
+        const nextRecovery = isDlq ? 'dlq_reconcile' : 'barcode_noread_recover';
+        const tracePreview = escapeHtml(JSON.stringify(res.response || res, null, 2));
+
+        Swal.fire({
+            title: isDlq ? 'HTTP 503: Exponential Backoff & DLQ Aktif' : 'HTTP 422: Barcode No-Read -> Reject Spur',
+            icon: isDlq ? 'error' : 'warning',
+            width: '680px',
+            html: `
+                <div class="text-left space-y-2.5 text-xs">
+                    <p class="text-slate-700 font-medium">${escapeHtml(res.message || '')}</p>
+                    <pre class="bg-slate-900 text-teal-300 p-3 rounded-xl font-mono text-[10.5px] max-h-60 overflow-auto border border-slate-700">${tracePreview}</pre>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: isDlq ? 'Flush Edge Buffer & Reconcile DLQ' : 'Jalankan PDA Re-Scan Recovery',
+            cancelButtonText: 'Tutup & Lihat Audit Trail',
+            confirmButtonColor: '#087F8A',
+            cancelButtonColor: '#64748b',
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+        }).then(sw => {
+            if (sw.isConfirmed) {
+                runBcpRecovery(nextRecovery);
+            } else {
+                initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
+            }
+        });
+    })
+    .catch(err => {
+        Swal.fire({ title: 'Gagal Simulasi', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
+    });
+}
+
+function runBcpRecovery(recoveryScenario) {
+    if (!currentCargoData || !currentCargoData.id) return;
+
+    fetch('api/simulate.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            cargo_id: currentCargoData.id,
+            action: 'simulate_exception',
+            scenario: recoveryScenario
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.success) throw new Error(res.message || 'Recovery gagal');
+        updateResilienceStripState('ok', 'BCP Recovered · RPO=0 Synced', '');
+        const tracePreview = escapeHtml(JSON.stringify(res.response || res, null, 2));
+
+        Swal.fire({
+            title: 'HTTP 200: Pemulihan BCP Berhasil!',
+            icon: 'success',
+            width: '640px',
+            html: `
+                <div class="text-left space-y-2.5 text-xs">
+                    <p class="text-slate-700 font-medium">${escapeHtml(res.message || '')}</p>
+                    <pre class="bg-slate-900 text-emerald-300 p-3 rounded-xl font-mono text-[10.5px] max-h-56 overflow-auto border border-slate-700">${tracePreview}</pre>
+                </div>
+            `,
+            confirmButtonColor: '#087F8A',
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+        }).then(() => {
+            initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
+        });
+    })
+    .catch(err => {
+        Swal.fire({ title: 'Recovery Error', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
+    });
+}
+
+async function runIdempotencyDuplicateTest() {
+    if (!currentCargoData || !currentCargoData.id) {
+        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#087F8A' });
+        return;
+    }
+
+    const cargoStatus = String(currentCargoData.status || 'REGISTERED');
+    const safeStage = (cargoStatus === 'LOADED')
+        ? 7
+        : (cargoStatus === 'SUSPECT' ? 4 : Math.max(1, parseInt(currentCargoData.current_stage || 1, 10)));
+    const decision = (cargoStatus === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
+    const actionName = (decision === 'SUSPECT') ? 'force_suspect' : 'advance';
+    const testKey = `IDEMP-LAB-${currentCargoData.id}-S${safeStage}-${Date.now()}`;
+
+    Swal.fire({
+        title: 'Menguji Idempotency-Key (2x Request)...',
+        text: 'Mengirim Request #1 & Request #2 (retry jaringan) dengan Idempotency-Key identik...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); },
+        background: '#ffffff',
+        color: '#0D1C42',
+        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+    });
+
+    try {
+        const sendOnce = () => fetch('api/simulate.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Idempotency-Key': testKey
+            },
+            body: JSON.stringify({
+                cargo_id: currentCargoData.id,
+                stage: safeStage,
+                action: actionName,
+                avsec_decision: decision,
+                idempotency_key: testKey
+            })
+        }).then(r => r.json());
+
+        const firstRes = await sendOnce();
+        const secondRes = await sendOnce();
+
+        const isReplayOk = !!(secondRes && secondRes.idempotent_replay);
+        if (isReplayOk) {
+            updateResilienceStripState('ok', `Idempotency Verified · Replay Blocked`, '');
+        }
+
+        Swal.fire({
+            title: isReplayOk ? 'Anti-Duplikat Idempotency-Key Terbukti!' : 'Hasil Uji Idempotency-Key',
+            icon: isReplayOk ? 'success' : 'warning',
+            width: '680px',
+            html: `
+                <div class="text-left space-y-2.5 text-xs">
+                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px] text-[#0D1C42]">
+                        <strong>Idempotency-Key:</strong> ${escapeHtml(testKey)}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-[#0D1C42] mb-1">Request #1 (Eksekusi Awal)</div>
+                            <div class="text-slate-600">idempotent_replay: <strong>${firstRes.idempotent_replay ? 'true' : 'false'}</strong></div>
+                            <div class="text-slate-600">Stage: <strong>Tahap ${safeStage}</strong> (${escapeHtml(firstRes.cargo ? firstRes.cargo.status : '-')})</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <div class="font-bold text-emerald-900 mb-1">Request #2 (Retry Duplikat)</div>
+                            <div class="text-emerald-800">idempotent_replay: <strong>${secondRes.idempotent_replay ? 'true (CACHED)' : 'false'}</strong></div>
+                            <div class="text-emerald-800 font-mono text-[10px]">Log ID: ${escapeHtml(secondRes.log_id || '-')}</div>
+                        </div>
+                    </div>
+                    <p class="text-slate-600">${escapeHtml(secondRes.message || '')}</p>
+                </div>
+            `,
+            confirmButtonColor: '#087F8A',
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+        }).then(() => {
+            initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
+        });
+    } catch (err) {
+        Swal.fire({ title: 'Uji Idempotency Gagal', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
+    }
 }

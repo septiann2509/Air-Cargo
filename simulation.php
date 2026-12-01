@@ -306,6 +306,44 @@ include __DIR__ . '/includes/header.php';
                             <!-- Dynamic Buttons rendered via JS based on current stage -->
                         </div>
 
+                        <!-- Exception Handling, Idempotency & BCP Resilience Toolbar -->
+                        <div id="resilienceLabStrip" class="mt-4 p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0D1C42] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-shield-virus text-[#087F8A]"></i>
+                                    Lab Exception, Idempotency &amp; BCP
+                                </span>
+                                <span id="resilienceStatusBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                                    Edge Offline BCP Ready &middot; RPO=0
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btn-resilience-noread" onclick="runResilienceTest('barcode_noread')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-barcode"></i>
+                                    <span>Simulasi No-Read Barcode (WCS)</span>
+                                </button>
+                                <button type="button" id="btn-resilience-dlq" onclick="runResilienceTest('network_dlq_backoff')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-tower-broadcast"></i>
+                                    <span>Network Putus &rarr; Backoff &amp; DLQ</span>
+                                </button>
+                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-teal-50 text-[#087F8A] border border-teal-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                    <span>Uji Idempotency-Key (Anti-Duplikat)</span>
+                                </button>
+                            </div>
+                            <div id="resilienceRecoveryStrip" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <span id="resilienceRecoveryText" class="text-slate-600 font-medium">Exception aktif menunggu pemulihan operator / sistem.</span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" id="btn-recover-noread" onclick="runBcpRecovery('barcode_noread_recover')" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors cursor-pointer">
+                                        <i class="fa-solid fa-hand-holding-medical mr-1"></i>PDA Re-Scan Recovery
+                                    </button>
+                                    <button type="button" id="btn-recover-dlq" onclick="runBcpRecovery('dlq_reconcile')" class="hidden px-2.5 py-1 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold transition-colors cursor-pointer">
+                                        <i class="fa-solid fa-rotate mr-1"></i>Flush Edge Buffer &amp; Reconcile DLQ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Quick Stage Navigation Toolbar -->
                         <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <button type="button" onclick="navigateStep(-1)" id="btnNavPrev" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Kembali ke Tahap Sebelumnya">
@@ -1528,7 +1566,7 @@ include __DIR__ . '/includes/header.php';
                             <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-200 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[9px] uppercase tracking-wider text-[#087F8A] font-bold">Kontainer ULD (AKE/LD3)</span>
+                                        <span id="lb-uld-type-hdr" class="text-[9px] uppercase tracking-wider text-[#087F8A] font-bold">Kontainer ULD (AKE/LD3)</span>
                                         <span id="lb-uld-status-badge" class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                             Layak Dimuat
                                         </span>
@@ -1551,7 +1589,7 @@ include __DIR__ . '/includes/header.php';
                                         <span id="lb-cargo-net-wt" class="font-mono font-bold text-slate-700">-</span>
                                     </div>
                                     <div class="flex justify-between">
-                                        <span class="text-slate-500">Tare ULD (AKE):</span>
+                                        <span id="lb-uld-tare-lbl" class="text-slate-500">Tare ULD (AKE):</span>
                                         <span id="lb-uld-tare-wt" class="font-mono text-slate-600">75.0 kg</span>
                                     </div>
                                     <div class="flex justify-between border-t border-teal-200/40 pt-0.5 font-bold">
@@ -1566,13 +1604,13 @@ include __DIR__ . '/includes/header.php';
                                 <div>
                                     <div class="flex items-center justify-between">
                                         <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trim &amp; Beban Pesawat</span>
-                                        <span class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-mono">
+                                        <span id="lb-flight-code" class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-mono">
                                             GA-707
                                         </span>
                                     </div>
-                                    <div class="text-2xl font-black font-mono text-emerald-600 my-1 text-center">18.500 KG</div>
+                                    <div id="lb-flight-max" class="text-2xl font-black font-mono text-emerald-600 my-1 text-center">18.500 KG</div>
                                     <div class="text-center my-1">
-                                        <span class="text-[9px] text-[#087F8A] font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200 inline-block">
+                                        <span id="lb-aircraft-model" class="text-[9px] text-[#087F8A] font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200 inline-block">
                                             Boeing 737-800F Belly Cargo
                                         </span>
                                     </div>
@@ -1580,7 +1618,7 @@ include __DIR__ . '/includes/header.php';
                                 <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Kompartemen:</span>
-                                        <strong class="text-[#0D1C42] font-mono">AFT-LOWER-1</strong>
+                                        <strong id="lb-compartment" class="text-[#0D1C42] font-mono">AFT-LOWER-1</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Center of Gravity:</span>
@@ -1605,7 +1643,8 @@ include __DIR__ . '/includes/header.php';
                                 <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-paper-plane"></i></span>
                                 <div>
                                     <strong class="block text-emerald-900">MANIFES TERKIRIM &amp; KARGO DIMUAT KE PESAWAT (SELESAI)</strong>
-                                    <span id="lb-stage7-completed-detail" class="text-[11px] text-emerald-700">Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) &amp; Flight Operations.</span>
+                                    <span id="lb-stage7-completed-detail" class="text-[11px] text-emerald-700 block">Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) &amp; Flight Operations.</span>
+                                    <div id="lb-ceisa-erp-badges" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
                                 </div>
                             </div>
                             <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold bg-emerald-600 text-white uppercase tracking-wider">LOADED &bull; DISPATCHED</span>

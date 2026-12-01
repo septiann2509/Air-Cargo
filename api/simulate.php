@@ -10,16 +10,49 @@ if ($method !== 'POST') {
     jsonResponse(['success' => false, 'message' => 'Only POST allowed'], 405);
 }
 
-$input = json_decode(file_get_contents('php://input'), true);
+$input = json_decode(file_get_contents('php://input'), true) ?: [];
 $cargoId = $input['cargo_id'] ?? '';
 $targetStage = (int)($input['stage'] ?? 0);
-$actionType = $input['action'] ?? 'advance'; // 'advance' or 'auto_run' or 'force_suspect'
+$actionType = $input['action'] ?? 'advance'; // 'advance' | 'auto_run' | 'force_suspect' | 'simulate_exception'
+$idempKey = trim((string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ($input['idempotency_key'] ?? '')));
 
 if (!$cargoId) {
     jsonResponse(['success' => false, 'message' => 'Cargo ID is required'], 400);
 }
 
 $db = getDb();
+
+// Real Idempotency-Key Guard (Mencegah duplicate write / double weight calculation)
+if ($idempKey !== '' && in_array($actionType, ['advance', 'force_suspect'], true)) {
+    $idempLogId = 'LOG-IDEMP-' . substr(hash('sha256', $idempKey), 0, 20);
+    $stmtIdemp = $db->prepare("SELECT id, cargo_id, stage, response_payload, http_status, timestamp FROM scan_logs WHERE id = ? LIMIT 1");
+    $stmtIdemp->execute([$idempLogId]);
+    $cachedLog = $stmtIdemp->fetch();
+    if ($cachedLog) {
+        $stmtNow = $db->prepare("
+            SELECT c.*, u.uld_code, u.uld_type, u.compartment, f.flight_number
+            FROM cargo_shipments c
+            LEFT JOIN uld_containers u ON c.uld_id = u.id
+            LEFT JOIN flight_manifests f ON u.flight_id = f.id
+            WHERE c.id = ?
+        ");
+        $stmtNow->execute([$cargoId]);
+        $cargoSnapshot = $stmtNow->fetch();
+        jsonResponse([
+            'success' => true,
+            'idempotent_replay' => true,
+            'idempotency_key' => $idempKey,
+            'log_id' => $cachedLog['id'],
+            'cached_at' => $cachedLog['timestamp'],
+            'stage' => (int)$cachedLog['stage'],
+            'cargo' => $cargoSnapshot,
+            'cached_response' => json_decode($cachedLog['response_payload'], true),
+            'message' => 'IDEMPOTENT REPLAY DETECTED: Permintaan dengan Idempotency-Key ini sudah dieksekusi sebelumnya pada ' . $cachedLog['timestamp'] . '. DB write & penambahan berat dilewati (Zero Duplicate Weight)!'
+        ]);
+    }
+    $input['_idemp_log_id'] = $idempLogId;
+    $input['_idemp_key'] = $idempKey;
+}
 
 try {
     // Ambil data kargo saat ini
@@ -36,7 +69,11 @@ try {
         jsonResponse(['success' => false, 'message' => 'Cargo not found'], 404);
     }
 
-    if ($actionType === 'auto_run') {
+    if ($actionType === 'simulate_exception') {
+        $scenario = (string)($input['scenario'] ?? 'barcode_noread');
+        $resExc = executeResilienceScenario($db, $cargo, $scenario);
+        jsonResponse($resExc);
+    } elseif ($actionType === 'auto_run') {
         // Jalankan dari stage aktif sampai stage 7 secara berurutan
         $results = [];
         $startStage = ($cargo['status'] === 'LOADED') ? 1 : max(1, (int)$cargo['current_stage']);
@@ -46,6 +83,9 @@ try {
             $results[] = $res;
             if (!$res['success']) {
                 $failedMessage = $res['message'] ?? 'Simulasi terhenti pada tahap ' . $s;
+                break;
+            }
+            if ($s === 4 && (($res['cargo']['status'] ?? '') === 'SUSPECT')) {
                 break;
             }
         }
@@ -107,6 +147,7 @@ try {
  */
 function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $options = []) {
     $input = $options;
+    $GLOBALS['active_idemp_log_id'] = ($input['_idemp_log_id'] ?? null);
     $stmt = $db->prepare("
         SELECT c.*,
                t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.arrival_time, t.status AS truck_status,
@@ -247,7 +288,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "next_stage" => "CMS_AIDC_JSON_INGEST"
                 ];
 
-                logTransaction($db, $cargoId, 1, "Kedatangan Truk & Booking Slot (TMS/TAS)", "TMS RFID Gate Reader & Barrier Gate", "Intermodal TMS / Truck Appointment System (TAS)", "Verifikasi Gate Otomatis dari Data Input Kargo (Zero Re-entry)", $jsonPayload, $responsePayload);
+                logTransaction($db, $cargoId, 1, "Kedatangan Truk & Booking Slot (TMS/TAS)", "TMS RFID Gate Reader & Barrier Gate", "Intermodal TMS / Truck Appointment System (TAS)", "Verifikasi Gate Otomatis dari Data Input Kargo (Zero Re-entry)", $jsonPayload, $responsePayload, 200, $input['_idemp_log_id'] ?? null);
                 break;
 
             case 2: // TAHAP 2: Pemindaian Data Inbound (JSON Ingestion)
@@ -366,7 +407,14 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     $densityReading = 'Standard Organic (Z=7-8) / ETD Cleared';
                     $csdNum = 'CSD-ID-' . date('Ymd') . '-SEC-' . rand(1000, 9999);
                 } else {
-                    $scenarioParam = ($avsecDecision === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
+                    $preAlertXray = 'CLEARED';
+                    if (!empty($cargo['cargo_payload'])) {
+                        $decodedCargoPayload = json_decode($cargo['cargo_payload'], true);
+                        if (is_array($decodedCargoPayload) && !empty($decodedCargoPayload['system_metadata']['pre_alert_xray_scenario'])) {
+                            $preAlertXray = (string)$decodedCargoPayload['system_metadata']['pre_alert_xray_scenario'];
+                        }
+                    }
+                    $scenarioParam = ($avsecDecision === 'SUSPECT' || $preAlertXray === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
                     $agentResult = avsecAgentInspect([
                         'cargo_id' => $cargoId,
                         'awb' => $cargo['awb_number'] ?? '',
@@ -465,13 +513,23 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             case 5: // TAHAP 5: Penimbangan Kargo (Smart ULD Weighing Station + AI Agent Loadmaster)
                 $declared = (float)$cargo['declared_weight_kg'];
 
-                // Telemetri IoT Smart Floor Scale (mendukung input eksplisit untuk uji skenario atau otomatis realistis)
+                $payloadMeta5 = [];
+                if (!empty($cargo['cargo_payload'])) {
+                    $dec5 = json_decode($cargo['cargo_payload'], true);
+                    if (is_array($dec5) && !empty($dec5['system_metadata'])) {
+                        $payloadMeta5 = $dec5['system_metadata'];
+                    }
+                }
+
+                // Telemetri IoT Smart Floor Scale (mendukung input eksplisit, profil Pre-Gate, atau otomatis realistis)
                 if (isset($input['actual_weight']) && is_numeric($input['actual_weight'])) {
                     $actual = round((float)$input['actual_weight'], 1);
                 } elseif (!empty($input['simulate_exceeded_tolerance'])) {
                     $actual = round($declared * 1.075, 1);
                 } elseif (!empty($input['simulate_within_tolerance'])) {
                     $actual = round($declared * 1.035, 1);
+                } elseif (isset($payloadMeta5['simulated_scale_weight_kg']) && is_numeric($payloadMeta5['simulated_scale_weight_kg']) && (float)$payloadMeta5['simulated_scale_weight_kg'] > 0) {
+                    $actual = round((float)$payloadMeta5['simulated_scale_weight_kg'], 1);
                 } else {
                     if ($declared >= 100) {
                         $pct = rand(15, 38) / 10.0; // 1.5% s/d 3.8%
@@ -599,26 +657,53 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
             case 6: // TAHAP 6: Build-Up ULD & Kalkulasi Weight/Balance + AI Agent Loadmaster
                 $requestedUldType = !empty($input['override_pmc']) ? 'PMC' : ($input['target_uld_type'] ?? 'AKE');
-                $stmtUld = $db->prepare("
-                    SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
-                    FROM uld_containers u
-                    JOIN flight_manifests f ON u.flight_id = f.id
-                    WHERE u.status IN ('EMPTY', 'LOADING')
-                    ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
-                    LIMIT 1
-                ");
-                $stmtUld->execute([$requestedUldType]);
-                $targetUld = $stmtUld->fetch();
+                $payloadMeta6 = [];
+                if (!empty($cargo['cargo_payload'])) {
+                    $dec6 = json_decode($cargo['cargo_payload'], true);
+                    if (is_array($dec6) && !empty($dec6['system_metadata'])) {
+                        $payloadMeta6 = $dec6['system_metadata'];
+                    }
+                }
+                if (($payloadMeta6['pre_gate_profile'] ?? '') === 'ANOMALY_ULD_OVERLOAD' && empty($input['override_pmc']) && empty($input['target_uld_type'])) {
+                    $requestedUldType = 'AKE';
+                }
+                $targetUld = null;
 
-                if (!$targetUld) {
-                    $stmtUldAny = $db->query("
+                if (!empty($cargo['uld_id']) && empty($input['override_pmc']) && empty($input['target_uld_type']) && ($payloadMeta6['pre_gate_profile'] ?? '') !== 'ANOMALY_ULD_OVERLOAD') {
+                    $stmtAssignedUld = $db->prepare("
                         SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
                         FROM uld_containers u
                         JOIN flight_manifests f ON u.flight_id = f.id
-                        ORDER BY (CASE WHEN u.uld_type = 'AKE' THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                        WHERE u.id = ?
                         LIMIT 1
                     ");
-                    $targetUld = $stmtUldAny->fetch();
+                    $stmtAssignedUld->execute([$cargo['uld_id']]);
+                    $targetUld = $stmtAssignedUld->fetch() ?: null;
+                }
+
+                if (!$targetUld) {
+                    $stmtUld = $db->prepare("
+                        SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                        FROM uld_containers u
+                        JOIN flight_manifests f ON u.flight_id = f.id
+                        WHERE u.status IN ('EMPTY', 'LOADING')
+                        ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                        LIMIT 1
+                    ");
+                    $stmtUld->execute([$requestedUldType]);
+                    $targetUld = $stmtUld->fetch() ?: null;
+                }
+
+                if (!$targetUld) {
+                    $stmtUldAny = $db->prepare("
+                        SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                        FROM uld_containers u
+                        JOIN flight_manifests f ON u.flight_id = f.id
+                        ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                        LIMIT 1
+                    ");
+                    $stmtUldAny->execute([$requestedUldType]);
+                    $targetUld = $stmtUldAny->fetch() ?: null;
                 }
 
                 if (!$targetUld) {
@@ -747,6 +832,14 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "within_safety_envelope" => true,
                         "floor_load_limit_status" => "WITHIN_STRUCTURAL_LIMIT"
                     ],
+                    "wcs_mhe_execution" => [
+                        "wcs_controller" => "WCS-PLC-ASRS-01",
+                        "actuator" => "ETV (Elevating Transfer Vehicle) & AS-RS ULD Rack",
+                        "thermal_zone" => ($cargo['commodity_type'] === 'PHARMA') ? "COLD_STORAGE_PHARMA_2_8C" : (($cargo['commodity_type'] === 'PERISHABLE') ? "CHILLER_BAY_4_10C" : "AMBIENT_HIGHBAY"),
+                        "rack_cell_assigned" => "ASRS-" . strtoupper(substr($targetUld['uld_type'] ?? 'AKE', 0, 3)) . "-" . (substr($cargo['id'], -2) ?: '01'),
+                        "plc_command" => "PUTAWAY_ULD_TO_AIRSIDE_STAGING",
+                        "conveyor_transfer_status" => "STORED_IN_ASRS_AWAITING_DEPARTURE"
+                    ],
                     "ai_agent" => [
                         "engine" => $loadmasterResult['engine'] ?? null,
                         "decision" => $loadmasterResult['decision'] ?? null,
@@ -780,13 +873,14 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $flightInfo = $stmtFlight->fetch();
 
                 if ($flightInfo) {
-                    $newFlightWeight = (float)$flightInfo['current_total_weight_kg'] + (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
-                    
-                    $db->prepare("
-                        UPDATE flight_manifests 
-                        SET current_total_weight_kg = ?, status = 'CLOSED' 
-                        WHERE id = ?
-                    ")->execute([$newFlightWeight, $flightInfo['id']]);
+                    if (($cargo['status'] ?? '') !== 'LOADED') {
+                        $newFlightWeight = (float)$flightInfo['current_total_weight_kg'] + (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
+                        $db->prepare("
+                            UPDATE flight_manifests 
+                            SET current_total_weight_kg = ?, status = 'CLOSED' 
+                            WHERE id = ?
+                        ")->execute([$newFlightWeight, $flightInfo['id']]);
+                    }
 
                     $db->prepare("
                         UPDATE uld_containers 
@@ -803,6 +897,17 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $updateCargo->execute([$cargoId]);
 
                 $loadsheetId = 'LS-' . ($flightInfo['flight_number'] ?? 'GA707') . '-' . date('YmdHi');
+                $billedWeightKg = (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
+                $declaredWtKg = (float)$cargo['declared_weight_kg'];
+                $devRatio = $declaredWtKg > 0 ? abs($billedWeightKg - $declaredWtKg) / $declaredWtKg : 0.0;
+                $needsCca = ($devRatio > 0.05);
+                $tariffPerKgIdr = 1850;
+                $coldChainFeeIdr = ($cargo['commodity_type'] === 'PHARMA') ? 350000 : 0;
+                $handlingFeeIdr = (int)round(($billedWeightKg * $tariffPerKgIdr) + $coldChainFeeIdr);
+                $destStr = (string)($flightInfo['destination'] ?? 'DPS');
+                $isInternational = (stripos($destStr, 'SIN') !== false || stripos($flightInfo['flight_number'] ?? '', 'SQ-801') !== false);
+                $ceisaDocNo = ($isInternational ? 'NPE-CEISA4-' : 'REL-DOM-') . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
+                $erpInvoiceNo = 'INV-ERP-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
 
                 $jsonPayload = [
                     "cargo_payload_id" => "CMP-" . $cargoId,
@@ -812,7 +917,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "flight_number" => $flightInfo['flight_number'] ?? 'GA-707',
                     "loadsheet_number" => $loadsheetId,
                     "aircraft_type" => $flightInfo['aircraft_type'] ?? 'Boeing 737-800F',
-                    "route" => "CGK -> " . ($flightInfo['destination'] ?? 'DPS'),
+                    "route" => "CGK -> " . $destStr,
                     "loaded_uld_list" => [
                         [
                             "uld_code" => $flightInfo['uld_code'] ?? 'AKE-12345-GA',
@@ -823,19 +928,39 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     ],
                     "total_cargo_payload_kg" => (float)($newFlightWeight ?? 1250.0),
                     "departure_clearance" => "APPROVED",
+                    "customs_ceisa_40" => [
+                        "gateway" => "CEISA 4.0 Bea Cukai EDI/REST Hub",
+                        "regime" => $isInternational ? "EXPORT_INTERNATIONAL_SPPB" : "DOMESTIC_AIRWAY_EXEMPT",
+                        "document_number" => $ceisaDocNo,
+                        "verified_weight_kg" => $billedWeightKg,
+                        "clearance_status" => $isInternational ? "NPE_SPPB_APPROVED" : "DOMESTIC_CLEARED"
+                    ],
+                    "erp_finance_settlement" => [
+                        "erp_system" => "Enterprise ERP AR Billing Webhook",
+                        "invoice_number" => $erpInvoiceNo,
+                        "chargeable_weight_kg" => $billedWeightKg,
+                        "base_tariff_idr_per_kg" => $tariffPerKgIdr,
+                        "cold_chain_surcharge_idr" => $coldChainFeeIdr,
+                        "total_amount_idr" => $handlingFeeIdr,
+                        "e_cca_adjustment_required" => $needsCca,
+                        "posting_status" => $needsCca ? "AUTO_POSTED_WITH_CCA_AMENDMENT" : "AUTO_POSTED_NO_REENTRY"
+                    ],
                     "timestamp" => date('c')
                 ];
 
                 $responsePayload = [
                     "status" => "200_OK",
-                    "message" => "SELESAI & TERKIRIM: Manifes penerbangan final telah diterbitkan. Kargo sudah dimuat ke pesawat & Loadsheet resmi terkirim ke kokpit & flight ops.",
+                    "message" => "SELESAI & TERKIRIM: Manifes penerbangan final, SPPB CEISA (" . $ceisaDocNo . "), & Auto-Invoice ERP (" . $erpInvoiceNo . ") telah diterbitkan.",
                     "delivery_status" => "SENT_TO_COCKPIT_AND_LOADED",
                     "electronic_loadsheet_status" => "SENT_TO_COCKPIT_EFB",
+                    "ceisa_customs_ref" => $ceisaDocNo,
+                    "erp_invoice_ref" => $erpInvoiceNo,
+                    "erp_total_idr" => $handlingFeeIdr,
                     "aircraft_ramp_status" => "LOADED_AND_READY_FOR_PUSHBACK",
                     "workflow_completed" => true
                 ];
 
-                logTransaction($db, $cargoId, 7, "Update Manifes & Loading ke Pesawat", "Airport Ramp Dolly & Cargo High-Loader", "Cargo Management Software (CMS) & Flight Ops", "Penerbitan Loadsheet Final & Pemuatan ULD ke Kompartemen Pesawat (Selesai & Terkirim)", $jsonPayload, $responsePayload);
+                logTransaction($db, $cargoId, 7, "Update Manifes, CEISA 4.0 & ERP Settlement", "Airport Ramp Dolly, High-Loader & EFB", "CMS, Airline DCS, CEISA 4.0 & ERP Finance", "Penerbitan Loadsheet Final, Sinkronisasi CEISA & Auto-Invoice ERP (Zero Re-entry)", $jsonPayload, $responsePayload);
                 break;
 
             default:
@@ -928,7 +1053,115 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
     }
 }
 
-function logTransaction($db, $cargoId, $stage, $stageName, $hardware, $software, $action, $payload, $response, $httpStatus = 200) {
+function executeResilienceScenario($db, $cargo, $scenario) {
+    $cargoId = $cargo['id'];
+    $awb = $cargo['awb_number'];
+    $sscc = $cargo['sscc'];
+
+    if ($scenario === 'barcode_noread') {
+        $req = [
+            'event_type' => 'WCS_CONVEYOR_NO_READ_EXCEPTION',
+            'cargo_id' => $cargoId,
+            'awb_number' => $awb,
+            'sscc_attempted' => $sscc,
+            'scanner_device' => 'EDGE-AIDC-TUNNEL-02 (2.5 m/s)',
+            'error_code' => 'GS1_MOD10_DECODE_FAILURE',
+            'wcs_plc_action' => 'ACTUATE_PNEUMATIC_DIVERTER_TO_REJECT_SPUR_01',
+            'main_conveyor_status' => 'RUNNING_2.5_MPS_UNINTERRUPTED',
+            'handheld_pda_alert' => 'DISPATCHED_TO_LANE_SUPERVISOR',
+            'timestamp' => date('c')
+        ];
+        $resp = [
+            'status' => '422_NO_READ_DIVERTED',
+            'message' => 'Exception MHE: Label SSCC gagal terbaca pada belt 2,5 m/s. WCS PLC membelokkan fisik kargo ke Reject Spur 01 & mengirim alert ke PDA operator. Konveyor utama tetap berjalan normal.',
+            'wcs_plc_action' => 'ACTUATE_PNEUMATIC_DIVERTER_TO_REJECT_SPUR_01',
+            'physical_lane' => 'REJECT_SPUR_01',
+            'main_conveyor_status' => 'RUNNING_2.5_MPS_UNINTERRUPTED',
+            'recovery_action' => 'OPERATOR_PDA_RESCAN_REQUIRED'
+        ];
+        logTransaction($db, $cargoId, max(2, (int)$cargo['current_stage']), 'Exception Handling: Barcode No-Read (WCS Diverter)', 'Tunnel Scanner & WCS Pneumatic Diverter', 'Warehouse Control System (WCS) & PDA Alert', 'Isolasi Fisik ke Reject Spur Lane tanpa Hentikan Belt Utama', $req, $resp, 422);
+        return ['success' => true, 'scenario' => $scenario, 'http_status' => 422, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
+    }
+
+    if ($scenario === 'barcode_noread_recover') {
+        $req = [
+            'event_type' => 'PDA_MANUAL_RESCAN_RECOVERY',
+            'cargo_id' => $cargoId,
+            'awb_number' => $awb,
+            'verified_sscc_18' => $sscc,
+            'pda_operator_id' => 'OPR-WH-SPUR-02',
+            'new_label_printed' => true,
+            'wcs_plc_action' => 'MERGE_CARGO_BACK_TO_MAIN_BELT',
+            'timestamp' => date('c')
+        ];
+        $resp = [
+            'status' => '200_OK_RECOVERED',
+            'message' => "Recovery Berhasil: Label SSCC ($sscc) berhasil dipindai ulang via PDA Handheld & dicetak ulang. Kargo kembali ke jalur utama konveyor (RTO < 90 detik).",
+            'physical_lane' => 'MAIN_LINE_REJOINED'
+        ];
+        logTransaction($db, $cargoId, max(2, (int)$cargo['current_stage']), 'Recovery MHE: PDA Re-Scan Reject Spur', 'Zebra PDA Handheld & Thermal Printer', 'WCS & CMS SSoT', 'Pemulihan Kargo dari Reject Spur Kembali ke Konveyor Utama', $req, $resp, 200);
+        return ['success' => true, 'scenario' => $scenario, 'http_status' => 200, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
+    }
+
+    if ($scenario === 'network_dlq_backoff') {
+        $backoffSchedule = [
+            ['attempt' => 1, 'formula' => '1s * 2^0 + 0.14s jitter', 'wait_sec' => 1.14, 'result' => 'HTTP 503 Timeout'],
+            ['attempt' => 2, 'formula' => '1s * 2^1 + 0.31s jitter', 'wait_sec' => 2.31, 'result' => 'HTTP 503 Timeout'],
+            ['attempt' => 3, 'formula' => '1s * 2^2 + 0.22s jitter', 'wait_sec' => 4.22, 'result' => 'HTTP 503 Timeout'],
+            ['attempt' => 4, 'formula' => '1s * 2^3 + 0.41s jitter', 'wait_sec' => 8.41, 'result' => 'MAX_RETRIES_MOVED_TO_DLQ']
+        ];
+        $req = [
+            'event_type' => 'EXTERNAL_API_TIMEOUT_BCP_TEST',
+            'target_endpoints' => ['https://dcs.airline-ops.id/cargo-xml/fwb', 'https://ceisa40.beacukai.go.id/api/npe'],
+            'cargo_id' => $cargoId,
+            'awb_number' => $awb,
+            'idempotency_key' => 'IDEMP-' . substr(hash('sha256', $cargoId . $sscc . date('YmdH')), 0, 12),
+            'exponential_backoff_trace' => $backoffSchedule,
+            'dead_letter_queue' => 'DLQ_EXTERNAL_SYNC_01',
+            'bcp_edge_mode' => 'EDGE_LOCAL_CACHING_ACTIVE_RPO_ZERO',
+            'timestamp' => date('c')
+        ];
+        $resp = [
+            'status' => '503_ISOLATED_IN_DLQ_AND_EDGE_BCP',
+            'message' => 'BCP & Resilient Recovery Aktif: Server DCS/CEISA timeout (503). Setelah 4x Exponential Backoff + Jitter, pesan diisolasi aman ke Dead Letter Queue (DLQ) & Edge Server Lokal mengambil alih (RPO = 0). Kargo lain tetap diproses lancar.',
+            'dlq_queue' => 'DLQ_EXTERNAL_SYNC_01',
+            'dlq_message_id' => 'DLQ-MSG-' . strtoupper(substr(md5($cargoId . microtime()), 0, 8)),
+            'edge_bcp_mode' => 'EDGE_LOCAL_CACHING_ACTIVE_RPO_ZERO',
+            'data_loss_pct' => 0.0,
+            'retry_backoff_trace' => $backoffSchedule
+        ];
+        logTransaction($db, $cargoId, max(3, (int)$cargo['current_stage']), 'BCP & Resilience: Exponential Backoff -> DLQ', 'Edge API Gateway & UPS Local Server', 'Message Broker (DLQ) & Edge BCP Continuity', 'Isolasi Timeout HTTP 503 via Exponential Backoff & Edge Offline RPO=0', $req, $resp, 503);
+        return ['success' => true, 'scenario' => $scenario, 'http_status' => 503, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
+    }
+
+    if ($scenario === 'dlq_reconcile') {
+        $req = [
+            'event_type' => 'DLQ_REPLAY_RECONCILIATION',
+            'cargo_id' => $cargoId,
+            'awb_number' => $awb,
+            'source_queue' => 'DLQ_EXTERNAL_SYNC_01',
+            'idempotent_replay_safe' => true,
+            'reconciled_systems' => ['Airline DCS Cargo-XML', 'Bea Cukai CEISA 4.0', 'ERP Billing'],
+            'timestamp' => date('c')
+        ];
+        $resp = [
+            'status' => '200_OK_RECONCILED',
+            'message' => 'Rekonsiliasi DLQ Selesai: Seluruh payload tertunda berhasil dikirim ulang (replay aman idempoten) ke Airline DCS, CEISA 4.0 & ERP tanpa duplikasi data.'
+        ];
+        logTransaction($db, $cargoId, max(3, (int)$cargo['current_stage']), 'BCP Recovery: DLQ Auto-Reconciliation', 'Edge Broker Reconciler', 'Airline DCS, CEISA 4.0 & ERP Sync', 'Sinkronisasi Ulang Pesan DLQ Setelah Jaringan Pulih (RPO=0)', $req, $resp, 200);
+        return ['success' => true, 'scenario' => $scenario, 'http_status' => 200, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
+    }
+
+    return ['success' => false, 'message' => 'Skenario exception tidak dikenal'];
+}
+
+function logTransaction($db, $cargoId, $stage, $stageName, $hardware, $software, $action, $payload, $response, $httpStatus = 200, $customId = null) {
+    $logId = $customId ?: ($GLOBALS['active_idemp_log_id'] ?? null);
+    if (!$logId) {
+        $logId = 'LOG-' . uniqid();
+    } else {
+        $GLOBALS['active_idemp_log_id'] = null;
+    }
     $stmt = $db->prepare("
         INSERT INTO scan_logs (
             id, cargo_id, stage, stage_name, hardware_device,
@@ -937,7 +1170,7 @@ function logTransaction($db, $cargoId, $stage, $stageName, $hardware, $software,
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
     ");
     $stmt->execute([
-        'LOG-' . uniqid(),
+        $logId,
         $cargoId,
         $stage,
         $stageName,

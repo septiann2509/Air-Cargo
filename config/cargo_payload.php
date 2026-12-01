@@ -100,30 +100,37 @@ function generateVirtualHardwareLayer1($cargo) {
             "is_heavy_cargo" => ($declaredWeight >= 150.0 || $actualWeight >= 150.0),
             "iata_special_handling" => ($declaredWeight >= 150.0 || $actualWeight >= 150.0) ? "HEA (Heavy Cargo >=150kg - Forklift Only)" : "GEN (General Cargo)"
         ],
-        "uld_workstation" => [
-            "station_id" => "WS-ULD-BUILDUP-03",
-            "station_name" => "Automated ULD Workstation & Stacking Conveyor",
-            "assigned_uld_code" => $cargo['uld_code'] ?? "AKE-12345-GA",
-            "uld_type" => $cargo['uld_type'] ?? "AKE",
-            "container_spec" => "IATA Certified LD3 Lower Deck Container",
-            "compartment" => $cargo['compartment'] ?? "AFT-LOWER-1",
-            "tare_weight_kg" => 75.0,
-            "cargo_payload_kg" => $actualWeight,
-            "gross_weight_kg" => round(75.0 + $actualWeight, 2),
-            "max_gross_weight_capacity_kg" => 1588.0,
-            "max_net_cargo_capacity_kg" => 1513.0,
-            "is_overload" => (75.0 + $actualWeight) > 1588.0,
-            "utilization_percent" => round(((75.0 + $actualWeight) / 1588.0) * 100, 1),
-            "structural_status" => ((75.0 + $actualWeight) <= 1588.0) ? "COMPLIANT_WITHIN_AKE_LIMIT" : "OVERLOAD_EXCEEDS_AKE_LIMIT",
-            "center_of_gravity_percent" => 28.4,
-            "cg_safety_envelope" => "18.0% - 34.0% MAC",
-            "envelope_compliance" => "WITHIN_SAFETY_LIMITS"
-        ],
+        "uld_workstation" => (function() use ($cargo, $actualWeight) {
+            $uType = $cargo['uld_type'] ?? 'AKE';
+            $tare = ($uType === 'PMC') ? 110.0 : 75.0;
+            $maxG = ($uType === 'PMC') ? 6800.0 : 1588.0;
+            $gross = round($tare + $actualWeight, 2);
+            return [
+                "station_id" => "WS-ULD-BUILDUP-03",
+                "station_name" => "Automated ULD Workstation & ETV / AS-RS Conveyor",
+                "assigned_uld_code" => $cargo['uld_code'] ?? "AKE-12345-GA",
+                "uld_type" => $uType,
+                "container_spec" => ($uType === 'PMC') ? "IATA Main-Deck 96x125 PMC Pallet" : "IATA Certified LD3 Lower Deck Container",
+                "compartment" => $cargo['compartment'] ?? "AFT-LOWER-1",
+                "tare_weight_kg" => $tare,
+                "cargo_payload_kg" => $actualWeight,
+                "gross_weight_kg" => $gross,
+                "max_gross_weight_capacity_kg" => $maxG,
+                "max_net_cargo_capacity_kg" => $maxG - $tare,
+                "is_overload" => $gross > $maxG,
+                "utilization_percent" => round(($gross / $maxG) * 100, 1),
+                "structural_status" => ($gross <= $maxG) ? "COMPLIANT_WITHIN_{$uType}_LIMIT" : "OVERLOAD_EXCEEDS_{$uType}_LIMIT",
+                "center_of_gravity_percent" => 28.4,
+                "cg_safety_envelope" => "18.0% - 34.0% MAC",
+                "envelope_compliance" => "WITHIN_SAFETY_LIMITS",
+                "wcs_etv_rack" => "ASRS-{$uType}-" . substr($cargo['id'], -2)
+            ];
+        })(),
         "ramp_loader" => [
             "loader_id" => "RAMP-HIGH-LOADER-02",
-            "loader_name" => "Airport Ramp Dolly & Cargo High-Loader",
+            "loader_name" => "Airport Ramp Dolly & Scissor High-Loader (15T)",
             "flight_number" => $cargo['flight_number'] ?? "GA-707",
-            "airline" => "Garuda Indonesia Cargo",
+            "airline" => (stripos($cargo['flight_number'] ?? '', 'SQ') !== false) ? "Singapore Airlines Cargo" : "Garuda Indonesia Cargo",
             "aircraft_type" => $cargo['aircraft_type'] ?? "Boeing 737-800F",
             "destination" => $cargo['flight_destination'] ?? "DPS (Denpasar/Bali)",
             "loadsheet_number" => "LS-" . ($cargo['flight_number'] ?? "GA707") . "-" . date('Ymd'),
@@ -310,12 +317,22 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
                 "tolerance_status" => $isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "EXCEEDED_TOLERANCE_WARNING",
                 "special_handling" => $isHeavyCargo ? "HEA (Heavy Cargo >=150kg)" : "GEN (General Cargo)"
             ],
-            "flight_loading_criteria" => [
-                "max_uld_gross_weight_kg" => 1588.0,
-                "max_aircraft_payload_kg" => 18500.0,
-                "aircraft_type" => "Boeing 737-800F (GA-707)",
-                "criteria_status" => ($actualWeight <= 1513.0) ? "APPROVED_FOR_AKE_LOADING" : "REQUIRES_PMC_OR_BREAKBULK"
-            ],
+            "flight_loading_criteria" => (function() use ($cargo, $actualWeight) {
+                $uT = $cargo['uld_type'] ?? 'AKE';
+                $maxU = ($uT === 'PMC') ? 6800.0 : 1588.0;
+                $tareU = ($uT === 'PMC') ? 110.0 : 75.0;
+                $maxNet = $maxU - $tareU;
+                $fltNo = $cargo['flight_number'] ?? 'GA-707';
+                $acType = $cargo['aircraft_type'] ?? 'Boeing 737-800F';
+                $maxAc = ($fltNo === 'SQ-801') ? 45000.0 : 18500.0;
+                return [
+                    "uld_type" => $uT,
+                    "max_uld_gross_weight_kg" => $maxU,
+                    "max_aircraft_payload_kg" => $maxAc,
+                    "aircraft_type" => "{$acType} ({$fltNo})",
+                    "criteria_status" => ($actualWeight <= $maxNet) ? "APPROVED_FOR_{$uT}_LOADING" : "REQUIRES_PMC_OR_BREAKBULK"
+                ];
+            })(),
             "weighed_at" => date('c')
         ],
         "response_payload" => [
@@ -330,17 +347,19 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         ]
     ];
 
-    // TAHAP 6: Build-Up ULD & Kalkulasi Weight & Balance
+    // TAHAP 6: Build-Up ULD & Kalkulasi Weight & Balance + WCS ETV AS-RS
     $s6Done = ($status === 'LOADED') || ($currentStage === 7 && $status === 'ALLOCATED');
-    $tareWeightUld = 75.0;
+    $uldType = $cargo['uld_type'] ?? 'AKE';
+    $tareWeightUld = ($uldType === 'PMC') ? 110.0 : 75.0;
+    $maxCapUld = ($uldType === 'PMC') ? 6800.0 : 1588.0;
     $grossUldWeight = round($tareWeightUld + $actualWeight, 2);
-    $isUldOverload = ($grossUldWeight > 1588.0);
+    $isUldOverload = ($grossUldWeight > $maxCapUld);
 
     $stages[6] = [
         "stage_number" => 6,
-        "stage_name" => "Build-Up ULD & Kalkulasi Weight & Balance",
-        "hardware_layer1" => "Automated ULD Workstation & Stacking Conveyor",
-        "software_layer3" => "Weight & Balance System / Load Planning Software",
+        "stage_name" => "Build-Up ULD, Weight Balance & ETV AS-RS",
+        "hardware_layer1" => "Automated ULD Workstation, ETV & AS-RS ULD Rack",
+        "software_layer3" => "Weight & Balance + Warehouse Control System (WCS)",
         "status" => $s6Done ? "COMPLETED" : ($currentStage === 6 ? "CURRENT_ACTIVE" : "PENDING"),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
@@ -350,21 +369,27 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "hardware_telemetry" => $hardwareFeed['uld_workstation'],
             "container_breakdown" => [
                 "assigned_uld" => $cargo['uld_code'] ?? "AKE-12345-GA",
-                "container_type" => "AKE (LD3 Contour)",
+                "container_type" => ($uldType === 'PMC') ? "PMC Main-Deck Pallet" : "AKE (LD3 Contour)",
                 "tare_weight_kg" => $tareWeightUld,
                 "net_cargo_weight_kg" => $actualWeight,
                 "total_gross_weight_kg" => $grossUldWeight,
-                "max_certified_capacity_kg" => 1588.0,
-                "capacity_utilization" => round(($grossUldWeight / 1588.0) * 100, 1) . "%",
-                "structural_status" => $isUldOverload ? "OVERLOAD_EXCEEDS_AKE_LIMIT" : "COMPLIANT_WITHIN_LIMIT"
+                "max_certified_capacity_kg" => $maxCapUld,
+                "capacity_utilization" => round(($grossUldWeight / $maxCapUld) * 100, 1) . "%",
+                "structural_status" => $isUldOverload ? "OVERLOAD_EXCEEDS_{$uldType}_LIMIT" : "COMPLIANT_WITHIN_LIMIT"
             ],
             "weight_and_balance_engine" => [
-                "aircraft" => "Boeing 737-800F",
+                "aircraft" => $cargo['aircraft_type'] ?? "Boeing 737-800F",
                 "assigned_compartment" => $cargo['compartment'] ?? "AFT-LOWER-1",
                 "center_of_gravity_mac" => 28.4,
                 "cg_safety_envelope" => "18.0% - 34.0% MAC",
                 "within_safety_envelope" => true,
                 "floor_load_limit_status" => "WITHIN_STRUCTURAL_LIMIT"
+            ],
+            "wcs_mhe_execution" => [
+                "wcs_controller" => "WCS-PLC-ASRS-01",
+                "actuator" => "ETV (Elevating Transfer Vehicle) & AS-RS Rack",
+                "thermal_zone" => ($cargo['commodity_type'] === 'PHARMA') ? "COLD_STORAGE_PHARMA_2_8C" : (($cargo['commodity_type'] === 'PERISHABLE') ? "CHILLER_BAY_4_10C" : "AMBIENT_HIGHBAY"),
+                "rack_cell_assigned" => "ASRS-{$uldType}-" . substr($cargoId, -2)
             ],
             "timestamp" => date('c')
         ],
@@ -372,26 +397,38 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "cargo_payload_id" => $payloadId,
             "status" => $isUldOverload ? "422_OVERLOAD_WARNING" : "200_OK",
             "message" => $isUldOverload
-                ? "Beban kargo (" . $grossUldWeight . " kg) melebihi batas struktural kontainer AKE (1.588 kg). Diperlukan pengalihan ke palet PMC Main Deck!"
-                : "Kargo berhasil dikonsolidasikan ke dalam kontainer ULD " . ($cargo['uld_code'] ?? "AKE-12345-GA") . " (Gross: " . $grossUldWeight . " kg). Posisi kompartemen terkunci.",
+                ? "Beban kargo (" . $grossUldWeight . " kg) melebihi batas struktural kontainer {$uldType} ({$maxCapUld} kg). Diperlukan pengalihan ke palet PMC Main Deck!"
+                : "Kargo berhasil dikonsolidasikan ke dalam kontainer ULD " . ($cargo['uld_code'] ?? "AKE-12345-GA") . " (Gross: " . $grossUldWeight . " kg). Posisi ETV & kompartemen terkunci.",
             "load_position_locked" => !$isUldOverload,
             "allocated_compartment" => $cargo['compartment'] ?? "AFT-LOWER-1"
         ]
     ];
 
-    // TAHAP 7: Update Manifes Penerbangan & Flight Loading
+    // TAHAP 7: Update Manifes, CEISA 4.0, ERP Settlement & Flight Loading
     $s7Done = ($status === 'LOADED');
+    $flightNo = $cargo['flight_number'] ?? 'GA-707';
+    $destVal = (string)($cargo['flight_destination'] ?? 'DPS (Denpasar/Bali)');
+    $isIntl = (stripos($destVal, 'SIN') !== false || stripos($flightNo, 'SQ-801') !== false);
+    $ceisaRef = ($isIntl ? 'NPE-CEISA4-' : 'REL-DOM-') . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
+    $erpInv = 'INV-ERP-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
+    $tariffIdr = 1850;
+    $coldFeeIdr = ($cargo['commodity_type'] === 'PHARMA') ? 350000 : 0;
+    $totalFeeIdr = (int)round(($actualWeight * $tariffIdr) + $coldFeeIdr);
+    $needsCca7 = isset($cargo['declared_weight_kg']) && (float)$cargo['declared_weight_kg'] > 0
+        ? (abs($actualWeight - (float)$cargo['declared_weight_kg']) / (float)$cargo['declared_weight_kg']) > 0.05
+        : false;
+
     $stages[7] = [
         "stage_number" => 7,
-        "stage_name" => "Update Manifes Penerbangan & Pemuatan ke Pesawat",
+        "stage_name" => "Update Manifes, CEISA 4.0, ERP Billing & Load Pesawat",
         "hardware_layer1" => "Airport Ramp Dolly, Cargo High-Loader, & Cockpit EFB",
-        "software_layer3" => "Cargo Management Software (CMS) & Airline Flight Operations",
+        "software_layer3" => "CMS, Airline DCS (Cargo-XML), CEISA 4.0 & ERP Finance",
         "status" => $s7Done ? "COMPLETED" : ($currentStage === 7 && $status !== 'LOADED' ? "CURRENT_ACTIVE" : "PENDING"),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
             "event_type" => "FLIGHT_MANIFEST_FINALIZATION",
             "master_sscc" => $cargo['sscc'],
-            "flight_number" => $cargo['flight_number'] ?? "GA-707",
+            "flight_number" => $flightNo,
             "aircraft_type" => $cargo['aircraft_type'] ?? "Boeing 737-800F",
             "hardware_telemetry" => $hardwareFeed['ramp_loader'],
             "loaded_uld_list" => [
@@ -402,6 +439,20 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
                     "ramp_loading_status" => ($status === 'LOADED') ? "TRANSFERRED_TO_AIRCRAFT_BELLY" : "PENDING_RAMP_LOADING"
                 ]
             ],
+            "customs_ceisa_40" => [
+                "gateway" => "CEISA 4.0 Bea Cukai EDI/REST Hub",
+                "regime" => $isIntl ? "EXPORT_INTERNATIONAL_SPPB" : "DOMESTIC_AIRWAY_EXEMPT",
+                "document_number" => $ceisaRef,
+                "clearance_status" => $s7Done ? ($isIntl ? "NPE_SPPB_APPROVED" : "DOMESTIC_CLEARED") : "PENDING_MANIFEST_CLOSE"
+            ],
+            "erp_finance_settlement" => [
+                "erp_system" => "Enterprise ERP AR Billing Webhook",
+                "invoice_number" => $erpInv,
+                "chargeable_weight_kg" => $actualWeight,
+                "total_amount_idr" => $totalFeeIdr,
+                "e_cca_adjustment_required" => $needsCca7,
+                "posting_status" => $s7Done ? "AUTO_POSTED_NO_REENTRY" : "AWAITING_FLIGHT_CLOSE"
+            ],
             "departure_clearance" => ($status === 'LOADED') ? "APPROVED" : "PENDING",
             "timestamp" => date('c')
         ],
@@ -409,9 +460,12 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "cargo_payload_id" => $payloadId,
             "status" => $s7Done ? "200_OK_DISPATCHED" : "PENDING_EXECUTION",
             "message" => $s7Done
-                ? "SELESAI & TERKIRIM: Manifes penerbangan final telah diterbitkan, kargo sudah dimuat ke pesawat, dan Electronic Loadsheet resmi terkirim ke kokpit & flight ops."
-                : "Menunggu eksekusi Tahap 7 untuk penerbitan manifes final & pemuatan ke pesawat.",
+                ? "SELESAI & TERKIRIM: Manifes final, Loadsheet Kokpit (EFB), CEISA ($ceisaRef), & Auto-Invoice ERP ($erpInv) berhasil diterbitkan."
+                : "Menunggu eksekusi Tahap 7 untuk penerbitan manifes final, sinkronisasi CEISA & billing ERP.",
             "delivery_status" => $s7Done ? "SENT_TO_COCKPIT_AND_LOADED" : "PENDING_DISPATCH",
+            "ceisa_customs_ref" => $ceisaRef,
+            "erp_invoice_ref" => $erpInv,
+            "erp_total_idr" => $totalFeeIdr,
             "aircraft_ramp_status" => $s7Done ? "LOADED_ONBOARD_READY_FOR_DEPARTURE" : "AWAITING_FINAL_DISPATCH",
             "workflow_completed" => $s7Done
         ]
@@ -423,7 +477,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
 /**
  * Generate dan susun satu Master JSON Payload utuh untuk kargo tertentu
  */
-function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null) {
+function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraMeta = []) {
     ensureCargoPayloadColumn($db);
 
     // Ambil detail kargo dengan semua relasi
@@ -448,16 +502,30 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null) {
 
     if (!$cargo) return null;
 
-    // Pertahankan pre_alert_xray_scenario yang sudah diset pada Input Kargo jika ada
-    if ($preAlertXray === null && !empty($cargo['cargo_payload'])) {
+    $prevMeta = [];
+    if (!empty($cargo['cargo_payload'])) {
         $prevDoc = json_decode($cargo['cargo_payload'], true);
-        if (is_array($prevDoc) && !empty($prevDoc['system_metadata']['pre_alert_xray_scenario'])) {
-            $preAlertXray = $prevDoc['system_metadata']['pre_alert_xray_scenario'];
+        if (is_array($prevDoc) && !empty($prevDoc['system_metadata'])) {
+            $prevMeta = $prevDoc['system_metadata'];
         }
+    }
+
+    // Pertahankan pre_alert_xray_scenario yang sudah diset pada Input Kargo jika ada
+    if ($preAlertXray === null && !empty($prevMeta['pre_alert_xray_scenario'])) {
+        $preAlertXray = $prevMeta['pre_alert_xray_scenario'];
     }
     if ($preAlertXray === null) {
         $preAlertXray = ($cargo['xray_result'] === 'SUSPECT' || $cargo['status'] === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
     }
+
+    $preGateProfile = $extraMeta['pre_gate_profile'] ?? ($prevMeta['pre_gate_profile'] ?? ($preAlertXray === 'SUSPECT' ? 'ANOMALY_XRAY_SMUGGLING' : 'NORMAL_PREGATE'));
+    $preGateLabel = $extraMeta['pre_gate_anomaly_label'] ?? ($prevMeta['pre_gate_anomaly_label'] ?? null);
+    $simScaleWt = array_key_exists('simulated_scale_weight_kg', $extraMeta)
+        ? $extraMeta['simulated_scale_weight_kg']
+        : ($prevMeta['simulated_scale_weight_kg'] ?? null);
+    $batchId = $extraMeta['pre_gate_batch_id'] ?? ($prevMeta['pre_gate_batch_id'] ?? null);
+    $isPreGatePhase = ((int)($cargo['current_stage'] ?? 1) === 1 && ($cargo['status'] ?? 'REGISTERED') === 'REGISTERED');
+    $preGateStatus = $isPreGatePhase ? 'PRE_GATE_SCHEDULED' : 'IN_TERMINAL_FLOW';
 
     // Ambil log transaksi yang ada
     $logStmt = $db->prepare("SELECT * FROM scan_logs WHERE cargo_id = ? ORDER BY stage ASC, timestamp ASC");
@@ -489,6 +557,11 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null) {
             "institution" => "ITL Trisakti",
             "single_entry_zero_reentry" => true,
             "pre_alert_xray_scenario" => $preAlertXray,
+            "pre_gate_status" => $preGateStatus,
+            "pre_gate_profile" => $preGateProfile,
+            "pre_gate_anomaly_label" => $preGateLabel,
+            "pre_gate_batch_id" => $batchId,
+            "simulated_scale_weight_kg" => $simScaleWt,
             "last_synced_at" => date('c')
         ],
         "cargo_identity" => [
@@ -531,8 +604,8 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null) {
 /**
  * Sinkronkan Master JSON Payload ke database cargo_shipments.cargo_payload
  */
-function syncCargoPayload($db, $cargoId, $preAlertXray = null) {
-    $masterDoc = generateMasterCargoPayload($db, $cargoId, $preAlertXray);
+function syncCargoPayload($db, $cargoId, $preAlertXray = null, $extraMeta = []) {
+    $masterDoc = generateMasterCargoPayload($db, $cargoId, $preAlertXray, $extraMeta);
     if (!$masterDoc) return null;
 
     $jsonString = json_encode($masterDoc, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

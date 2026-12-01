@@ -16,8 +16,8 @@ $cargosStmt = $db->query("
     SELECT c.*, t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.status as truck_status
     FROM cargo_shipments c
     LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
-    ORDER BY c.created_at DESC
-    LIMIT 20
+    ORDER BY c.created_at DESC, c.id DESC
+    LIMIT 30
 ");
 $existingCargos = $cargosStmt->fetchAll();
 
@@ -267,6 +267,37 @@ if (!function_exists('getStatusBadgeClass')) {
                             </label>
                         </div>
 
+                        <!-- Group 5: Generator Input Otomatis Pre-Gate (Campuran Normal & Anomali) -->
+                        <div id="autoPreGateGeneratorBox" class="p-5 rounded-2xl bg-gradient-to-br from-teal-50/80 via-white to-amber-50/60 border border-[#087F8A]/30 space-y-3 shadow-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
+                                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                                    Input Otomatis Data Pre-Gate (Normal + Anomali)
+                                </h3>
+                                <span class="text-[10px] font-extrabold text-[#087F8A] bg-teal-50 border border-teal-200 rounded-full px-2.5 py-0.5 uppercase tracking-wider">
+                                    PRE-GATE · TAS SCHEDULED
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Generate batch kargo &amp; armada truk otomatis dalam status <strong>PRE-GATE (REGISTERED)</strong>. Sebagian data valid dan sebagian sengaja memuat anomali (X-Ray Tersembunyi, DG Tak Terdeklarasi, Deviasi Berat &gt; &plusmn;5% e-CCA, atau Overload ULD AKE &gt; 1.588 kg) agar terdeteksi oleh sistem simulasi.
+                            </p>
+                            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1">
+                                <select id="autoBatchCount" aria-label="Jumlah Data Batch Pre-Gate" class="px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-[#0D1C42] focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none">
+                                    <option value="3">3 Data Pre-Gate (2 Normal + 1 Anomali)</option>
+                                    <option value="5" selected>5 Data Pre-Gate (3 Normal + 2 Anomali)</option>
+                                    <option value="8">8 Data Pre-Gate (4 Normal + 4 Anomali Lengkap)</option>
+                                </select>
+                                <button type="button" id="btn-auto-pregate-batch" onclick="generateAutoPreGateBatch()" class="px-4 py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#087F8A] to-[#0D1C42] hover:opacity-95 shadow-md shadow-teal-900/15 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                                    <span>Generate Batch Pre-Gate Otomatis</span>
+                                </button>
+                                <button type="button" id="btn-autofill-form" onclick="fillRandomPreGateForm()" class="px-3.5 py-2.5 rounded-xl font-bold text-[#087F8A] bg-white hover:bg-teal-50 border border-teal-300 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-shuffle"></i>
+                                    <span>Isi Form Acak</span>
+                                </button>
+                            </div>
+                        </div>
+
                     </div>
 
                     <!-- Right column (lg:col-span-5): Preview Card & Flow Diagram -->
@@ -355,7 +386,7 @@ if (!function_exists('getStatusBadgeClass')) {
 
                 <!-- Section 3: Submit Buttons Row -->
                 <div class="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-3">
-                    <button type="reset" onclick="setTimeout(updatePreview, 50)" class="px-5 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <button type="reset" onclick="singlePreGateOverride = null; setTimeout(updatePreview, 50)" class="px-5 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-rotate-left"></i>
                         <span>Reset Form</span>
                     </button>
@@ -410,12 +441,20 @@ if (!function_exists('getStatusBadgeClass')) {
                         <?php else: ?>
                             <?php foreach ($existingCargos as $cargo): 
                                 $xrayHint = $cargo['status'];
+                                $preGateProfile = null;
+                                $preGateAnomalyLabel = null;
                                 if (!empty($cargo['cargo_payload'])) {
                                     $decodedPayload = json_decode($cargo['cargo_payload'], true);
-                                    if (is_array($decodedPayload) && !empty($decodedPayload['system_metadata']['pre_alert_xray_scenario'])) {
-                                        $xrayHint = $decodedPayload['system_metadata']['pre_alert_xray_scenario'];
+                                    if (is_array($decodedPayload) && !empty($decodedPayload['system_metadata'])) {
+                                        $sysMeta = $decodedPayload['system_metadata'];
+                                        if (!empty($sysMeta['pre_alert_xray_scenario'])) {
+                                            $xrayHint = $sysMeta['pre_alert_xray_scenario'];
+                                        }
+                                        $preGateProfile = $sysMeta['pre_gate_profile'] ?? null;
+                                        $preGateAnomalyLabel = $sysMeta['pre_gate_anomaly_label'] ?? null;
                                     }
                                 }
+                                $isRegistered = (strtoupper((string)$cargo['status']) === 'REGISTERED');
                             ?>
                                 <tr class="hover:bg-slate-50/60 transition-colors">
                                     <td class="py-3 px-4">
@@ -441,8 +480,22 @@ if (!function_exists('getStatusBadgeClass')) {
                                     </td>
                                     <td class="py-3 px-4">
                                         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border <?= getStatusBadgeClass($cargo['status']) ?>">
-                                            <?= htmlspecialchars($cargo['status']) ?>
+                                            <?= $isRegistered ? 'PRE-GATE · REGISTERED' : htmlspecialchars($cargo['status']) ?>
                                         </span>
+                                        <?php if ($isRegistered): ?>
+                                            <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
+                                                <span class="font-mono text-[#087F8A] font-semibold">TAS: <?= htmlspecialchars($cargo['truck_status'] ?? 'SCHEDULED') ?></span>
+                                                <?php if ($preGateProfile && $preGateProfile !== 'NORMAL_PREGATE'): ?>
+                                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold text-[9px]" title="<?= htmlspecialchars($preGateAnomalyLabel ?? 'Anomali Siap Uji Simulasi') ?>">
+                                                        Anomali Uji
+                                                    </span>
+                                                <?php elseif ($preGateProfile === 'NORMAL_PREGATE'): ?>
+                                                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[9px]">
+                                                        Valid Pre-Gate
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="py-3 px-4">
                                         <div class="font-mono font-bold text-slate-700"><?= htmlspecialchars($cargo['truck_plate'] ?? '-') ?></div>
@@ -549,6 +602,200 @@ function updateFlowDiagram(injectAnomaly) {
     `;
 }
 
+let singlePreGateOverride = null;
+
+function escHtmlInput(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function fillRandomPreGateForm() {
+    const samples = [
+        {
+            label: 'Valid Cold Chain Pharma',
+            shipper: 'PT BioFarma Medika Jaya',
+            consignee: 'RSUP Sanglah Cold Hub DPS',
+            description: 'Vaksin & Reagen Klinis Cold-Chain (2-8C)',
+            commodity_type: 'PHARMA',
+            quantity: 18,
+            declared_weight_kg: 195,
+            driver_name: 'Agus Santoso',
+            truck_plate: 'B 4421 TGA',
+            transporter_company: 'PT Intermodal Logistik Sejahtera',
+            dock_slot: 'DOCK-02',
+            anomaly: false,
+            profile: 'NORMAL_PREGATE',
+            scale_weight: 198.4
+        },
+        {
+            label: 'Anomali: X-Ray Tersembunyi',
+            shipper: 'CV Aneka Niaga Ekspres',
+            consignee: 'Toko Jaya Abadi Denpasar',
+            description: 'Suku Cadang Mesin Jahit & Aksesori Kantor',
+            commodity_type: 'GENERAL_CARGO',
+            quantity: 30,
+            declared_weight_kg: 290,
+            driver_name: 'Budi Hartono',
+            truck_plate: 'B 7781 KXZ',
+            transporter_company: 'PT Nusantara Express Cargo',
+            dock_slot: 'DOCK-01',
+            anomaly: true,
+            profile: 'ANOMALY_XRAY_SMUGGLING',
+            anomaly_label: 'Penyelundupan X-Ray Tersembunyi (Tahap 4 AVSEC)',
+            scale_weight: 294.0
+        },
+        {
+            label: 'Anomali: Selisih Berat +18% (e-CCA)',
+            shipper: 'PT Logistik Elektronik Barat',
+            consignee: 'Distributor Elektronik Bali',
+            description: 'Perangkat Audio & Amplifier Komersial',
+            commodity_type: 'GENERAL_CARGO',
+            quantity: 20,
+            declared_weight_kg: 300,
+            driver_name: 'Dedi Kurniawan',
+            truck_plate: 'B 8120 LMN',
+            transporter_company: 'PT Armada Darat Terpadu',
+            dock_slot: 'DOCK-03',
+            anomaly: false,
+            profile: 'ANOMALY_WEIGHT_DISCREPANCY',
+            anomaly_label: 'Deviasi Berat Timbangan +18.3% > IATA ±5% (Tahap 5 e-CCA)',
+            scale_weight: 355.0
+        },
+        {
+            label: 'Anomali: Overload ULD AKE > 1.588 kg',
+            shipper: 'PT Baja Industri Surabaya',
+            consignee: 'Proyek Infrastruktur Nusa Dua',
+            description: 'Komponen Turbin Heavy-Duty & Valve Tekanan',
+            commodity_type: 'GENERAL_CARGO',
+            quantity: 8,
+            declared_weight_kg: 1640,
+            driver_name: 'Hendra Wijaya',
+            truck_plate: 'B 9302 HVY',
+            transporter_company: 'PT Jasa Angkut Primatama',
+            dock_slot: 'DOCK-01',
+            anomaly: false,
+            profile: 'ANOMALY_ULD_OVERLOAD',
+            anomaly_label: 'Overload Kontainer ULD AKE > 1.588 kg (Tahap 6 Loadmaster)',
+            scale_weight: 1655.0
+        }
+    ];
+
+    const pick = samples[Math.floor(Math.random() * samples.length)];
+    const form = document.getElementById('cargoForm');
+    form.shipper.value = pick.shipper;
+    form.consignee.value = pick.consignee;
+    form.description.value = pick.description;
+    form.commodity_type.value = pick.commodity_type;
+    form.quantity.value = pick.quantity;
+    form.declared_weight_kg.value = pick.declared_weight_kg;
+    form.driver_name.value = pick.driver_name;
+    form.truck_plate.value = pick.truck_plate;
+    form.transporter_company.value = pick.transporter_company;
+    form.dock_slot.value = pick.dock_slot;
+    const chk = form.querySelector('#inject_xray_anomaly');
+    if (chk) chk.checked = !!pick.anomaly;
+
+    singlePreGateOverride = {
+        pre_gate_profile: pick.profile,
+        pre_gate_anomaly_label: pick.anomaly_label || null,
+        simulated_scale_weight_kg: pick.scale_weight || null
+    };
+    updatePreview();
+
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: pick.profile === 'NORMAL_PREGATE' ? 'success' : 'warning',
+        title: `Form terisi: ${pick.label}`,
+        showConfirmButton: false,
+        timer: 2200
+    });
+}
+
+function generateAutoPreGateBatch() {
+    const countEl = document.getElementById('autoBatchCount');
+    const batchCount = parseInt(countEl ? countEl.value : '5', 10) || 5;
+
+    Swal.fire({
+        title: `Membuat ${batchCount} Data Pre-Gate Otomatis...`,
+        text: 'Menyuntikkan campuran kargo Valid & Anomali ke status PRE-GATE (TAS SCHEDULED + REGISTERED)...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); },
+        background: '#ffffff',
+        color: '#0D1C42',
+        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+    });
+
+    fetch('api/cargo_input.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action: 'generate_batch',
+            count: batchCount
+        })
+    })
+    .then(async r => {
+        const text = await r.text();
+        try {
+            return JSON.parse(text);
+        } catch (e) {
+            throw new Error('Respon server tidak valid: ' + text.slice(0, 120));
+        }
+    })
+    .then(res => {
+        if (!res.success) {
+            throw new Error(res.message || 'Gagal generate batch Pre-Gate');
+        }
+        const itemsHtml = (res.items || []).map(it => {
+            const isAnom = !!it.is_anomaly;
+            const badge = isAnom
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[10px]">ANOMALI: ${escHtmlInput(it.pre_gate_anomaly_label || it.pre_gate_profile)}</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">VALID PRE-GATE</span>`;
+            return `
+                <div class="p-2.5 rounded-xl border ${isAnom ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-mono font-bold text-[#0D1C42] text-[11px]">${escHtmlInput(it.awb_number)} &middot; ${escHtmlInput(it.truck_plate)} (${escHtmlInput(it.dock_slot)})</div>
+                        <div class="text-[11px] text-slate-600 truncate">${escHtmlInput(it.description)} (${it.declared_weight_kg} kg)</div>
+                        <div class="mt-1">${badge}</div>
+                    </div>
+                    <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[10px] shrink-0 text-center">
+                        Uji 7-Tahap &rarr;
+                    </a>
+                </div>
+            `;
+        }).join('');
+
+        Swal.fire({
+            title: 'Batch Pre-Gate Otomatis Siap!',
+            width: '720px',
+            icon: 'success',
+            html: `
+                <div class="text-left space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-bold">Total: ${res.total_created} Pre-Gate (REGISTERED)</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">${res.normal_count} Data Valid</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 font-bold">${res.anomaly_count} Data Anomali Siap Terdeteksi</span>
+                    </div>
+                    <div class="space-y-2 max-h-72 overflow-y-auto pr-1">${itemsHtml}</div>
+                </div>
+            `,
+            confirmButtonText: 'Muat Ulang Daftar Kargo',
+            confirmButtonColor: '#087F8A',
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+        }).then(() => {
+            window.location.reload();
+        });
+    })
+    .catch(err => {
+        Swal.fire({ title: 'Gagal Generate Batch', text: err.message || String(err), icon: 'error', confirmButtonColor: '#e11d48' });
+    });
+}
+
 function submitCargoForm(redirectTo = 'sim') {
     const form = document.getElementById('cargoForm');
     if (!form.checkValidity()) {
@@ -559,6 +806,13 @@ function submitCargoForm(redirectTo = 'sim') {
     const formData = new FormData(form);
     const data = Object.fromEntries(formData.entries());
     data.xray_result = form.querySelector('#inject_xray_anomaly')?.checked ? 'SUSPECT' : 'CLEARED';
+    if (singlePreGateOverride) {
+        data.pre_gate_profile = singlePreGateOverride.pre_gate_profile;
+        data.pre_gate_anomaly_label = singlePreGateOverride.pre_gate_anomaly_label;
+        if (singlePreGateOverride.simulated_scale_weight_kg) {
+            data.simulated_scale_weight_kg = singlePreGateOverride.simulated_scale_weight_kg;
+        }
+    }
     
     Swal.fire({
         title: 'Memproses Single-Entry Kargo...',
@@ -655,8 +909,14 @@ function submitCargoForm(redirectTo = 'sim') {
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('cargoForm');
     form.querySelectorAll('input, select, textarea').forEach(el => {
-        el.addEventListener('input', updatePreview);
-        el.addEventListener('change', updatePreview);
+        el.addEventListener('input', () => {
+            if (el.id === 'declared_weight_kg' || el.id === 'inject_xray_anomaly') singlePreGateOverride = null;
+            updatePreview();
+        });
+        el.addEventListener('change', () => {
+            if (el.id === 'declared_weight_kg' || el.id === 'inject_xray_anomaly') singlePreGateOverride = null;
+            updatePreview();
+        });
     });
     updatePreview();
 });
