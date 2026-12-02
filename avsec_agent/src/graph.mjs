@@ -11,7 +11,7 @@
 // act         : menyusun perintah aktuator (diverter arm, sirine, kunci status CMS, notifikasi supervisor)
 
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph';
-import { DG_RULES, BENIGN_HINTS, XRAY_SIGNATURES } from './knowledge.mjs';
+import { DG_RULES, BENIGN_HINTS, XRAY_SIGNATURES, evaluateManifestDataQuality } from './knowledge.mjs';
 
 const SCANNER_NAME = 'Dual-View High-Energy X-Ray (180x180cm, 320kV)';
 
@@ -59,10 +59,12 @@ function isBenignDescription(text) {
 }
 
 // ─── Pembangkit data X-Ray sintetis (menggantikan keluaran pemindai fisik) ────
-function synthesizeXrayScan(cargo, scenario, manifestHits, rng) {
+function synthesizeXrayScan(cargo, scenario, manifestHits, rng, dataQuality = null) {
   const objects = [];
   const pickSignature = () => {
     if (manifestHits.length) return manifestHits[0].rule.xraySignature;
+    const issueWithSig = dataQuality?.issues?.find((i) => i.xraySignature && XRAY_SIGNATURES[i.xraySignature]);
+    if (issueWithSig) return issueWithSig.xraySignature;
     const pool = ['ARRAY_OF_DENSE_CELLS', 'PRESSURIZED_CYLINDER', 'LIQUID_CONTAINER_DENSE'];
     return pool[Math.floor(rng() * pool.length)];
   };
@@ -81,9 +83,10 @@ function synthesizeXrayScan(cargo, scenario, manifestHits, rng) {
     confidence: round(0.9 + rng() * 0.08),
   });
 
-  // Anomali tersembunyi / sesuai deklarasi (jika skenario SUSPECT atau manifes mengandung DG)
+  // Anomali tersembunyi / sesuai deklarasi / ketidaksesuaian kepadatan fisik
   const hasDeclaredDG = manifestHits.length > 0 || /DANGER/i.test(cargo.commodity_type || '');
-  if (scenario === 'SUSPECT' || hasDeclaredDG) {
+  const hasPhysicalAnomaly = !!dataQuality?.issues?.some((i) => ['DENSITY_MISMATCH_CONCEALMENT', 'EXTREME_HIGH_DENSITY_PAYLOAD'].includes(i.code));
+  if (scenario === 'SUSPECT' || hasDeclaredDG || hasPhysicalAnomaly) {
     const sig = pickSignature();
     const s = XRAY_SIGNATURES[sig];
     objects.push({
@@ -139,12 +142,13 @@ async function perceive(state) {
   const { cargo = {}, scenario = 'CLEARED', scan } = state.input;
   const text = `${cargo.description || ''} ${cargo.commodity_type || ''}`;
   const manifestHits = matchManifestRules(text);
-  const seed = hashString(`${cargo.awb || ''}|${cargo.description || ''}|${scenario}`);
+  const dataQuality = evaluateManifestDataQuality(cargo);
+  const seed = hashString(`${cargo.awb || ''}|${cargo.description || ''}|${cargo.volume_cbm || ''}|${scenario}`);
   const rng = mulberry32(seed);
 
   const objects = Array.isArray(scan?.detected_objects) && scan.detected_objects.length
     ? scan.detected_objects
-    : synthesizeXrayScan(cargo, scenario, manifestHits, rng);
+    : synthesizeXrayScan(cargo, scenario, manifestHits, rng, dataQuality);
   const scanSummary = summarizeScan(objects);
 
   const perception = {
@@ -154,10 +158,14 @@ async function perceive(state) {
       commodity_type: cargo.commodity_type || 'GENERAL_CARGO',
       quantity: cargo.quantity ?? null,
       declared_weight_kg: cargo.declared_weight_kg ?? null,
+      volume_cbm: dataQuality.volume_cbm,
+      density_kg_m3: dataQuality.density_kg_m3,
+      avg_piece_kg: dataQuality.avg_piece_kg,
       shipper: cargo.shipper || null,
       consignee: cargo.consignee || null,
       benign_description: isBenignDescription(cargo.description),
       keyword_hits: manifestHits.map((h) => ({ rule_id: h.rule.id, matched: h.matched })),
+      data_quality: dataQuality,
     },
     xray: { summary: scanSummary, detected_objects: objects },
   };
@@ -167,21 +175,22 @@ async function perceive(state) {
     trace: [
       step(
         'perceive',
-        'PERCEIVE — Membaca manifes & citra X-Ray',
-        `Manifes: "${perception.manifest.description}" (${perception.manifest.commodity_type}). ` +
-          `X-Ray dual-view: ${scanSummary.object_count} objek, Z-eff rata-rata ${scanSummary.mean_z_eff}, ` +
-          `densitas maks ${scanSummary.max_density_gcm3} g/cm³. Kata kunci DG pada manifes: ${manifestHits.length}.`,
+        'PERCEIVE — Membaca manifes, densitas & citra X-Ray',
+        `Manifes: "${perception.manifest.description}" (${perception.manifest.commodity_type})` +
+          (dataQuality.density_kg_m3 !== null ? ` · Kepadatan ${dataQuality.density_kg_m3} kg/m³ (${dataQuality.volume_cbm} m³). ` : '. ') +
+          `X-Ray dual-view: ${scanSummary.object_count} objek, Z-eff ${scanSummary.mean_z_eff}. Indikator DG: ${manifestHits.length}, Anomali data: ${dataQuality.issues.length}.`,
       ),
     ],
   };
 }
 
-// ═══ NODE 2: THINK (aturan deterministik) ═══
+// ═══ NODE 2: THINK (aturan deterministik + kualitas data buruk) ═══
 async function thinkRules(state) {
   const { manifest, xray } = state.perception;
+  const dq = manifest.data_quality || { bad_data_detected: false, has_mismatch: false, issues: [] };
   const findings = [];
 
-  // a) Temuan dari manifes
+  // a) Temuan kata kunci DG dari manifes
   for (const h of manifest.keyword_hits) {
     const rule = DG_RULES.find((r) => r.id === h.rule_id);
     findings.push({
@@ -208,7 +217,21 @@ async function thinkRules(state) {
     });
   }
 
-  // b) Temuan dari citra X-Ray
+  // b) Temuan data buruk & ketidaksesuaian fisik (berat/volume/kepadatan/komoditas)
+  for (const qi of (dq.issues || [])) {
+    findings.push({
+      source: 'DATA_QUALITY',
+      rule_id: qi.code,
+      label: qi.label,
+      un: '-',
+      dg_class: '-',
+      severity: qi.severity,
+      regulation: qi.regulation,
+      detail: qi.detail,
+    });
+  }
+
+  // c) Temuan dari citra X-Ray
   const anomalies = xray.detected_objects.filter((o) => !String(o.signature).startsWith('NORMAL_'));
   for (const o of anomalies) {
     const sig = XRAY_SIGNATURES[o.signature];
@@ -232,27 +255,35 @@ async function thinkRules(state) {
   }
 
   const declaredDG = manifest.keyword_hits.length > 0 || /DANGER/i.test(manifest.commodity_type);
+  const undeclaredManifestDg = manifest.keyword_hits.length > 0 && !/DANGER/i.test(manifest.commodity_type);
   const undeclaredAnomaly = anomalies.length > 0 && !declaredDG;
-  const mismatch = undeclaredAnomaly && manifest.benign_description;
+  const mismatch = (undeclaredAnomaly && manifest.benign_description) || !!dq.has_mismatch || undeclaredManifestDg;
+  const badDataDetected = !!dq.bad_data_detected || undeclaredManifestDg;
 
-  // c) Skor risiko yang dapat dijelaskan
+  // d) Skor risiko yang dapat dijelaskan
   const xrayScore = findings.filter((f) => f.source === 'XRAY').reduce((m, f) => Math.max(m, f.severity), 0);
-  const manifestScore = findings.filter((f) => f.source === 'MANIFEST').reduce((m, f) => Math.max(m, f.severity * 0.85), 0);
-  const mismatchBonus = undeclaredAnomaly ? (mismatch ? 0.25 : 0.15) : 0;
-  const risk = Math.min(1, Math.max(xrayScore, manifestScore) + mismatchBonus);
+  const manifestScore = findings.filter((f) => f.source === 'MANIFEST').reduce((m, f) => Math.max(m, f.severity * 0.88), 0);
+  const dqScore = findings.filter((f) => f.source === 'DATA_QUALITY').reduce((m, f) => Math.max(m, f.severity), 0);
+  const mismatchBonus = (undeclaredAnomaly || dq.has_mismatch) ? (mismatch ? 0.2 : 0.12) : 0;
+  const risk = Math.min(1, Math.max(xrayScore, manifestScore, dqScore) + mismatchBonus);
 
-  const suspect = findings.length > 0; // Prinsip AVSEC: setiap indikator DG ⇒ tahan & periksa sekunder
+  const suspect = findings.length > 0;
   const decision = suspect ? 'SUSPECT' : 'CLEARED';
-  const confidence = suspect ? Math.min(0.99, 0.6 + 0.4 * risk) : Math.min(0.97, 0.88 + 0.09 * (1 - risk));
+  const confidence = suspect ? Math.min(0.99, 0.65 + 0.34 * risk) : Math.min(0.97, 0.88 + 0.09 * (1 - risk));
 
   const reasoning = [];
   if (!findings.length) {
-    reasoning.push('Tidak ada kata kunci Dangerous Goods pada manifes.');
-    reasoning.push(`Seluruh ${xray.detected_objects.length} objek pada citra X-Ray berpola organik/campuran normal (Z-eff rata-rata ${xray.summary.mean_z_eff}).`);
-    reasoning.push('Deklarasi manifes konsisten dengan hasil pemindaian → layak dirilis dan diterbitkan CSD.');
+    reasoning.push('Tidak ada kata kunci Dangerous Goods maupun anomali data input pada manifes.');
+    if (manifest.density_kg_m3 !== null) {
+      reasoning.push(`Kepadatan fisik ${manifest.density_kg_m3} kg/m³ (${manifest.volume_cbm} m³) wajar dan konsisten dengan deskripsi.`);
+    }
+    reasoning.push(`Seluruh ${xray.detected_objects.length} objek X-Ray berpola normal (Z-eff rata-rata ${xray.summary.mean_z_eff}) → layak dirilis.`);
   } else {
-    if (mismatch) reasoning.push('⚠ KETIDAKSESUAIAN DEKLARASI: manifes menyebut barang umum/aman, tetapi X-Ray menemukan anomali bersignatur Dangerous Goods (indikasi barang tidak dideklarasikan / penyembunyian).');
-    else if (undeclaredAnomaly) reasoning.push('⚠ Anomali pada citra X-Ray tidak tercantum pada manifes (undeclared DG).');
+    if (mismatch) {
+      reasoning.push('⚠ KETIDAKSESUAIAN DATA / DEKLARASI: Manifes tidak konsisten atau terdapat indikasi barang berbahaya tersembunyi / data input buruk.');
+    } else if (undeclaredAnomaly) {
+      reasoning.push('⚠ Anomali pada citra X-Ray tidak tercantum pada manifes (undeclared DG).');
+    }
     findings.forEach((f) => reasoning.push(f.detail));
     reasoning.push(`Skor risiko ${(risk * 100).toFixed(0)}% ≥ ambang karantina → kargo ditahan untuk pemeriksaan sekunder (ETD & hand search) sesuai ICAO Annex 17.`);
   }
@@ -262,6 +293,7 @@ async function thinkRules(state) {
     risk_score: round(risk),
     confidence: round(confidence),
     mismatch,
+    bad_data_detected: badDataDetected,
     declared_dg: declaredDG,
     findings,
     reasoning,
@@ -272,24 +304,25 @@ async function thinkRules(state) {
     trace: [
       step(
         'think_rules',
-        'THINK — Mencocokkan dengan aturan DGR / ICAO Annex 17',
+        'THINK — Aturan DGR, Kepadatan & Validasi Data Buruk',
         `${findings.length} temuan, risiko ${(risk * 100).toFixed(0)}%, ` +
-          `${mismatch ? 'TERDETEKSI ketidaksesuaian deklarasi vs X-Ray. ' : ''}Keputusan sementara: ${decision}.`,
+          `${mismatch ? 'TERDETEKSI ketidaksesuaian data/deklarasi. ' : ''}Keputusan sementara: ${decision}.`,
       ),
     ],
   };
 }
 
-// ═══ NODE 3 (opsional): THINK — Penalaran kedua oleh Gemini ═══
+// ═══ NODE 3 (opsional): THINK — Penalaran kedua oleh Google AI Studio (Gemini) ═══
 async function thinkLlm(state) {
   const { apiKey, model, timeoutMs } = state.options.llm;
   const { perception, assessment } = state;
 
   const prompt = [
-    'Anda adalah Petugas Keamanan Penerbangan (AVSEC) senior yang menilai kargo udara sesuai IATA DGR dan ICAO Annex 17.',
-    'Berikut data manifes dan hasil X-Ray dual-energy, beserta penilaian awal berbasis aturan.',
-    'Beri penilaian independen. Jawab HANYA JSON dengan skema:',
-    '{"verdict":"CLEARED"|"SUSPECT","confidence":0.0-1.0,"explanation":"2-3 kalimat Bahasa Indonesia","extra_concerns":["..."]}',
+    'Anda adalah Petugas Keamanan Penerbangan (AVSEC) senior & Analis Kualitas Data Kargo Udara (IATA DGR & ICAO Annex 17).',
+    'Evaluasi data manifes input, kepadatan fisik (kg/m3), serta fitur X-Ray dual-energy di bawah ini.',
+    'Fokus deteksi: (1) Barang berbahaya baik eksplisit maupun tersamar/sinonim/salah eja, (2) Data buruk/manipulatif (deskripsi ngawur/samar, mismatch kategori, rasio berat/volume tidak masuk akal).',
+    'Jawab HANYA JSON valid dengan skema:',
+    '{"verdict":"CLEARED"|"SUSPECT","confidence":0.0-1.0,"bad_data_detected":true|false,"anomaly_type":"NONE"|"UNDECLARED_DG"|"POOR_DATA"|"DENSITY_MISMATCH"|"CONCEALMENT","explanation":"2-3 kalimat Bahasa Indonesia","extra_concerns":["..."]}',
     '',
     'DATA:',
     JSON.stringify({ manifest: perception.manifest, xray: perception.xray, rule_assessment: { decision: assessment.decision, risk: assessment.risk_score, findings: assessment.findings.map((f) => f.detail) } }),
@@ -316,6 +349,8 @@ async function thinkLlm(state) {
       model,
       verdict: parsed.verdict === 'SUSPECT' ? 'SUSPECT' : 'CLEARED',
       confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
+      bad_data_detected: !!parsed.bad_data_detected,
+      anomaly_type: String(parsed.anomaly_type || 'NONE'),
       explanation: String(parsed.explanation || '').slice(0, 600),
       extra_concerns: Array.isArray(parsed.extra_concerns) ? parsed.extra_concerns.slice(0, 5).map(String) : [],
     };
@@ -323,24 +358,42 @@ async function thinkLlm(state) {
     llm = { used: false, error: String(err?.message || err).slice(0, 160) };
   }
 
-  const updated = { ...assessment, reasoning: [...assessment.reasoning] };
+  const updated = {
+    ...assessment,
+    reasoning: [...assessment.reasoning],
+    findings: [...assessment.findings],
+  };
   let note;
   if (llm.used) {
-    if (llm.verdict === 'SUSPECT' && updated.decision === 'CLEARED' && llm.confidence >= 0.8) {
+    const shouldEscalate = llm.verdict === 'SUSPECT' && updated.decision === 'CLEARED' && (llm.confidence >= 0.75 || (llm.bad_data_detected && llm.confidence >= 0.7));
+    if (shouldEscalate) {
       updated.decision = 'SUSPECT';
+      updated.mismatch = true;
+      updated.bad_data_detected = updated.bad_data_detected || llm.bad_data_detected;
+      updated.risk_score = round(Math.max(updated.risk_score, llm.confidence));
       updated.confidence = round(Math.max(updated.confidence, llm.confidence));
-      updated.reasoning.push(`LLM (${llm.model}) menaikkan status ke SUSPECT: ${llm.explanation}`);
+      updated.findings.push({
+        source: 'GEMINI_LLM',
+        rule_id: llm.anomaly_type !== 'NONE' ? llm.anomaly_type : 'LLM_SEMANTIC_ANOMALY',
+        label: 'Analisis Semantik Gemini AI: Indikasi Data Tidak Sesuai / Berbahaya',
+        un: '-',
+        dg_class: '-',
+        severity: llm.confidence,
+        regulation: 'ICAO Annex 17 §4.5 · Hybrid AI Semantic Screening',
+        detail: llm.explanation,
+      });
+      updated.reasoning.push(`🤖 Gemini (${llm.model}) menaikkan status ke SUSPECT: ${llm.explanation}`);
       note = `Gemini mengeskalasi ke SUSPECT (keyakinan ${(llm.confidence * 100).toFixed(0)}%).`;
     } else {
-      updated.reasoning.push(`Penalaran LLM (${llm.model}): ${llm.explanation}`);
-      note = `Gemini sependapat/tidak menaikkan status (${llm.verdict}, ${(llm.confidence * 100).toFixed(0)}%).`;
+      updated.reasoning.push(`🤖 Penalaran LLM (${llm.model}): ${llm.explanation}`);
+      note = `Gemini mengonfirmasi/tidak mengubah status aturan (${llm.verdict}, ${(llm.confidence * 100).toFixed(0)}%).`;
     }
     llm.extra_concerns.forEach((c) => updated.reasoning.push(`Catatan tambahan LLM: ${c}`));
   } else {
     note = `LLM tidak tersedia (${llm.error || 'dinonaktifkan'}); memakai keputusan aturan saja.`;
   }
 
-  return { llm, assessment: updated, trace: [step('think_llm', 'THINK — Penalaran kedua (Gemini)', note)] };
+  return { llm, assessment: updated, trace: [step('think_llm', 'THINK — Penalaran kedua (Google AI Studio Gemini)', note)] };
 }
 
 // ═══ NODE 4: ACT ═══
@@ -365,18 +418,21 @@ async function act(state) {
         { device: 'CSD_ISSUER', command: 'ISSUE', target: null, description: 'Menerbitkan sertifikat CSD.' },
       ];
 
-  const top = a.findings.find((f) => f.source === 'XRAY') || a.findings[0];
+  const top = a.findings.find((f) => f.source === 'DATA_QUALITY' || f.source === 'GEMINI_LLM')
+    || a.findings.find((f) => f.source === 'XRAY')
+    || a.findings[0];
   const headline = suspect
     ? a.mismatch
-      ? `SUSPECT — deklarasi tidak sesuai: X-Ray menemukan ${top?.label || 'anomali'} pada kargo yang dideklarasikan "${state.perception.manifest.description}".`
+      ? `SUSPECT — ${top?.label || 'data input tidak sesuai'}: deklarasi "${state.perception.manifest.description}" perlu karantina.`
       : `SUSPECT — ${top?.label || 'anomali'} terdeteksi${top?.un && top.un !== '-' ? ` (${top.un})` : ''}.`
-    : 'CLEARED — tidak ditemukan anomali; manifes konsisten dengan citra X-Ray.';
+    : 'CLEARED — data manifes, densitas fisik, dan X-Ray konsisten aman.';
 
   const result = {
     decision: a.decision,
     risk_score: a.risk_score,
     confidence: a.confidence,
     mismatch: a.mismatch,
+    bad_data_detected: !!a.bad_data_detected,
     headline,
     reasoning: a.reasoning,
     findings: a.findings,
@@ -423,7 +479,7 @@ export async function runAvsecAgent(graph, input, options) {
   const out = await graph.invoke({ input, options });
   return {
     success: true,
-    engine: 'langgraph-js',
+    engine: out.llm?.used ? 'langgraph+gemini' : 'langgraph-js',
     llm: out.llm ? { used: !!out.llm.used, model: out.llm.model || null, error: out.llm.error || null } : { used: false, model: null, error: null },
     ...out.result,
     trace: out.trace,

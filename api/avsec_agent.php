@@ -1,7 +1,9 @@
 <?php
 // api/avsec_agent.php
-//   GET  ?action=health          → status layanan AI Agent (untuk badge UI)
+//   GET  ?action=health                     → status layanan AI Agent + konfigurasi Gemini
 //   GET  ?action=decision&cargo_id=CGO-...  → hasil keputusan agen yang tersimpan (jejak audit)
+//   POST ?action=save_config                → simpan GEMINI_API_KEY & model ke avsec_agent/.env lalu uji koneksi
+//   POST ?action=test_gemini                → uji koneksi langsung ke Google AI Studio Gemini
 //   POST (JSON {cargo:{...}, scenario})     → inspeksi langsung tanpa menyimpan (preview/demo)
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/avsec_agent.php';
@@ -23,6 +25,55 @@ if ($method === 'GET' && $action === 'decision') {
     $json = $st->fetchColumn();
     if (!$json) jsonResponse(['success' => false, 'message' => 'Belum ada keputusan agen untuk kargo ini'], 404);
     jsonResponse(['success' => true, 'agent' => json_decode($json, true)]);
+}
+
+if ($method === 'POST' && ($action === 'save_config' || $action === 'test_gemini')) {
+    if (!isLoggedIn()) {
+        jsonResponse(['success' => false, 'message' => 'Sesi login diperlukan untuk mengubah atau menguji konfigurasi API Key.'], 401);
+    }
+    $input = json_decode(file_get_contents('php://input'), true) ?: [];
+    $model = trim((string)($input['model'] ?? 'gemini-3.5-flash-lite')) ?: 'gemini-3.5-flash-lite';
+    $rawKey = isset($input['api_key']) ? trim((string)$input['api_key']) : null;
+
+    if ($action === 'save_config') {
+        $clearKey = !empty($input['clear_key']);
+        $cfgBefore = loadAvsecGeminiConfig(true);
+        $keyToSave = $clearKey ? '' : (($rawKey !== null && $rawKey !== '') ? $rawKey : $cfgBefore['api_key']);
+        $saveRes = saveAvsecGeminiEnv($keyToSave, $model);
+        if (empty($saveRes['success'])) {
+            jsonResponse(['success' => false, 'message' => $saveRes['message'] ?? 'Gagal menyimpan konfigurasi'], 500);
+        }
+        $health = avsecAgentHealth();
+        if ($clearKey || empty($health['llm_configured'])) {
+            jsonResponse([
+                'success'   => true,
+                'connected' => false,
+                'message'   => 'API Key dibersihkan/belum diisi. Sistem memakai aturan Hybrid lokal (IATA DGR + Deteksi Data Buruk).',
+                'health'    => $health,
+            ]);
+        }
+        $ping = callGeminiJsonApi('Balas HANYA JSON valid: {"status":"OK","service":"air-cargo-avsec"}');
+        jsonResponse([
+            'success'    => true,
+            'connected'  => !empty($ping['used']),
+            'latency_ms' => $ping['latency_ms'] ?? null,
+            'error'      => $ping['error'] ?? null,
+            'message'    => !empty($ping['used'])
+                ? "Terhubung ke Google AI Studio ({$ping['model']}) dalam {$ping['latency_ms']} ms!"
+                : 'Konfigurasi tersimpan ke avsec_agent/.env, tetapi tes koneksi Gemini gagal: ' . ($ping['error'] ?? 'Unknown'),
+            'health'     => avsecAgentHealth(),
+        ]);
+    }
+
+    $ping = callGeminiJsonApi('Balas HANYA JSON valid: {"status":"OK","service":"air-cargo-avsec"}', ($rawKey !== null && $rawKey !== '') ? $rawKey : null, $model);
+    jsonResponse([
+        'success'    => true,
+        'connected'  => !empty($ping['used']),
+        'model'      => $ping['model'] ?? $model,
+        'latency_ms' => $ping['latency_ms'] ?? null,
+        'error'      => $ping['error'] ?? null,
+        'health'     => avsecAgentHealth(),
+    ]);
 }
 
 if ($method === 'POST') {

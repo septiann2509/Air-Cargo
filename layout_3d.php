@@ -5965,10 +5965,101 @@ function simulateTruckQuarantine(truckNum = 3) {
 // ─────────────────────────────────────────────────────────────────────────────
 // INTEGRASI SIMULASI DATABASE LIVE (INPUT FORM -> SIMULASI 3D REAL-TIME)
 // ─────────────────────────────────────────────────────────────────────────────
-const DB_CARGOS = <?= json_encode($dbCargos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+let DB_CARGOS = <?= json_encode($dbCargos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const INITIAL_CARGO_ID = <?= json_encode($selectedCargoId) ?>;
 const INITIAL_XRAY_PARAM = <?= json_encode($initialXrayParam) ?>;
 let activeDbCargo = null;
+
+function syncLayout3dDbStage(cargo, wp, wpIndex, totalWps) {
+    if (!cargo || !cargo.id || cargo._l3dReplayOnly) return;
+    if (['LOADED', 'SUSPECT', 'RETURNED_TO_TRUCK'].includes(cargo.status)) {
+        cargo._l3dReplayOnly = true;
+        return;
+    }
+
+    const pushStage = (stageNum, extra = {}) => {
+        cargo._l3dQueued = cargo._l3dQueued || {};
+        if (cargo._l3dQueued[stageNum]) return;
+        if (stageNum < Number(cargo.current_stage || 1)) {
+            cargo._l3dQueued[stageNum] = true;
+            return;
+        }
+        cargo._l3dQueued[stageNum] = true;
+        cargo._syncChain = (cargo._syncChain || Promise.resolve()).then(async () => {
+            if (cargo._l3dReplayOnly) return;
+            if (stageNum < Number(cargo.current_stage || 1)) return;
+            if (stageNum === 7 && cargo.status === 'LOADED') return;
+            try {
+                const resp = await fetch('api/simulate.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Object.assign({ cargo_id: cargo.id, stage: stageNum, action: 'advance' }, extra))
+                });
+                const res = await resp.json();
+                if (res.cargo) {
+                    cargo.current_stage = Number(res.cargo.current_stage || cargo.current_stage);
+                    cargo.status = res.cargo.status || cargo.status;
+                    if (res.cargo.actual_weight_kg) cargo.scale_weight = res.cargo.actual_weight_kg;
+                }
+                if (res.overload) {
+                    cargo._l3dReplayOnly = true;
+                    addLogEntry(`⛔ [DB STAGE 6 OVERLOAD] ${cargo.awb_number}: ${res.message || 'Melebihi kapasitas ULD!'}`);
+                } else if (res.success) {
+                    addLogEntry(`💾 [DB SYNC] ${cargo.awb_number} → Stage ${cargo.current_stage}/7 (${cargo.status})`);
+                    if (cargo.status === 'LOADED' || cargo.status === 'SUSPECT') {
+                        cargo._l3dReplayOnly = true;
+                    }
+                }
+            } catch (err) {
+                console.warn('Layout3D DB sync failed:', err);
+            }
+        });
+    };
+
+    if (!wp || !wp.stage) return;
+    const ensureThrough = (maxStage, extraMap = {}) => {
+        for (let s = 1; s <= maxStage; s++) {
+            pushStage(s, extraMap[s] || {});
+        }
+    };
+    if (wp.stage === 'dock') {
+        ensureThrough(1);
+    } else if (wp.stage === 'rfid' && wpIndex >= 5) {
+        ensureThrough(3);
+    } else if (wp.stage === 'quarantine') {
+        ensureThrough(4, { 4: { avsec_decision: 'SUSPECT' } });
+    } else if (wp.stage === 'storage') {
+        ensureThrough(4, { 4: { avsec_decision: 'CLEARED' } });
+    } else if (wp.stage === 'scale') {
+        ensureThrough(6, { 4: { avsec_decision: 'CLEARED' } });
+    } else if (wp.stage === 'loading' && wpIndex >= totalWps - 1) {
+        ensureThrough(7, { 4: { avsec_decision: 'CLEARED' } });
+    }
+}
+
+async function refreshLayout3dCargoList(focusCargoId = '') {
+    try {
+        const resp = await fetch('api/cargo.php?action=live_queue' + (focusCargoId ? '&cargo_id=' + encodeURIComponent(focusCargoId) : ''));
+        const res = await resp.json();
+        if (!res.success) return;
+        const incoming = [...(res.queue || []), ...(res.priority_item ? [res.priority_item] : [])];
+        const sel = document.getElementById('select-db-cargo');
+        incoming.forEach(item => {
+            if (!DB_CARGOS.some(x => x.id === item.id)) {
+                DB_CARGOS.unshift(item);
+                if (sel) {
+                    const opt = document.createElement('option');
+                    opt.value = item.id;
+                    opt.textContent = `${item.awb_number} — ${item.description} (${item.truck_plate || 'Truk'})`;
+                    sel.insertBefore(opt, sel.children[1] || null);
+                }
+            }
+        });
+        if (focusCargoId) {
+            applyCargoFromDb(focusCargoId);
+        }
+    } catch (e) {}
+}
 
 function applyCargoFromDb(cargoId) {
     if (!cargoId) {
@@ -6412,6 +6503,9 @@ function updateCargoFlow(dt) {
         leadUnit.root.add(cargoHud.sprite);
     }
     const cur = leadUnit.waypoints[leadUnit.wpIdx];
+    if (activeDbCargo && leadUnit && cur) {
+        syncLayout3dDbStage(activeDbCargo, cur, leadUnit.wpIdx, leadUnit.waypoints.length);
+    }
 
     // Progress bar & stage badge
     const pct = Math.round(((leadUnit.wpIdx + 1) / leadUnit.waypoints.length) * 100);
@@ -7062,6 +7156,21 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 }
 // Fallback keselamatan absolut agar loading screen tidak pernah menggantung
 setTimeout(hideLoadingScreen, 600);
+
+// Dengarkan kargo baru dari Input Kargo secara real-time
+try {
+    const ch3d = new BroadcastChannel('aircargo_live_sim');
+    ch3d.onmessage = (evt) => {
+        if (evt?.data?.type === 'NEW_CARGO') {
+            refreshLayout3dCargoList(evt.data.cargo_id || '');
+        }
+    };
+} catch (e) {}
+window.addEventListener('storage', (evt) => {
+    if (evt.key === 'aircargo_live_signal') {
+        refreshLayout3dCargoList();
+    }
+});
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

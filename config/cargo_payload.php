@@ -4,6 +4,7 @@
 // Memastikan 1 Kargo memiliki 1 Master Dokumen JSON Payload Terpadu di Semua Tahapan (1-7)
 
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/loadmaster_agent.php';
 
 /**
  * Pastikan tabel cargo_shipments memiliki kolom cargo_payload (LONGTEXT)
@@ -83,23 +84,40 @@ function generateVirtualHardwareLayer1($cargo) {
             "inspector_badge" => $cargo['inspector_id'] ?? "AVSEC-OPR-07",
             "quarantine_vault_lock" => $isSuspect ? "LOCKED_IN_VAULT" : "UNLOCKED_TRANSIT"
         ],
-        "smart_floor_scale" => [
-            "device_id" => "SCALE-FLOOR-ULD-01",
-            "device_name" => "Smart ULD Pit Floor Scale (15 Ton Capacity)",
-            "dimensions" => "3.5m x 2.5m Industrial Steel Platform",
-            "sensor_type" => "IP68 Hermetic Stainless Load Cells",
-            "oiml_standard" => "OIML R76 Class III (Accuracy ±1.0 kg)",
-            "iata_resolution" => "IATA CSC Res. 600b (Weight Tolerance ±5.0%)",
-            "declared_weight_kg" => $declaredWeight,
-            "actual_weight_kg" => $actualWeight,
-            "discrepancy_kg" => round($actualWeight - $declaredWeight, 2),
-            "discrepancy_percent" => $declaredWeight > 0 ? round((($actualWeight - $declaredWeight) / $declaredWeight) * 100, 2) : 0.0,
-            "max_tolerance_allowed_kg" => round($declaredWeight * 0.05, 2),
-            "tolerance_limit_percent" => 5.0,
-            "tolerance_evaluation" => (abs($actualWeight - $declaredWeight) <= ($declaredWeight * 0.05)) ? "PASSED_WITHIN_TOLERANCE" : "EXCEEDED_TOLERANCE_WARNING",
-            "is_heavy_cargo" => ($declaredWeight >= 150.0 || $actualWeight >= 150.0),
-            "iata_special_handling" => ($declaredWeight >= 150.0 || $actualWeight >= 150.0) ? "HEA (Heavy Cargo >=150kg - Forklift Only)" : "GEN (General Cargo)"
-        ],
+        "smart_floor_scale" => (function() use ($cargo, $declaredWeight, $actualWeight) {
+            $heaInfo = evaluateHeavyCargoByVolumeAndWeight(
+                $actualWeight,
+                max(1, (int)($cargo['quantity'] ?? 1)),
+                extractCargoVolumeCbm($cargo),
+                (string)($cargo['awb_number'] ?? '')
+            );
+            return [
+                "device_id" => "SCALE-FLOOR-ULD-01",
+                "device_name" => "Smart ULD Pit Floor Scale (15 Ton Capacity)",
+                "dimensions" => "3.5m x 2.5m Industrial Steel Platform",
+                "sensor_type" => "IP68 Hermetic Stainless Load Cells",
+                "oiml_standard" => "OIML R76 Class III (Accuracy ±1.0 kg)",
+                "iata_resolution" => "IATA CSC Res. 600b (Weight Tolerance ±5.0%) & Volumetric Rule (>= 0.90 m³)",
+                "declared_weight_kg" => $declaredWeight,
+                "actual_weight_kg" => $actualWeight,
+                "volume_cbm" => $heaInfo['volume_cbm'],
+                "volume_threshold_cbm" => $heaInfo['volume_threshold_cbm'],
+                "volumetric_weight_kg" => $heaInfo['volumetric_weight_kg'],
+                "chargeable_weight_kg" => $heaInfo['chargeable_weight_kg'],
+                "discrepancy_kg" => round($actualWeight - $declaredWeight, 2),
+                "discrepancy_percent" => $declaredWeight > 0 ? round((($actualWeight - $declaredWeight) / $declaredWeight) * 100, 2) : 0.0,
+                "max_tolerance_allowed_kg" => round($declaredWeight * 0.05, 2),
+                "tolerance_limit_percent" => 5.0,
+                "tolerance_evaluation" => (abs($actualWeight - $declaredWeight) <= ($declaredWeight * 0.05)) ? "PASSED_WITHIN_TOLERANCE" : "EXCEEDED_TOLERANCE_WARNING",
+                "is_heavy_cargo" => $heaInfo['is_hea'],
+                "heavy_by_volume" => $heaInfo['heavy_by_volume'],
+                "heavy_by_weight" => $heaInfo['heavy_by_weight'],
+                "hea_trigger_reason" => $heaInfo['hea_trigger_reason'],
+                "heavy_cargo_surcharge_idr" => $heaInfo['heavy_cargo_surcharge_idr'],
+                "payment_notification" => $heaInfo['payment_notification'],
+                "iata_special_handling" => $heaInfo['is_hea'] ? "HEA (Heavy Cargo: {$heaInfo['hea_trigger_reason']})" : "GEN (General Cargo)"
+            ];
+        })(),
         "uld_workstation" => (function() use ($cargo, $actualWeight) {
             $uType = $cargo['uld_type'] ?? 'AKE';
             $tare = ($uType === 'PMC') ? 110.0 : 75.0;
@@ -295,7 +313,8 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
     $diffKg = round($actualWeight - $declaredWeight, 2);
     $diffPercent = $declaredWeight > 0 ? round(($diffKg / $declaredWeight) * 100, 2) : 0.0;
     $isWithinTolerance = (abs($diffPercent) <= 5.0);
-    $isHeavyCargo = ($declaredWeight >= 150.0 || $actualWeight >= 150.0);
+    $heaEval = evaluateHeavyCargoByVolumeAndWeight($actualWeight, max(1, (int)($cargo['quantity'] ?? 1)), extractCargoVolumeCbm($cargo), (string)($cargo['awb_number'] ?? ''));
+    $isHeavyCargo = $heaEval['is_hea'];
 
     $stages[5] = [
         "stage_number" => 5,
@@ -311,11 +330,16 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "weight_analysis" => [
                 "declared_gross_weight_kg" => $declaredWeight,
                 "actual_scale_weight_kg" => $actualWeight,
+                "volume_cbm" => $heaEval['volume_cbm'],
+                "volumetric_weight_kg" => $heaEval['volumetric_weight_kg'],
+                "chargeable_weight_kg" => $heaEval['chargeable_weight_kg'],
                 "discrepancy_kg" => $diffKg,
                 "discrepancy_percent" => $diffPercent . "%",
                 "iata_tolerance_limit" => "±5.00% (Maks ±" . round($declaredWeight * 0.05, 2) . " kg)",
                 "tolerance_status" => $isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "EXCEEDED_TOLERANCE_WARNING",
-                "special_handling" => $isHeavyCargo ? "HEA (Heavy Cargo >=150kg)" : "GEN (General Cargo)"
+                "is_heavy_cargo" => $isHeavyCargo,
+                "heavy_cargo_surcharge_idr" => $heaEval['heavy_cargo_surcharge_idr'],
+                "special_handling" => $isHeavyCargo ? "HEA (Heavy Cargo: {$heaEval['hea_trigger_reason']})" : "GEN (General Cargo)"
             ],
             "flight_loading_criteria" => (function() use ($cargo, $actualWeight) {
                 $uT = $cargo['uld_type'] ?? 'AKE';
@@ -413,7 +437,9 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
     $erpInv = 'INV-ERP-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
     $tariffIdr = 1850;
     $coldFeeIdr = ($cargo['commodity_type'] === 'PHARMA') ? 350000 : 0;
-    $totalFeeIdr = (int)round(($actualWeight * $tariffIdr) + $coldFeeIdr);
+    $heaSurcharge7 = (int)$heaEval['heavy_cargo_surcharge_idr'];
+    $chargeableWt7 = (float)$heaEval['chargeable_weight_kg'];
+    $totalFeeIdr = (int)round(($chargeableWt7 * $tariffIdr) + $coldFeeIdr + $heaSurcharge7);
     $needsCca7 = isset($cargo['declared_weight_kg']) && (float)$cargo['declared_weight_kg'] > 0
         ? (abs($actualWeight - (float)$cargo['declared_weight_kg']) / (float)$cargo['declared_weight_kg']) > 0.05
         : false;
@@ -448,9 +474,10 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "erp_finance_settlement" => [
                 "erp_system" => "Enterprise ERP AR Billing Webhook",
                 "invoice_number" => $erpInv,
-                "chargeable_weight_kg" => $actualWeight,
+                "chargeable_weight_kg" => $chargeableWt7,
+                "heavy_cargo_surcharge_idr" => $heaSurcharge7,
                 "total_amount_idr" => $totalFeeIdr,
-                "e_cca_adjustment_required" => $needsCca7,
+                "e_cca_adjustment_required" => $needsCca7 || $heaEval['is_hea'],
                 "posting_status" => $s7Done ? "AUTO_POSTED_NO_REENTRY" : "AWAITING_FLIGHT_CLOSE"
             ],
             "departure_clearance" => ($status === 'LOADED') ? "APPROVED" : "PENDING",
@@ -523,6 +550,18 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
     $simScaleWt = array_key_exists('simulated_scale_weight_kg', $extraMeta)
         ? $extraMeta['simulated_scale_weight_kg']
         : ($prevMeta['simulated_scale_weight_kg'] ?? null);
+    $explicitVolCbm = array_key_exists('volume_cbm', $extraMeta) && $extraMeta['volume_cbm'] !== null && is_numeric($extraMeta['volume_cbm']) && (float)$extraMeta['volume_cbm'] > 0
+        ? round((float)$extraMeta['volume_cbm'], 2)
+        : (isset($prevMeta['volume_cbm']) && is_numeric($prevMeta['volume_cbm']) && (float)$prevMeta['volume_cbm'] > 0 ? round((float)$prevMeta['volume_cbm'], 2) : null);
+    if ($explicitVolCbm !== null) {
+        $cargo['volume_cbm'] = $explicitVolCbm;
+    }
+    $masterHeaMeta = evaluateHeavyCargoByVolumeAndWeight(
+        (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg'] ?? 350.0),
+        max(1, (int)($cargo['quantity'] ?? 1)),
+        $explicitVolCbm,
+        (string)($cargo['awb_number'] ?? '')
+    );
     $batchId = $extraMeta['pre_gate_batch_id'] ?? ($prevMeta['pre_gate_batch_id'] ?? null);
     $isPreGatePhase = ((int)($cargo['current_stage'] ?? 1) === 1 && ($cargo['status'] ?? 'REGISTERED') === 'REGISTERED');
     $preGateStatus = $isPreGatePhase ? 'PRE_GATE_SCHEDULED' : 'IN_TERMINAL_FLOW';
@@ -562,6 +601,7 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "pre_gate_anomaly_label" => $preGateLabel,
             "pre_gate_batch_id" => $batchId,
             "simulated_scale_weight_kg" => $simScaleWt,
+            "volume_cbm" => $masterHeaMeta['volume_cbm'],
             "last_synced_at" => date('c')
         ],
         "cargo_identity" => [
@@ -576,11 +616,17 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "quantity_koli" => (int)$cargo['quantity'],
             "declared_weight_kg" => (float)$cargo['declared_weight_kg'],
             "actual_weight_kg" => isset($cargo['actual_weight_kg']) ? (float)$cargo['actual_weight_kg'] : null,
+            "volume_cbm" => $masterHeaMeta['volume_cbm'],
+            "volumetric_weight_kg" => $masterHeaMeta['volumetric_weight_kg'],
+            "is_heavy_cargo" => $masterHeaMeta['is_hea'],
+            "heavy_cargo_surcharge_idr" => $masterHeaMeta['heavy_cargo_surcharge_idr'],
             "shipper" => $cargo['shipper'],
             "consignee" => $cargo['consignee'],
             "origin" => "CGK (Jakarta)",
             "destination" => $cargo['flight_destination'] ?? "DPS (Denpasar/Bali)",
-            "handling_code" => ($cargo['commodity_type'] === 'PHARMA') ? "COL / PIL (Cold Chain Pharma)" : (($cargo['commodity_type'] === 'PERISHABLE') ? "PER (Perishable)" : "GEN (General Cargo)")
+            "handling_code" => $masterHeaMeta['is_hea']
+                ? ("HEA / " . (($cargo['commodity_type'] === 'PHARMA') ? "COL" : (($cargo['commodity_type'] === 'PERISHABLE') ? "PER" : "Heavy Cargo")))
+                : (($cargo['commodity_type'] === 'PHARMA') ? "COL / PIL (Cold Chain Pharma)" : (($cargo['commodity_type'] === 'PERISHABLE') ? "PER (Perishable)" : "GEN (General Cargo)"))
         ],
         "virtual_hardware_layer1_feed" => $hardwareFeed,
         "stages" => $stages,

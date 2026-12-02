@@ -9,6 +9,86 @@ $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? 'list';
 $db = getDb();
 
+/**
+ * Helper terpadu untuk paginasi, filter status, dan occupancy dock di TMS.
+ */
+function buildTmsQueueData(PDO $db, array $params = []): array {
+    $page = max(1, (int)($params['page'] ?? 1));
+    $limitRaw = (string)($params['limit'] ?? '15');
+    $showAll = ($limitRaw === 'all');
+    $limit = $showAll ? 200 : max(5, min(100, (int)$limitRaw));
+    $statusFilter = strtoupper(trim((string)($params['status'] ?? 'ALL')));
+    $search = trim((string)($params['search'] ?? ''));
+
+    $validStatuses = ['SCHEDULED', 'ARRIVED', 'UNLOADING', 'COMPLETED'];
+    $whereParts = [];
+    $bind = [];
+
+    if (in_array($statusFilter, $validStatuses, true)) {
+        $whereParts[] = 'status = ?';
+        $bind[] = $statusFilter;
+    } else {
+        $statusFilter = 'ALL';
+    }
+
+    if ($search !== '') {
+        $whereParts[] = '(truck_plate LIKE ? OR driver_name LIKE ? OR transporter_company LIKE ? OR dock_slot LIKE ? OR booking_code LIKE ?)';
+        $like = '%' . $search . '%';
+        array_push($bind, $like, $like, $like, $like, $like);
+    }
+
+    $whereSql = !empty($whereParts) ? (' WHERE ' . implode(' AND ', $whereParts)) : '';
+
+    $totalAll = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
+
+    $countStmt = $db->prepare("SELECT COUNT(*) FROM truck_arrivals" . $whereSql);
+    $countStmt->execute($bind);
+    $totalFiltered = (int)$countStmt->fetchColumn();
+
+    $totalPages = $showAll ? 1 : max(1, (int)ceil($totalFiltered / $limit));
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+    $offset = ($page - 1) * $limit;
+
+    $sql = "
+        SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
+        FROM truck_arrivals
+        {$whereSql}
+        ORDER BY arrival_time DESC, created_at DESC
+        LIMIT " . (int)$limit . " OFFSET " . (int)$offset;
+    $listStmt = $db->prepare($sql);
+    $listStmt->execute($bind);
+    $trucks = $listStmt->fetchAll();
+
+    $statusCounts = ['ALL' => $totalAll, 'SCHEDULED' => 0, 'ARRIVED' => 0, 'UNLOADING' => 0, 'COMPLETED' => 0];
+    $cntRows = $db->query("SELECT status, COUNT(*) as cnt FROM truck_arrivals GROUP BY status")->fetchAll();
+    foreach ($cntRows as $cr) {
+        $stKey = strtoupper((string)$cr['status']);
+        $statusCounts[$stKey] = (int)$cr['cnt'];
+    }
+
+    $activeDockTrucks = $db->query("
+        SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
+        FROM truck_arrivals
+        WHERE status IN ('ARRIVED', 'UNLOADING')
+        ORDER BY arrival_time DESC, created_at DESC
+    ")->fetchAll();
+
+    return [
+        'trucks' => $trucks,
+        'total_all' => $totalAll,
+        'total_filtered' => $totalFiltered,
+        'page' => $page,
+        'limit' => $showAll ? 'all' : $limit,
+        'total_pages' => $totalPages,
+        'status_filter' => $statusFilter,
+        'search' => $search,
+        'status_counts' => $statusCounts,
+        'active_dock_trucks' => $activeDockTrucks
+    ];
+}
+
 try {
     if ($action === 'list') {
         $stmt = $db->query("
@@ -26,6 +106,178 @@ try {
         ");
         $cargos = $stmt->fetchAll();
         jsonResponse(['success' => true, 'data' => $cargos]);
+    }
+
+    if ($action === 'tms_queue') {
+        $q = buildTmsQueueData($db, $_GET);
+        jsonResponse([
+            'success' => true,
+            'tms_trucks' => $q['trucks'],
+            'tms_total_trucks' => $q['total_all'],
+            'tms_filtered_trucks' => $q['total_filtered'],
+            'page' => $q['page'],
+            'limit' => $q['limit'],
+            'total_pages' => $q['total_pages'],
+            'status_filter' => $q['status_filter'],
+            'status_counts' => $q['status_counts'],
+            'tms_active_docks' => $q['active_dock_trucks']
+        ]);
+    }
+
+    if ($action === 'live_queue') {
+        ensureAvsecDecisionTable($db);
+        $priorityCargoId = trim((string)($_GET['cargo_id'] ?? ''));
+
+        $pendingRows = $db->query("
+            SELECT c.id, c.awb_number, c.sscc, c.gtin, c.batch_no, c.expiry_date,
+                   c.shipper, c.consignee, c.description, c.commodity_type, c.quantity,
+                   c.declared_weight_kg, c.actual_weight_kg, c.truck_arrival_id, c.uld_id,
+                   c.current_stage, c.status, c.cargo_payload, c.created_at,
+                   t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.status as truck_status,
+                   s.xray_result, s.csd_number,
+                   w.actual_weight_kg as scale_weight_kg, w.tolerance_status,
+                   u.uld_code, u.max_weight_kg as uld_max_weight_kg,
+                   f.flight_number, f.destination as flight_destination
+            FROM cargo_shipments c
+            LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
+            LEFT JOIN security_checks s ON s.cargo_id = c.id
+            LEFT JOIN weight_records w ON w.cargo_id = c.id
+            LEFT JOIN uld_containers u ON c.uld_id = u.id
+            LEFT JOIN flight_manifests f ON u.flight_id = f.id
+            WHERE (c.current_stage < 7 AND c.status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED'))
+            ORDER BY c.created_at ASC, c.id ASC
+            LIMIT 30
+        ")->fetchAll();
+
+        $includePriority = null;
+        if ($priorityCargoId !== '') {
+            $foundInPending = false;
+            foreach ($pendingRows as $idx => $pr) {
+                if ($pr['id'] === $priorityCargoId) {
+                    $foundInPending = true;
+                    if ($idx > 0) {
+                        array_splice($pendingRows, $idx, 1);
+                        array_unshift($pendingRows, $pr);
+                    }
+                    break;
+                }
+            }
+            if (!$foundInPending) {
+                $pStmt = $db->prepare("
+                    SELECT c.id, c.awb_number, c.sscc, c.gtin, c.batch_no, c.expiry_date,
+                           c.shipper, c.consignee, c.description, c.commodity_type, c.quantity,
+                           c.declared_weight_kg, c.actual_weight_kg, c.truck_arrival_id, c.uld_id,
+                           c.current_stage, c.status, c.cargo_payload, c.created_at,
+                           t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.status as truck_status,
+                           s.xray_result, s.csd_number,
+                           w.actual_weight_kg as scale_weight_kg, w.tolerance_status,
+                           u.uld_code, u.max_weight_kg as uld_max_weight_kg,
+                           f.flight_number, f.destination as flight_destination
+                    FROM cargo_shipments c
+                    LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
+                    LEFT JOIN security_checks s ON s.cargo_id = c.id
+                    LEFT JOIN weight_records w ON w.cargo_id = c.id
+                    LEFT JOIN uld_containers u ON c.uld_id = u.id
+                    LEFT JOIN flight_manifests f ON u.flight_id = f.id
+                    WHERE c.id = ?
+                    LIMIT 1
+                ");
+                $pStmt->execute([$priorityCargoId]);
+                $includePriority = $pStmt->fetch() ?: null;
+            }
+        }
+
+        $formatLiveRow = function(array $row) use ($db): array {
+            $preAlertXray = 'CLEARED';
+            $preGateProfile = null;
+            $simScaleWt = null;
+            $volumeCbm = null;
+            if (!empty($row['cargo_payload'])) {
+                $dec = json_decode($row['cargo_payload'], true);
+                if (is_array($dec)) {
+                    $sm = $dec['system_metadata'] ?? [];
+                    if (!empty($sm['pre_alert_xray_scenario'])) {
+                        $preAlertXray = strtoupper((string)$sm['pre_alert_xray_scenario']);
+                    }
+                    $preGateProfile = $sm['pre_gate_profile'] ?? null;
+                    if (isset($sm['simulated_scale_weight_kg']) && is_numeric($sm['simulated_scale_weight_kg'])) {
+                        $simScaleWt = (float)$sm['simulated_scale_weight_kg'];
+                    }
+                    $v = $sm['volume_cbm'] ?? ($dec['cargo_identity']['volume_cbm'] ?? null);
+                    if ($v !== null && is_numeric($v) && (float)$v > 0) {
+                        $volumeCbm = round((float)$v, 2);
+                    }
+                }
+            }
+            $evalWt = $row['actual_weight_kg'] !== null
+                ? (float)$row['actual_weight_kg']
+                : ($simScaleWt ?: (float)$row['declared_weight_kg']);
+            $heaInfo = evaluateHeavyCargoByVolumeAndWeight($evalWt, max(1, (int)$row['quantity']), $volumeCbm, (string)$row['awb_number']);
+            $agentStmt = $db->prepare("SELECT result_json FROM avsec_agent_decisions WHERE cargo_id = ? ORDER BY created_at DESC LIMIT 1");
+            $agentStmt->execute([$row['id']]);
+            $agentJson = $agentStmt->fetchColumn();
+            $agentObj = $agentJson ? json_decode($agentJson, true) : null;
+
+            $resolvedXray = $row['xray_result']
+                ?: (($row['status'] === 'SUSPECT') ? 'SUSPECT' : (($agentObj['decision'] ?? null) ?: $preAlertXray));
+
+            return [
+                'id' => $row['id'],
+                'awb_number' => $row['awb_number'],
+                'sscc' => $row['sscc'],
+                'description' => $row['description'],
+                'commodity_type' => $row['commodity_type'],
+                'quantity' => (int)$row['quantity'],
+                'declared_weight_kg' => (float)$row['declared_weight_kg'],
+                'actual_weight_kg' => $row['actual_weight_kg'] !== null ? (float)$row['actual_weight_kg'] : $simScaleWt,
+                'simulated_scale_weight_kg' => $simScaleWt,
+                'volume_cbm' => $heaInfo['volume_cbm'],
+                'volumetric_weight_kg' => $heaInfo['volumetric_weight_kg'],
+                'is_hea' => $heaInfo['is_hea'],
+                'heavy_by_volume' => $heaInfo['heavy_by_volume'],
+                'heavy_cargo_surcharge_idr' => $heaInfo['heavy_cargo_surcharge_idr'],
+                'payment_notification' => $heaInfo['payment_notification'],
+                'current_stage' => (int)$row['current_stage'],
+                'status' => $row['status'],
+                'truck_arrival_id' => $row['truck_arrival_id'],
+                'truck_plate' => $row['truck_plate'] ?: 'B 9482 KXA',
+                'driver_name' => $row['driver_name'] ?: 'Suryadi Pratama',
+                'transporter_company' => $row['transporter_company'] ?: 'PT Intermodal Logistik Sejahtera',
+                'dock_slot' => $row['dock_slot'] ?: 'DOCK-02',
+                'booking_code' => $row['booking_code'] ?: '-',
+                'truck_status' => $row['truck_status'] ?: 'SCHEDULED',
+                'xray_result' => strtoupper((string)$resolvedXray),
+                'pre_gate_profile' => $preGateProfile,
+                'uld_code' => $row['uld_code'] ?: 'AKE-12345-GA',
+                'uld_max_weight_kg' => (float)($row['uld_max_weight_kg'] ?? 1588.0),
+                'flight_number' => $row['flight_number'] ?: 'GA-707',
+                'agent' => $agentObj
+            ];
+        };
+
+        $queueItems = array_map($formatLiveRow, $pendingRows);
+        $priorityItem = $includePriority ? $formatLiveRow($includePriority) : null;
+
+        $countsRow = $db->query("
+            SELECT
+                COUNT(*) AS total_count,
+                SUM(CASE WHEN current_stage < 7 AND status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED') THEN 1 ELSE 0 END) AS pending_count,
+                SUM(CASE WHEN status = 'LOADED' THEN 1 ELSE 0 END) AS loaded_count,
+                SUM(CASE WHEN status = 'SUSPECT' THEN 1 ELSE 0 END) AS suspect_count
+            FROM cargo_shipments
+        ")->fetch();
+
+        jsonResponse([
+            'success' => true,
+            'queue' => $queueItems,
+            'priority_item' => $priorityItem,
+            'counts' => [
+                'total' => (int)($countsRow['total_count'] ?? 0),
+                'pending' => (int)($countsRow['pending_count'] ?? 0),
+                'loaded' => (int)($countsRow['loaded_count'] ?? 0),
+                'suspect' => (int)($countsRow['suspect_count'] ?? 0)
+            ]
+        ]);
     }
 
     if ($action === 'tms') {
@@ -56,13 +308,7 @@ try {
             jsonResponse(['success' => false, 'message' => 'Data TMS tidak ditemukan'], 404);
         }
 
-        $trucks = $db->query("
-            SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
-            FROM truck_arrivals
-            ORDER BY arrival_time DESC, created_at DESC
-            LIMIT 20
-        ")->fetchAll();
-        $totalTrucks = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
+        $q = buildTmsQueueData($db, $_GET);
 
         jsonResponse([
             'success' => true,
@@ -80,8 +326,14 @@ try {
                 'source_system' => 'Single Entry (Input Kargo)',
                 'zero_reentry' => true
             ],
-            'tms_trucks' => $trucks,
-            'tms_total_trucks' => $totalTrucks
+            'tms_trucks' => $q['trucks'],
+            'tms_total_trucks' => $q['total_all'],
+            'tms_filtered_trucks' => $q['total_filtered'],
+            'tms_page' => $q['page'],
+            'tms_limit' => $q['limit'],
+            'tms_total_pages' => $q['total_pages'],
+            'tms_status_counts' => $q['status_counts'],
+            'tms_active_docks' => $q['active_dock_trucks']
         ]);
     }
 
@@ -151,16 +403,21 @@ try {
             'zero_reentry' => true
         ];
 
-        $tmsTrucks = $db->query("
-            SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
-            FROM truck_arrivals
-            ORDER BY arrival_time DESC, created_at DESC
-            LIMIT 20
-        ")->fetchAll();
-        $tmsTotalTrucks = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
+        $q = buildTmsQueueData($db, $_GET);
+        $tmsTrucks = $q['trucks'];
+        $tmsTotalTrucks = $q['total_all'];
 
         // Sinkronkan dan ambil Master JSON Payload Terpadu
         $masterPayload = syncCargoPayload($db, $id);
+        $cargoVolCbm = extractCargoVolumeCbm($cargo) ?? ($masterPayload['cargo_identity']['volume_cbm'] ?? null);
+        $evalWtDetail = isset($cargo['actual_weight_kg']) && $cargo['actual_weight_kg'] !== null
+            ? (float)$cargo['actual_weight_kg']
+            : (float)($cargo['declared_weight_kg'] ?? 0);
+        $heavyCargoSummary = evaluateHeavyCargoByVolumeAndWeight($evalWtDetail, max(1, (int)($cargo['quantity'] ?? 1)), $cargoVolCbm, (string)$cargo['awb_number']);
+        $cargo['volume_cbm'] = $heavyCargoSummary['volume_cbm'];
+        $cargo['volumetric_weight_kg'] = $heavyCargoSummary['volumetric_weight_kg'];
+        $cargo['is_heavy_cargo'] = $heavyCargoSummary['is_hea'];
+        $cargo['heavy_cargo_surcharge_idr'] = $heavyCargoSummary['heavy_cargo_surcharge_idr'];
 
         // Ambil jejak keputusan AI Agent AVSEC & Loadmaster (jika pernah diproses)
         ensureAvsecDecisionTable($db);
@@ -184,6 +441,12 @@ try {
                 'tms_data' => $tmsData,
                 'tms_trucks' => $tmsTrucks,
                 'tms_total_trucks' => $tmsTotalTrucks,
+                'tms_filtered_trucks' => $q['total_filtered'],
+                'tms_page' => $q['page'],
+                'tms_limit' => $q['limit'],
+                'tms_total_pages' => $q['total_pages'],
+                'tms_status_counts' => $q['status_counts'],
+                'tms_active_docks' => $q['active_dock_trucks'],
                 'ulds' => $uldsList,
                 'logs' => $logs,
                 'payload' => $masterPayload,

@@ -4,7 +4,20 @@
 let currentCargoData = null;
 let currentTmsData = null;
 let recentTrucksList = [];
+let activeDockTrucks = [];
+let hasActiveDockSnapshot = false;
 let totalTrucksCount = 0;
+let tmsQueueState = {
+    page: 1,
+    limit: '15',
+    status: 'ALL',
+    search: '',
+    totalAll: 0,
+    totalFiltered: 0,
+    totalPages: 1,
+    statusCounts: {}
+};
+let tmsSearchTimer = null;
 let currentMasterPayload = null;
 let currentAgentDecision = null;
 let currentLoadmasterDecision = null;
@@ -75,6 +88,32 @@ const STAGE_METADATA = {
     }
 };
 
+function applyTmsPayloadFromResponse(resObj, fallbackLen = 0) {
+    if (!resObj || typeof resObj !== 'object') return;
+    if (Array.isArray(resObj.tms_trucks)) recentTrucksList = resObj.tms_trucks;
+    if (Array.isArray(resObj.tms_active_docks)) {
+        activeDockTrucks = resObj.tms_active_docks;
+        hasActiveDockSnapshot = true;
+    }
+    if (typeof resObj.tms_total_trucks === 'number') totalTrucksCount = resObj.tms_total_trucks;
+    else if (!totalTrucksCount && fallbackLen) totalTrucksCount = fallbackLen;
+
+    if (typeof resObj.tms_total_trucks === 'number') tmsQueueState.totalAll = resObj.tms_total_trucks;
+    else tmsQueueState.totalAll = totalTrucksCount;
+    if (typeof resObj.tms_filtered_trucks === 'number') tmsQueueState.totalFiltered = resObj.tms_filtered_trucks;
+    else tmsQueueState.totalFiltered = tmsQueueState.totalAll;
+    if (typeof resObj.tms_page === 'number') tmsQueueState.page = resObj.tms_page;
+    if (resObj.tms_limit !== undefined) tmsQueueState.limit = String(resObj.tms_limit);
+    if (typeof resObj.tms_total_pages === 'number') tmsQueueState.totalPages = resObj.tms_total_pages;
+    else {
+        const limNum = tmsQueueState.limit === 'all' ? Math.max(1, tmsQueueState.totalFiltered) : Math.max(1, parseInt(tmsQueueState.limit, 10) || 15);
+        tmsQueueState.totalPages = Math.max(1, Math.ceil(tmsQueueState.totalFiltered / limNum));
+    }
+    if (resObj.tms_status_counts && typeof resObj.tms_status_counts === 'object') {
+        tmsQueueState.statusCounts = resObj.tms_status_counts;
+    }
+}
+
 function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
     if (!cargoId) return;
 
@@ -85,14 +124,22 @@ function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
         if (urlSys) currentSystemDashboard = urlSys;
     }
 
-    fetch(`api/cargo.php?action=detail&id=${encodeURIComponent(cargoId)}`)
+    const qParams = new URLSearchParams({
+        action: 'detail',
+        id: cargoId,
+        page: String(tmsQueueState.page || 1),
+        limit: String(tmsQueueState.limit || '15'),
+        status: tmsQueueState.status || 'ALL',
+        search: tmsQueueState.search || ''
+    });
+
+    fetch(`api/cargo.php?${qParams.toString()}`)
         .then(r => r.json())
         .then(res => {
             if (res.success) {
                 currentCargoData = res.data.cargo;
                 currentTmsData = res.data.tms_data || null;
-                recentTrucksList = res.data.tms_trucks || [];
-                totalTrucksCount = res.data.tms_total_trucks || recentTrucksList.length;
+                applyTmsPayloadFromResponse(res.data, (res.data.tms_trucks || []).length);
                 currentMasterPayload = res.data.payload || null;
                 currentAgentDecision = res.data.agent || null;
                 currentLoadmasterDecision = res.data.loadmaster_agent || null;
@@ -800,8 +847,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
                 renderCargoHeader(currentCargoData);
             }
             if (res.tms_data) currentTmsData = res.tms_data;
-            if (res.tms_trucks) recentTrucksList = res.tms_trucks;
-            if (typeof res.tms_total_trucks === 'number') totalTrucksCount = res.tms_total_trucks;
+            applyTmsPayloadFromResponse(res);
             if (res.payload) {
                 currentMasterPayload = res.payload;
             }
@@ -856,12 +902,23 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
                 return;
             }
 
+            const payNotif = res.payment_notification || res.loadmaster_agent?.payment_notification || null;
+            const hasHeaPayment = ((stage === 5 || stage === 6) && payNotif && payNotif.required);
+            const heaPaymentHtml = hasHeaPayment
+                ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-300 text-left text-xs text-amber-950 space-y-1">
+                        <div class="font-extrabold text-amber-900"><i class="fa-solid fa-file-invoice-dollar mr-1.5 text-amber-600"></i>NOTIFIKASI TAMBAHAN PEMBAYARAN: HEAVY CARGO (HEA)</div>
+                        <p class="text-[11px]">${escapeHtml(payNotif.message || '')}</p>
+                        <div class="flex items-center justify-between pt-1 border-t border-amber-200/80 font-mono text-[11px]">
+                            <span>Kode Tagihan: <strong>${escapeHtml(payNotif.billing_code || '-')}</strong></span>
+                            <span class="font-black text-rose-700">+${escapeHtml(payNotif.formatted_amount || 'Rp 250.000')}</span>
+                        </div>
+                   </div>`
+                : '';
+
             const shouldAutoOpenLive = resultIsStage7 && !wasAlreadyLoaded;
             Swal.fire({
-                title: alertTitle,
-                text: shouldAutoOpenLive
-                    ? (res.message + ' Membuka Simulasi Live 3D dalam 3 detik...')
-                    : res.message,
+                title: hasHeaPayment && !resultIsCca ? 'Terverifikasi · Heavy Cargo (Biaya Tambahan)' : alertTitle,
+                html: `<div class="text-sm text-slate-700">${escapeHtml(shouldAutoOpenLive ? (res.message + ' Membuka Simulasi Live 3D dalam 3 detik...') : res.message)}</div>${heaPaymentHtml}`,
                 icon: iconType,
                 background: '#ffffff',
                 color: '#0D1C42',
@@ -1592,7 +1649,8 @@ function buildDockLiveState(trucksList = recentTrucksList, activeTms = null) {
 
 function renderDockCards(activeTms = null) {
     const tms = activeTms || getResolvedTmsData();
-    const state = buildDockLiveState(recentTrucksList, tms);
+    const dockSourceList = hasActiveDockSnapshot ? activeDockTrucks : recentTrucksList;
+    const state = buildDockLiveState(dockSourceList, tms);
     const docks = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
     const selectedSlot = tms.dock_slot || 'DOCK-02';
 
@@ -1799,20 +1857,107 @@ function updateTMSJsonPayload(tmsInput = null) {
     if (tmsDisp) tmsDisp.textContent = JSON.stringify(tmsJson, null, 2);
 }
 
+function updateTmsFilterCountsUI() {
+    const counts = tmsQueueState.statusCounts || {};
+    ['ALL', 'SCHEDULED', 'ARRIVED', 'UNLOADING', 'COMPLETED'].forEach(key => {
+        const cntEl = document.getElementById(`tms-cnt-${key}`);
+        if (cntEl && typeof counts[key] === 'number') {
+            cntEl.textContent = `(${counts[key]})`;
+        }
+        const btnEl = document.querySelector(`[data-tms-filter="${key}"]`);
+        if (btnEl) {
+            const isAct = (tmsQueueState.status === key);
+            btnEl.className = isAct
+                ? 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-[#087F8A] text-white border border-transparent transition-all cursor-pointer shadow-xs'
+                : 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200 transition-all cursor-pointer';
+        }
+    });
+}
+
+function loadTmsQueuePage(targetPage = 1) {
+    const safePage = Math.max(1, targetPage);
+    const params = new URLSearchParams({
+        action: 'tms_queue',
+        page: String(safePage),
+        limit: String(tmsQueueState.limit || '15'),
+        status: tmsQueueState.status || 'ALL',
+        search: tmsQueueState.search || ''
+    });
+
+    fetch(`api/cargo.php?${params.toString()}`)
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) return;
+            applyTmsPayloadFromResponse(res, (res.tms_trucks || []).length);
+            renderTmsTruckQueueTable(recentTrucksList, totalTrucksCount);
+            renderDockCards();
+        })
+        .catch(err => console.warn('TMS queue load error:', err));
+}
+
+function setTmsStatusFilter(statusKey) {
+    tmsQueueState.status = statusKey || 'ALL';
+    tmsQueueState.page = 1;
+    updateTmsFilterCountsUI();
+    loadTmsQueuePage(1);
+}
+
+function handleTmsSearchInput(val) {
+    tmsQueueState.search = String(val || '').trim();
+    tmsQueueState.page = 1;
+    clearTimeout(tmsSearchTimer);
+    tmsSearchTimer = setTimeout(() => loadTmsQueuePage(1), 220);
+}
+
+function changeTmsQueueLimit(val) {
+    tmsQueueState.limit = String(val || '15');
+    tmsQueueState.page = 1;
+    loadTmsQueuePage(1);
+}
+
 function renderTmsTruckQueueTable(trucksList = [], totalCount = null) {
     const tbody = document.getElementById('tmsTruckArrivalsTbody');
     const countBadge = document.getElementById('tms-truck-count-badge');
     const totalKpi = document.getElementById('tms-total-trucks-kpi');
-    const resolvedTotal = typeof totalCount === 'number' ? totalCount : trucksList.length;
+    const rangeInfo = document.getElementById('tms-queue-range-info');
+    const pageInd = document.getElementById('tms-page-indicator');
+    const prevBtn = document.getElementById('tms-page-prev');
+    const nextBtn = document.getElementById('tms-page-next');
 
-    if (countBadge) countBadge.textContent = `${resolvedTotal} Armada`;
-    if (totalKpi) {
-        totalKpi.innerHTML = `${resolvedTotal} <span class="text-xs text-slate-500 font-sans font-normal">Armada</span>`;
+    const resolvedTotalAll = typeof totalCount === 'number' ? totalCount : (tmsQueueState.totalAll || trucksList.length);
+    const resolvedFiltered = (typeof tmsQueueState.totalFiltered === 'number' && (tmsQueueState.status !== 'ALL' || tmsQueueState.search !== '' || tmsQueueState.totalFiltered > 0))
+        ? tmsQueueState.totalFiltered
+        : resolvedTotalAll;
+    const shownCount = Array.isArray(trucksList) ? trucksList.length : 0;
+    const page = Math.max(1, tmsQueueState.page || 1);
+    const totalPages = Math.max(1, tmsQueueState.totalPages || 1);
+    const limNum = tmsQueueState.limit === 'all' ? Math.max(1, resolvedFiltered) : (parseInt(tmsQueueState.limit, 10) || 15);
+    const startIdx = shownCount > 0 ? ((page - 1) * limNum) + 1 : 0;
+    const endIdx = shownCount > 0 ? (startIdx + shownCount - 1) : 0;
+
+    if (countBadge) {
+        countBadge.textContent = (resolvedFiltered !== resolvedTotalAll)
+            ? `Menampilkan ${shownCount} dari ${resolvedFiltered} cocok (Total ${resolvedTotalAll} Armada)`
+            : `Menampilkan ${shownCount} dari ${resolvedTotalAll} Armada`;
     }
+    if (totalKpi) {
+        totalKpi.innerHTML = `${resolvedTotalAll} <span class="text-xs text-slate-500 font-sans font-normal">Armada</span>`;
+    }
+    if (rangeInfo) {
+        rangeInfo.textContent = shownCount > 0
+            ? `Menampilkan ${startIdx}–${endIdx} dari ${resolvedFiltered} armada`
+            : `Tidak ada armada yang sesuai filter`;
+    }
+    if (pageInd) {
+        pageInd.textContent = `Hal ${page} / ${totalPages}`;
+    }
+    if (prevBtn) prevBtn.disabled = (page <= 1);
+    if (nextBtn) nextBtn.disabled = (page >= totalPages);
+    updateTmsFilterCountsUI();
 
     if (!tbody || !Array.isArray(trucksList)) return;
     if (trucksList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-5 text-center text-slate-400 text-xs">Belum ada armada terdaftar di TMS.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-5 text-center text-slate-400 text-xs">Tidak ada armada truk untuk filter saat ini.</td></tr>';
         return;
     }
 
@@ -1905,8 +2050,7 @@ function submitTMSCheckIn() {
                 currentCargoData.status = 'ARRIVED';
             }
             if (res.tms_data) currentTmsData = res.tms_data;
-            if (res.tms_trucks) recentTrucksList = res.tms_trucks;
-            if (typeof res.tms_total_trucks === 'number') totalTrucksCount = res.tms_total_trucks;
+            applyTmsPayloadFromResponse(res);
             if (res.payload) currentMasterPayload = res.payload;
 
             const updatedTms = getResolvedTmsData();
@@ -2036,7 +2180,7 @@ function renderTMSDashboard(c, tmsData = currentTmsData, trucksList = recentTruc
         }
     }
 
-    if (Array.isArray(trucksList) && trucksList.length > 0) {
+    if (Array.isArray(trucksList)) {
         renderTmsTruckQueueTable(trucksList, totalCount);
     }
     renderDockCards(tms);
@@ -2109,8 +2253,7 @@ function executeStage2Scan() {
                 renderCargoHeader(currentCargoData);
             }
             if (res.tms_data) currentTmsData = res.tms_data;
-            if (res.tms_trucks) recentTrucksList = res.tms_trucks;
-            if (typeof res.tms_total_trucks === 'number') totalTrucksCount = res.tms_total_trucks;
+            applyTmsPayloadFromResponse(res);
             if (res.payload) {
                 currentMasterPayload = res.payload;
             } else {
@@ -2250,8 +2393,7 @@ function executeStage3Validate() {
                 renderCargoHeader(currentCargoData);
             }
             if (res.tms_data) currentTmsData = res.tms_data;
-            if (res.tms_trucks) recentTrucksList = res.tms_trucks;
-            if (typeof res.tms_total_trucks === 'number') totalTrucksCount = res.tms_total_trucks;
+            applyTmsPayloadFromResponse(res);
             if (res.payload) {
                 currentMasterPayload = res.payload;
             } else {
@@ -2802,10 +2944,28 @@ function renderLoadBalanceDashboard(c) {
     const diffPercent = declaredWt > 0 ? ((diff / declaredWt) * 100).toFixed(2) : '0.00';
     const maxTolKg = (declaredWt * 0.05).toFixed(1);
     const isWithinTolerance = declaredWt > 0 ? (Math.abs(diff / declaredWt) <= 0.05) : true;
-    const isHea = (declaredWt >= 150.0 || displayWt >= 150.0);
+    const volCbm = parseFloat(c.volume_cbm || currentLoadmasterDecision?.volume_cbm || currentMasterPayload?.cargo_identity?.volume_cbm || 0)
+        || +(Math.max(0.15, ((parseInt(c.quantity || 1) * 0.012) + (displayWt / 450.0))).toFixed(2));
+    const volumetricWt = +(volCbm * 166.67).toFixed(1);
+    const chargeableWt = +Math.max(displayWt, volumetricWt).toFixed(1);
+    const heavyByVolume = volCbm >= 0.90;
+    const heavyByWeight = declaredWt >= 150.0 || displayWt >= 150.0;
+    const isHea = heavyByVolume || heavyByWeight || !!(currentLoadmasterDecision && currentLoadmasterDecision.is_hea);
+    const payNotif = (currentLoadmasterDecision && currentLoadmasterDecision.payment_notification)
+        || currentMasterPayload?.virtual_hardware_layer1_feed?.smart_floor_scale?.payment_notification
+        || null;
+    const heavySurchargeIdr = isHea
+        ? (payNotif && payNotif.amount_idr ? parseInt(payNotif.amount_idr, 10) : (250000 + Math.round(Math.max(0, chargeableWt - 150) * 500)))
+        : 0;
 
     const scaleWt = document.getElementById('lb-scale-weight');
     if (scaleWt) scaleWt.textContent = `${displayWt.toFixed(1)} KG`;
+
+    const scaleVol = document.getElementById('lb-scale-volume');
+    if (scaleVol) {
+        scaleVol.textContent = `${volCbm.toFixed(2)} m³ / 0.90 m³`;
+        scaleVol.className = heavyByVolume ? 'text-rose-600 font-mono font-extrabold' : 'text-[#0D1C42] font-mono';
+    }
     
     const scaleDec = document.getElementById('lb-scale-declared');
     if (scaleDec) {
@@ -2828,9 +2988,27 @@ function renderLoadBalanceDashboard(c) {
     if (heaBadge) {
         if (isHea) {
             heaBadge.classList.remove('hidden');
-            heaBadge.innerHTML = `<i class="fa-solid fa-weight-hanging mr-1"></i> HEA (>=150kg)`;
+            heaBadge.innerHTML = `<i class="fa-solid fa-weight-hanging mr-1"></i> HEA (${volCbm.toFixed(2)}m³)`;
         } else {
             heaBadge.classList.add('hidden');
+        }
+    }
+
+    const heaPayAlert = document.getElementById('lb-heavy-payment-alert');
+    if (heaPayAlert) {
+        if (isHea) {
+            heaPayAlert.classList.remove('hidden');
+            const billEl = document.getElementById('lb-heavy-billing-code');
+            const descEl = document.getElementById('lb-heavy-payment-desc');
+            const amtEl = document.getElementById('lb-heavy-payment-amount');
+            const reasonTxt = (payNotif && payNotif.reason)
+                ? payNotif.reason
+                : `${heavyByVolume ? `Volume ${volCbm.toFixed(2)} m³ (>= 0.90 m³)` : ''}${heavyByVolume && heavyByWeight ? ' & ' : ''}${heavyByWeight ? `Berat ${displayWt.toFixed(1)} kg (>= 150 kg)` : ''}`;
+            if (billEl) billEl.textContent = (payNotif && payNotif.billing_code) ? payNotif.billing_code : ('HEA-PAY-' + String(c.id || '001').slice(-5));
+            if (descEl) descEl.textContent = `Terindikasi HEAVY CARGO (${reasonTxt}). Diperlukan tambahan pembayaran biaya handling forklift / slot ULD HEA ke ERP Finance.`;
+            if (amtEl) amtEl.textContent = `Rp ${heavySurchargeIdr.toLocaleString('id-ID')}`;
+        } else {
+            heaPayAlert.classList.add('hidden');
         }
     }
 
@@ -2906,9 +3084,10 @@ function renderLoadBalanceDashboard(c) {
     const erpInvLb = (mLbS7Req && mLbS7Req.erp_finance_settlement && mLbS7Req.erp_finance_settlement.invoice_number)
         ? mLbS7Req.erp_finance_settlement.invoice_number
         : `INV-ERP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(c.id || '').slice(-5) || '00001'}`;
+    const heaPayFlag = isHea || (payNotif && payNotif.required);
     const erpTotalLb = (mLbS7Req && mLbS7Req.erp_finance_settlement && mLbS7Req.erp_finance_settlement.total_amount_idr)
         ? mLbS7Req.erp_finance_settlement.total_amount_idr
-        : Math.round((displayWt * 1850) + (commUpper === 'PHARMA' ? 350000 : 0));
+        : Math.round((chargeableWt * 1850) + (commUpper === 'PHARMA' ? 350000 : 0) + heavySurchargeIdr);
     const lbThermalZone = commUpper === 'PHARMA' ? 'COLD_STORAGE_PHARMA_2_8C' : (commUpper === 'PERISHABLE' ? 'CHILLER_BAY_4_10C' : 'AMBIENT_HIGHBAY');
 
     const lbJson = {
@@ -2926,13 +3105,29 @@ function renderLoadBalanceDashboard(c) {
             "platform": "Smart Floor Scale 15-Ton IP68 (OIML R76 Class III)",
             "declared_weight_kg": declaredWt,
             "actual_weight_kg": parseFloat(displayWt.toFixed(1)),
+            "volume_cbm": parseFloat(volCbm.toFixed(2)),
+            "volumetric_weight_kg": volumetricWt,
+            "chargeable_weight_kg": chargeableWt,
             "discrepancy_kg": parseFloat(diff.toFixed(1)),
             "discrepancy_percent": `${diffPercent}%`,
             "tolerance_limit": "±5.00%",
             "max_tolerance_allowed_kg": parseFloat(maxTolKg),
             "tolerance_validation": isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "EXCEEDED_TOLERANCE_WARNING",
-            "iata_special_handling": isHea ? "HEA (Heavy Cargo >=150kg - Forklift Only)" : "GEN (General Cargo)",
-            "billing_action": isWithinTolerance ? "STANDARD_INVOICE_CLEARED" : "ISSUE_CCA_CHARGE_CORRECTION"
+            "heavy_cargo_rule": "Volume >= 0.90 m³ OR Weight >= 150 kg",
+            "is_heavy_cargo": isHea,
+            "iata_special_handling": isHea
+                ? (heavyByVolume && !heavyByWeight
+                    ? `HEA (Heavy Cargo via Volume >= 0.90 m³: ${volCbm.toFixed(2)} m³ - Forklift & Tambahan Biaya)`
+                    : "HEA (Heavy Cargo >= 150 kg / >= 0.90 m³ - Forklift Only)")
+                : "GEN (General Cargo)",
+            "heavy_cargo_surcharge_idr": heavySurchargeIdr,
+            "payment_notification": heaPayFlag ? {
+                "required": true,
+                "billing_code": (payNotif && payNotif.billing_code) ? payNotif.billing_code : `HEA-PAY-${String(c.id || '001').slice(-5)}`,
+                "amount_idr": heavySurchargeIdr,
+                "message": (payNotif && payNotif.message) ? payNotif.message : `Tambahan pembayaran Heavy Cargo (HEA) Rp ${heavySurchargeIdr.toLocaleString('id-ID')}`
+            } : { "required": false, "amount_idr": 0 },
+            "billing_action": (!isWithinTolerance || heaPayFlag) ? "ISSUE_ADDITIONAL_PAYMENT_NOTICE" : "STANDARD_INVOICE_CLEARED"
         },
         "uld_container_criteria": {
             "assigned_container": c.uld_code || "AKE-12345-GA",
@@ -2969,10 +3164,13 @@ function renderLoadBalanceDashboard(c) {
         },
         "erp_finance_settlement": {
             "invoice_number": erpInvLb,
-            "chargeable_weight_kg": parseFloat(displayWt.toFixed(1)),
+            "chargeable_weight_kg": chargeableWt,
+            "is_heavy_cargo": isHea,
+            "heavy_cargo_surcharge_idr": heavySurchargeIdr,
             "e_cca_adjustment_required": !isWithinTolerance,
+            "additional_payment_notification": heaPayFlag,
             "total_charges_idr": erpTotalLb,
-            "settlement_status": (c.status === 'LOADED') ? "POSTED_AUTO_INVOICE" : "READY_FOR_POSTING"
+            "settlement_status": (c.status === 'LOADED') ? "POSTED_AUTO_INVOICE" : (heaPayFlag ? "AWAITING_HEA_SURCHARGE_PAYMENT" : "READY_FOR_POSTING")
         }
     };
 
@@ -3054,10 +3252,14 @@ function renderLoadBalanceDashboard(c) {
                 const ccaBadge = !isWithinTolerance
                     ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold">e-CCA Diterbitkan</span>'
                     : '';
+                const heaBadgeS7 = heaPayFlag
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-bold">HEA +Rp ${heavySurchargeIdr.toLocaleString('id-ID')}</span>`
+                    : '';
                 ceisaErpBox.innerHTML = `
                     <span class="px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">CEISA 4.0: ${escapeHtml(ceisaRefLb)}</span>
                     <span class="px-2 py-0.5 rounded bg-white text-[#087F8A] border border-teal-200 text-[10px] font-mono font-bold">${escapeHtml(erpInvLb)} &middot; Rp ${erpTotalLb.toLocaleString('id-ID')}</span>
                     ${ccaBadge}
+                    ${heaBadgeS7}
                 `;
             }
         } else {
@@ -3272,11 +3474,12 @@ function executeScaleToleranceTest(scenario, declared) {
                 if (res6.loadmaster_agent) {
                     currentLoadmasterDecision = res6.loadmaster_agent;
                 }
+                const heaHtml6 = buildScaleHeaNoticeHtml(res6);
                 Swal.fire({
                     title: res6.overload ? 'AI Loadmaster: OVERLOAD PREVENTED!' : 'Hasil Konsolidasi ULD',
-                    text: res6.message,
-                    icon: res6.overload ? 'error' : 'success',
-                    confirmButtonColor: res6.overload ? '#e11d48' : '#087F8A',
+                    html: `<p class="text-sm text-slate-600">${escapeHtml(res6.message || '')}</p>${heaHtml6}`,
+                    icon: res6.overload ? 'error' : (heaHtml6 ? 'warning' : 'success'),
+                    confirmButtonColor: res6.overload ? '#e11d48' : (heaHtml6 ? '#d97706' : '#087F8A'),
                     background: '#ffffff',
                     color: '#0D1C42',
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
@@ -3287,11 +3490,12 @@ function executeScaleToleranceTest(scenario, declared) {
         }
 
         const isExceeded = scenario === 'exceeded';
+        const heaHtml5 = buildScaleHeaNoticeHtml(res);
         Swal.fire({
-            title: isExceeded ? 'AI Loadmaster: Terbitkan e-CCA!' : 'AI Loadmaster: Terverifikasi!',
-            text: res.message,
-            icon: isExceeded ? 'warning' : 'success',
-            confirmButtonColor: isExceeded ? '#d97706' : '#087F8A',
+            title: isExceeded ? 'AI Loadmaster: Terbitkan e-CCA!' : (heaHtml5 ? 'Terverifikasi · Heavy Cargo (HEA)' : 'AI Loadmaster: Terverifikasi!'),
+            html: `<p class="text-sm text-slate-600">${escapeHtml(res.message || '')}</p>${heaHtml5}`,
+            icon: (isExceeded || heaHtml5) ? 'warning' : 'success',
+            confirmButtonColor: (isExceeded || heaHtml5) ? '#d97706' : '#087F8A',
             background: '#ffffff',
             color: '#0D1C42',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
@@ -3309,6 +3513,23 @@ function executeScaleToleranceTest(scenario, declared) {
             color: '#0D1C42'
         });
     });
+}
+
+function buildScaleHeaNoticeHtml(resp) {
+    const payNotif = resp?.payment_notification || resp?.loadmaster_agent?.payment_notification || null;
+    const isHeaResp = !!(payNotif?.required || resp?.heavy_cargo?.is_hea || resp?.loadmaster_agent?.is_hea || resp?.cargo?.is_heavy_cargo);
+    if (!isHeaResp) return '';
+    const surcharge = Number(payNotif?.amount_idr || resp?.heavy_cargo?.surcharge_idr || resp?.cargo?.heavy_cargo_surcharge_idr || 250000);
+    const reason = payNotif?.reason || 'Melebihi ambang Heavy Cargo (>= 0.90 m³ atau >= 150 kg)';
+    const billCode = payNotif?.billing_code || 'HEA-SURCHARGE';
+    return `<div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-300 text-left text-xs text-amber-950">
+        <div class="flex items-center justify-between gap-2 font-extrabold text-amber-800">
+            <span><i class="fa-solid fa-credit-card mr-1.5"></i>Notifikasi Tambahan Pembayaran (HEA)</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-200/80">${escapeHtml(billCode)}</span>
+        </div>
+        <p class="mt-1 text-[11px] text-amber-900">Pemicu: <strong>${escapeHtml(reason)}</strong></p>
+        <p class="mt-1 font-mono font-black text-sm text-rose-700">+ Rp ${surcharge.toLocaleString('id-ID')}</p>
+    </div>`;
 }
 
 

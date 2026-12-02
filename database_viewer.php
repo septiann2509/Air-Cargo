@@ -101,7 +101,11 @@ include __DIR__ . '/includes/header.php';
             </span>
             <input type="text" id="tableSearchInput" onkeyup="handleSearch(event)" placeholder="Cari dalam tabel `<?= htmlspecialchars($activeTable) ?>`..." class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs text-[#0D1C42] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0CA1AF] focus:border-[#0CA1AF] font-medium shadow-inner">
         </div>
-        <div class="flex items-center space-x-3 text-xs w-full sm:w-auto justify-between sm:justify-end">
+        <div class="flex items-center space-x-2.5 text-xs w-full sm:w-auto justify-between sm:justify-end flex-wrap gap-y-2">
+            <button type="button" id="liveSyncToggleBtn" onclick="toggleDbLiveSync()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100 transition-colors" title="Klik untuk aktif/nonaktifkan auto-refresh database setiap 3 detik">
+                <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span id="liveSyncLabel">LIVE SYNC: ON (3s)</span>
+            </button>
             <span id="rowCountLabel" class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-gray-200">
                 Memuat baris...
             </span>
@@ -155,10 +159,52 @@ include __DIR__ . '/includes/header.php';
 <script>
     let currentTable = '<?= htmlspecialchars($activeTable) ?>';
     let loadedRows = [];
+    let dbLiveSyncEnabled = true;
+    let dbLiveSyncTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
         loadTableData();
+        dbLiveSyncTimer = setInterval(() => {
+            if (dbLiveSyncEnabled) {
+                const q = document.getElementById('tableSearchInput')?.value || '';
+                loadTableData(q, true);
+            }
+        }, 3000);
+
+        try {
+            const dbCh = new BroadcastChannel('aircargo_live_sim');
+            dbCh.onmessage = (evt) => {
+                if (dbLiveSyncEnabled && (evt?.data?.type === 'DB_STAGE_UPDATED' || evt?.data?.type === 'NEW_CARGO')) {
+                    const q = document.getElementById('tableSearchInput')?.value || '';
+                    loadTableData(q, true);
+                }
+            };
+        } catch (e) {}
+
+        window.addEventListener('storage', (evt) => {
+            if (dbLiveSyncEnabled && (evt.key === 'aircargo_db_updated' || evt.key === 'aircargo_live_signal')) {
+                const q = document.getElementById('tableSearchInput')?.value || '';
+                loadTableData(q, true);
+            }
+        });
     });
+
+    function toggleDbLiveSync() {
+        dbLiveSyncEnabled = !dbLiveSyncEnabled;
+        const btn = document.getElementById('liveSyncToggleBtn');
+        const dot = document.getElementById('liveSyncDot');
+        const lbl = document.getElementById('liveSyncLabel');
+        if (dbLiveSyncEnabled) {
+            if (btn) btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100 transition-colors';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+            if (lbl) lbl.textContent = 'LIVE SYNC: ON (3s)';
+            loadTableData(document.getElementById('tableSearchInput')?.value || '', true);
+        } else {
+            if (btn) btn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-gray-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer hover:bg-slate-200 transition-colors';
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            if (lbl) lbl.textContent = 'LIVE SYNC: PAUSED';
+        }
+    }
 
     function handleSearch(e) {
         if (e.key === 'Enter' || e.type === 'keyup') {
@@ -167,14 +213,16 @@ include __DIR__ . '/includes/header.php';
         }
     }
 
-    function loadTableData(search = '') {
+    function loadTableData(search = '', silent = false) {
         const wrapper = document.getElementById('tableDataWrapper');
-        wrapper.innerHTML = `
-            <div class="p-16 text-center text-slate-400 text-xs">
-                <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-[#087F8A]"></i>
-                <p class="font-medium text-slate-500">Memuat data tabel dari server MySQL...</p>
-            </div>
-        `;
+        if (!silent) {
+            wrapper.innerHTML = `
+                <div class="p-16 text-center text-slate-400 text-xs">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-[#087F8A]"></i>
+                    <p class="font-medium text-slate-500">Memuat data tabel dari server MySQL...</p>
+                </div>
+            `;
+        }
 
         fetch(`api/tables.php?table=${encodeURIComponent(currentTable)}&search=${encodeURIComponent(search)}`)
             .then(r => r.json())
@@ -182,13 +230,16 @@ include __DIR__ . '/includes/header.php';
                 if (res.success) {
                     loadedRows = res.rows;
                     renderTableHTML(res.columns, res.rows);
-                    document.getElementById('rowCountLabel').textContent = `Total: ${res.total_rows} baris`;
+                    const nowStr = new Date().toTimeString().split(' ')[0];
+                    document.getElementById('rowCountLabel').textContent = `Total: ${res.total_rows} baris · Sync ${nowStr}`;
                 } else {
                     wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">${res.message}</div>`;
                 }
             })
             .catch(err => {
-                wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">Gagal mengambil data: ${err}</div>`;
+                if (!silent) {
+                    wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">Gagal mengambil data: ${err}</div>`;
+                }
             });
     }
 
@@ -231,10 +282,14 @@ include __DIR__ . '/includes/header.php';
                     `;
                 } else {
                     let displayVal = val;
-                    if (val === 'CLEARED' || val === 'LOADED') {
+                    if (val === 'CLEARED' || val === 'LOADED' || val === 'COMPLETED') {
                         displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">${val}</span>`;
-                    } else if (val === 'SUSPECT') {
+                    } else if (val === 'SUSPECT' || val === 'RETURNED_TO_TRUCK') {
                         displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-300 animate-pulse">${val}</span>`;
+                    } else if (['REGISTERED', 'SCHEDULED'].includes(val)) {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">${val}</span>`;
+                    } else if (['ARRIVED', 'SCANNED', 'SECURITY_CHECK', 'WEIGHED', 'ALLOCATED', 'UNLOADING'].includes(val)) {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200">${val}</span>`;
                     }
                     tbody += `<td class="py-3 px-4 text-slate-700 max-w-xs truncate">${displayVal}</td>`;
                 }

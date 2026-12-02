@@ -7,11 +7,127 @@ if (!defined('LOADMASTER_AGENT_URL')) {
     define('LOADMASTER_AGENT_URL', defined('AVSEC_AGENT_URL') ? AVSEC_AGENT_URL : 'http://127.0.0.1:8787');
 }
 
+if (!defined('HEAVY_CARGO_VOLUME_THRESHOLD_CBM')) {
+    define('HEAVY_CARGO_VOLUME_THRESHOLD_CBM', 0.90); // 0.90 m³ = setara 150 kg berat volumetrik IATA (1 m³ = 166.67 kg)
+}
+if (!defined('HEAVY_CARGO_WEIGHT_THRESHOLD_KG')) {
+    define('HEAVY_CARGO_WEIGHT_THRESHOLD_KG', 150.0); // IATA TACT Rules §5.7 (HEA >= 150 kg)
+}
+if (!defined('HEAVY_CARGO_BASE_SURCHARGE_IDR')) {
+    define('HEAVY_CARGO_BASE_SURCHARGE_IDR', 250000); // Biaya dasar handling HEA (forklift / spreader / slot khusus)
+}
+if (!defined('HEAVY_CARGO_EXCESS_RATE_IDR')) {
+    define('HEAVY_CARGO_EXCESS_RATE_IDR', 500); // Rp 500 per kg chargeable > 150 kg
+}
+
+/**
+ * Ekstrak volume_cbm (m³) secara konsisten dari array kargo atau JSON cargo_payload.system_metadata.
+ */
+function extractCargoVolumeCbm(array $cargo): ?float {
+    if (isset($cargo['volume_cbm']) && is_numeric($cargo['volume_cbm']) && (float)$cargo['volume_cbm'] > 0) {
+        return round((float)$cargo['volume_cbm'], 2);
+    }
+    if (!empty($cargo['cargo_payload'])) {
+        $dec = is_array($cargo['cargo_payload']) ? $cargo['cargo_payload'] : json_decode((string)$cargo['cargo_payload'], true);
+        if (is_array($dec)) {
+            $v = $dec['system_metadata']['volume_cbm'] ?? ($dec['cargo_identity']['volume_cbm'] ?? null);
+            if ($v !== null && is_numeric($v) && (float)$v > 0) {
+                return round((float)$v, 2);
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Hitung status Heavy Cargo (HEA) berdasarkan ambang Volume (>= 0.90 m³) ATAU Berat (>= 150 kg)
+ * serta rincian Notifikasi Tambahan Pembayaran.
+ */
+function evaluateHeavyCargoByVolumeAndWeight(float $actualWeightKg, int $quantity = 1, ?float $volumeCbm = null, string $awb = ''): array {
+    $actual = max(0.1, round($actualWeightKg, 2));
+    $qty = max(1, $quantity);
+    $avgPieceKg = round($actual / $qty, 2);
+    $isEstimatedVol = ($volumeCbm === null || $volumeCbm <= 0);
+    $vol = $isEstimatedVol
+        ? round(max(0.15, ($qty * 0.012) + ($actual / 450.0)), 2)
+        : round($volumeCbm, 2);
+
+    $volumetricWeightKg = round($vol * 166.67, 1);
+    $chargeableWeightKg = round(max($actual, $volumetricWeightKg), 1);
+
+    $heavyByVolume = ($vol >= HEAVY_CARGO_VOLUME_THRESHOLD_CBM);
+    $heavyByWeight = ($avgPieceKg >= HEAVY_CARGO_WEIGHT_THRESHOLD_KG || $actual >= HEAVY_CARGO_WEIGHT_THRESHOLD_KG);
+    $isHea = ($heavyByVolume || $heavyByWeight);
+
+    $reasons = [];
+    if ($heavyByVolume) {
+        $reasons[] = sprintf('Volume %.2f m³ (>= %.2f m³, setara %.1f kg volumetrik)', $vol, HEAVY_CARGO_VOLUME_THRESHOLD_CBM, $volumetricWeightKg);
+    }
+    if ($heavyByWeight) {
+        $reasons[] = sprintf('Berat %.1f kg (>= %.0f kg IATA HEA)', $actual, HEAVY_CARGO_WEIGHT_THRESHOLD_KG);
+    }
+    $reasonSummary = $isHea ? implode(' & ', $reasons) : 'Standar (di bawah ambang volume 0.90 m³ & berat 150 kg)';
+
+    $surchargeIdr = $isHea
+        ? (HEAVY_CARGO_BASE_SURCHARGE_IDR + (int)round(max(0.0, $chargeableWeightKg - 150.0) * HEAVY_CARGO_EXCESS_RATE_IDR))
+        : 0;
+    $formattedSurcharge = 'Rp ' . number_format($surchargeIdr, 0, ',', '.');
+    $billingCode = $isHea
+        ? ('HEA-PAY-' . date('Ymd') . '-' . substr(strtoupper(md5(($awb ?: 'AWB') . $vol . $actual)), 0, 5))
+        : null;
+
+    return [
+        'volume_cbm'                 => $vol,
+        'volume_estimated'           => $isEstimatedVol,
+        'volume_threshold_cbm'       => HEAVY_CARGO_VOLUME_THRESHOLD_CBM,
+        'weight_threshold_kg'        => HEAVY_CARGO_WEIGHT_THRESHOLD_KG,
+        'volumetric_weight_kg'       => $volumetricWeightKg,
+        'chargeable_weight_kg'       => $chargeableWeightKg,
+        'avg_piece_weight_kg'        => $avgPieceKg,
+        'heavy_by_volume'            => $heavyByVolume,
+        'heavy_by_weight'            => $heavyByWeight,
+        'is_hea'                     => $isHea,
+        'hea_trigger_reason'         => $reasonSummary,
+        'heavy_cargo_surcharge_idr'  => $surchargeIdr,
+        'formatted_surcharge_idr'    => $formattedSurcharge,
+        'payment_notification'       => $isHea ? [
+            'required'         => true,
+            'status'           => 'ADDITIONAL_PAYMENT_REQUIRED',
+            'title'            => 'Notifikasi Tambahan Pembayaran: Heavy Cargo (HEA)',
+            'billing_code'     => $billingCode,
+            'amount_idr'       => $surchargeIdr,
+            'formatted_amount' => $formattedSurcharge,
+            'reason'           => $reasonSummary,
+            'base_fee_idr'     => HEAVY_CARGO_BASE_SURCHARGE_IDR,
+            'excess_rate_idr'  => HEAVY_CARGO_EXCESS_RATE_IDR,
+            'message'          => "Kargo " . ($awb ?: '-') . " berstatus HEAVY CARGO (HEA) karena {$reasonSummary}. Diperlukan tambahan pembayaran biaya handling khusus sebesar {$formattedSurcharge} (Kode Tagihan: {$billingCode}).",
+        ] : [
+            'required'         => false,
+            'status'           => 'NO_EXTRA_PAYMENT',
+            'title'            => 'Tarif Penanganan Standar',
+            'billing_code'     => null,
+            'amount_idr'       => 0,
+            'formatted_amount' => 'Rp 0',
+            'reason'           => $reasonSummary,
+            'message'          => 'Kargo tidak memerlukan biaya tambahan Heavy Cargo.',
+        ],
+    ];
+}
+
 /**
  * Evaluasi penimbangan (Tahap 5) & konsolidasi ULD Weight & Balance (Tahap 6) oleh AI Agent Loadmaster.
  * Selalu mengembalikan array hasil terstruktur (tidak pernah melempar exception).
  */
-function loadmasterAgentEvaluate(array $cargo, float $actualWeight, array $uld = [], int $stage = 5): array {
+function loadmasterAgentEvaluate(array $cargo, float $actualWeight, array $uld = [], int $stage = 5, bool $allowLlm = true): array {
+    $explicitVol = extractCargoVolumeCbm($cargo);
+    $heaMeta = evaluateHeavyCargoByVolumeAndWeight(
+        $actualWeight,
+        max(1, (int)($cargo['quantity'] ?? 1)),
+        $explicitVol,
+        (string)($cargo['awb'] ?? ($cargo['awb_number'] ?? ''))
+    );
+    $cargo['volume_cbm'] = $heaMeta['volume_cbm'];
+
     $body = json_encode([
         'cargo'            => $cargo,
         'actual_weight_kg' => round($actualWeight, 2),
@@ -33,16 +149,36 @@ function loadmasterAgentEvaluate(array $cargo, float $actualWeight, array $uld =
     if ($raw !== false) {
         $decoded = json_decode($raw, true);
         if (is_array($decoded) && !empty($decoded['success']) && isset($decoded['decision'])) {
+            $decoded['volume_cbm'] = $heaMeta['volume_cbm'];
+            $decoded['volume_threshold_cbm'] = $heaMeta['volume_threshold_cbm'];
+            $decoded['volumetric_weight_kg'] = $heaMeta['volumetric_weight_kg'];
+            $decoded['chargeable_weight_kg'] = $heaMeta['chargeable_weight_kg'];
+            $decoded['heavy_by_volume'] = $heaMeta['heavy_by_volume'];
+            $decoded['heavy_by_weight'] = $heaMeta['heavy_by_weight'];
+            $decoded['is_hea'] = !empty($decoded['is_hea']) || $heaMeta['is_hea'];
+            $decoded['hea_trigger_reason'] = $heaMeta['hea_trigger_reason'];
+            $decoded['heavy_cargo_surcharge_idr'] = $decoded['is_hea']
+                ? ($heaMeta['heavy_cargo_surcharge_idr'] ?: HEAVY_CARGO_BASE_SURCHARGE_IDR)
+                : 0;
+            $decoded['payment_notification'] = $heaMeta['payment_notification'];
+            if ($decoded['is_hea'] && isset($decoded['actions']) && is_array($decoded['actions'])) {
+                $decoded['actions'][] = [
+                    'device'      => 'CMS_BILLING_ENGINE',
+                    'command'     => 'NOTIFY_HEA_PAYMENT',
+                    'target'      => $heaMeta['formatted_surcharge_idr'],
+                    'description' => $heaMeta['payment_notification']['message'],
+                ];
+            }
             return $decoded;
         }
     }
-    return loadmasterFallbackEvaluate($cargo, $actualWeight, $uld, $stage);
+    return loadmasterFallbackEvaluate($cargo, $actualWeight, $uld, $stage, $allowLlm);
 }
 
 /**
- * Fallback aturan deterministik IATA (Perceive -> Think -> Act) saat layanan LangGraph.js offline.
+ * Fallback aturan deterministik IATA (Perceive -> Think -> Act) + Hybrid Gemini opsional saat Node :8787 offline.
  */
-function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $uld = [], int $stage = 5): array {
+function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $uld = [], int $stage = 5, bool $allowLlm = true): array {
     $t0 = microtime(true);
     $declared = max(0.1, (float)($cargo['declared_weight_kg'] ?? 0));
     $actual = max(0.1, round($actualWeight, 2));
@@ -67,8 +203,14 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
     $isWithinTolerance = (abs($diffPct) <= 5.0);
     $toleranceStatus = $isWithinTolerance ? 'WITHIN_TOLERANCE' : 'DISCREPANCY_WARNING';
 
-    // Klasifikasi Heavy Cargo IATA TACT (>= 150 kg)
-    $isHea = ($avgPieceKg >= 150.0 || $actual >= 150.0);
+    // Klasifikasi Heavy Cargo berdasarkan Volume (>= 0.90 m³) ATAU Berat (>= 150 kg) + Tambahan Pembayaran
+    $awb = (string)($cargo['awb'] ?? ($cargo['awb_number'] ?? '-'));
+    $heaMeta = evaluateHeavyCargoByVolumeAndWeight($actual, $quantity, extractCargoVolumeCbm($cargo), $awb);
+    $isHea = $heaMeta['is_hea'];
+    $volCbm = $heaMeta['volume_cbm'];
+    $volWtKg = $heaMeta['volumetric_weight_kg'];
+    $chargeableWtKg = $heaMeta['chargeable_weight_kg'];
+    $surchargeFormatted = $heaMeta['formatted_surcharge_idr'];
 
     // Kalkulasi ULD Gross & Weight & Balance CoG (% MAC)
     $grossUldKg = round($actual + $tareKg, 2);
@@ -107,12 +249,12 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
 
     if ($isHea) {
         $findings[] = [
-            'code'       => 'IATA_HEA_CARGO',
-            'severity'   => 0.2,
-            'regulation' => 'IATA TACT Rules §5.7 (HEA >= 150 kg per piece)',
-            'detail'     => "Bobot {$actual} kg (rata-rata {$avgPieceKg} kg/koli) memenuhi ambang >= 150 kg → diklasifikasikan HEA (Heavy Cargo), wajib forklift mekanis.",
+            'code'       => $heaMeta['heavy_by_volume'] ? 'IATA_HEA_VOLUME_WEIGHT' : 'IATA_HEA_CARGO',
+            'severity'   => 0.35,
+            'regulation' => 'IATA TACT §5.7 (HEA >= 150 kg) & IATA Volumetric Rule (>= 0.90 m³)',
+            'detail'     => "Terindikasi HEAVY CARGO: {$heaMeta['hea_trigger_reason']}. Dikenakan tambahan pembayaran handling khusus {$surchargeFormatted}.",
         ];
-        $reasoning[] = 'Tag HEA (Heavy Cargo >= 150 kg) aktif → dispatch forklift & floor spreader.';
+        $reasoning[] = "Status HEAVY CARGO (HEA) aktif ({$heaMeta['hea_trigger_reason']}) → dispatch forklift MHE & terbitkan notifikasi tambahan pembayaran {$surchargeFormatted}.";
     }
 
     if ($pieceAnomaly) {
@@ -151,15 +293,15 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
 
     $refs = ['IATA CSC Resolution 600b (±5.0% Weight Tolerance)', $spec['reg']];
     if ($isHea) {
-        $refs[] = 'IATA TACT Rules §5.7 (HEA >= 150 kg)';
+        $refs[] = 'IATA TACT §5.7 (HEA >= 150 kg / Volume >= 0.90 m³)';
     }
 
     $actions = [
         [
             'device'      => 'SMART_SCALE_01',
             'command'     => 'LOCK_ACTUAL_WEIGHT',
-            'target'      => "{$actual} KG",
-            'description' => "Mengunci bobot fisik aktual {$actual} kg (OIML R76) untuk modul Weight & Balance.",
+            'target'      => "{$actual} KG / {$volCbm} m³",
+            'description' => "Mengunci bobot fisik aktual {$actual} kg & volume {$volCbm} m³ (Chargeable {$chargeableWtKg} kg) untuk Weight & Balance.",
         ],
     ];
     if (!$isWithinTolerance) {
@@ -175,7 +317,13 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
             'device'      => 'RAMP_GSE_DISPATCH',
             'command'     => 'ASSIGN_FORKLIFT_HEA',
             'target'      => 'HEAVY_CARGO',
-            'description' => 'Menugaskan forklift mekanis & floor spreader karena bobot >= 150 kg (Tag HEA).',
+            'description' => "Menugaskan forklift mekanis & floor spreader karena status Heavy Cargo ({$heaMeta['hea_trigger_reason']}).",
+        ];
+        $actions[] = [
+            'device'      => 'CMS_BILLING_ENGINE',
+            'command'     => 'NOTIFY_HEA_PAYMENT',
+            'target'      => $surchargeFormatted,
+            'description' => "Mengirim notifikasi tambahan pembayaran Heavy Cargo sebesar {$surchargeFormatted} ke shipper/ERP ({$heaMeta['payment_notification']['billing_code']}).",
         ];
     }
     if ($isUldOverload) {
@@ -197,38 +345,121 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
     if ($decision === 'OVERLOAD_REJECTED') {
         $headline = "OVERLOAD REJECTED — Total gross {$grossUldKg} kg melebihi kapasitas {$uldType} ({$maxUldKg} kg); wajib alihkan ke Palet PMC.";
     } elseif ($decision === 'CCA_AMENDMENT') {
-        $headline = "CCA REQUIRED — Selisih {$sign}{$diffKg} kg ({$diffPct}%) melebihi ±5% IATA; tagihan dikoreksi & bobot fisik {$actual} kg diloloskan.";
+        $headline = "CCA REQUIRED — Selisih {$sign}{$diffKg} kg ({$diffPct}%) melebihi ±5% IATA" . ($isHea ? " · HEAVY CARGO (+{$surchargeFormatted})" : '') . "; bobot fisik {$actual} kg diloloskan.";
     } else {
-        $headline = "AUTO-APPROVED — Bobot aktual {$actual} kg lolos toleransi IATA ±5% ({$diffPct}%)" . ($isHea ? ' · Tag HEA aktif' : '') . " · CoG {$cgMac}% MAC aman.";
+        $headline = "AUTO-APPROVED — Bobot aktual {$actual} kg & volume {$volCbm} m³ lolos toleransi IATA ±5%" . ($isHea ? " · HEAVY CARGO (Tambahan {$surchargeFormatted})" : '') . " · CoG {$cgMac}% MAC aman.";
     }
 
-    $awb = (string)($cargo['awb'] ?? ($cargo['awb_number'] ?? '-'));
     $now = date('c');
+    $engineName = 'php-rules';
+    $llmMeta = ['used' => false, 'model' => null, 'error' => 'Layanan LangGraph.js (:8787) tidak aktif — menggunakan mesin aturan IATA deterministik'];
+    $trace = [
+        [
+            'node'   => 'perceive',
+            'title'  => 'PERCEIVE — Baca e-AWB & IoT Smart Scale',
+            'detail' => "e-AWB {$awb}: deklarasi {$declared} kg ({$quantity} koli), volume {$volCbm} m³. Sensor Load Cell membaca {$actual} kg untuk {$uldCode} (Tare {$tareKg} / Maks {$maxUldKg} kg).",
+            'ts'     => $now,
+        ],
+        [
+            'node'   => 'think_rules',
+            'title'  => 'THINK — Analisis IATA ±5%, HEA & Batas ULD',
+            'detail' => "Selisih {$sign}{$diffKg} kg ({$diffPct}%) → {$toleranceStatus}. Gross ULD {$grossUldKg}/{$maxUldKg} kg ({$uldUtilPct}%), CoG {$cgMac}% MAC. Keputusan: {$decision}.",
+            'ts'     => $now,
+        ],
+    ];
+
+    if ($allowLlm) {
+        if (!function_exists('callGeminiJsonApi') && is_file(__DIR__ . '/avsec_agent.php')) {
+            require_once __DIR__ . '/avsec_agent.php';
+        }
+        if (function_exists('loadAvsecGeminiConfig') && function_exists('callGeminiJsonApi')) {
+            $gemCfg = loadAvsecGeminiConfig();
+            if (!empty($gemCfg['configured'])) {
+                $lmPrompt = implode("\n", [
+                    'Anda adalah AI Smart Loadmaster Penerbangan (IATA CSC Res. 600b, IATA TACT HEA, dan Weight & Balance).',
+                    'Evaluasi penimbangan Smart Scale, klasifikasi Heavy Cargo (>=0.90 m3 / >=150 kg), serta kapasitas ULD di bawah ini.',
+                    'Jawab HANYA JSON valid: {"advice":"1-2 kalimat saran load planning & penagihan Bahasa Indonesia","escalate_warning":false}',
+                    'DATA: ' . json_encode([
+                        'awb'          => $awb,
+                        'commodity'    => $commodityType,
+                        'declared_kg'  => round($declared, 2),
+                        'actual_kg'    => $actual,
+                        'volume_cbm'   => $volCbm,
+                        'is_hea'       => $isHea,
+                        'surcharge_idr'=> $heaMeta['heavy_cargo_surcharge_idr'],
+                        'uld_code'     => $uldCode,
+                        'gross_uld_kg' => $grossUldKg,
+                        'max_uld_kg'   => $maxUldKg,
+                        'decision'     => $decision,
+                    ], JSON_UNESCAPED_UNICODE),
+                ]);
+                $gemRes = callGeminiJsonApi($lmPrompt);
+                if (!empty($gemRes['used']) && is_array($gemRes['parsed'])) {
+                    $engineName = 'php-hybrid-gemini';
+                    $advice = mb_substr((string)($gemRes['parsed']['advice'] ?? ''), 0, 450);
+                    $escalate = !empty($gemRes['parsed']['escalate_warning']);
+                    $llmMeta = ['used' => true, 'model' => $gemRes['model'], 'error' => null];
+                    if ($advice !== '') {
+                        $reasoning[] = "🤖 Penalaran Gemini ({$gemRes['model']}): {$advice}";
+                    }
+                    if ($escalate && $decision === 'AUTO_APPROVED') {
+                        $decision = 'CCA_AMENDMENT';
+                    }
+                    $trace[] = [
+                        'node'   => 'think_llm',
+                        'title'  => 'THINK — Penalaran Kedua (Google AI Studio / Gemini)',
+                        'detail' => $advice !== '' ? $advice : "Gemini ({$gemRes['model']}) mengonfirmasi evaluasi Loadmaster.",
+                        'ts'     => $now,
+                    ];
+                } elseif (!empty($gemRes['error'])) {
+                    $llmMeta = ['used' => false, 'model' => $gemRes['model'] ?? null, 'error' => $gemRes['error']];
+                }
+            }
+        }
+    }
+
+    $trace[] = [
+        'node'   => 'act',
+        'title'  => 'ACT — Eksekusi keputusan Loadmaster',
+        'detail' => $isUldOverload
+            ? "Kunci bobot aktual · Terbitkan alert OVERLOAD → blokir {$uldCode} & rekomendasikan PMC."
+            : ((!$isWithinTolerance ? 'Terbitkan e-CCA · ' : '') . ($isHea ? 'Dispatch Forklift HEA & Notifikasi Tambahan Pembayaran · ' : '') . "Kunci bobot {$actual} kg → {$uldCode} ({$compartment}, CoG {$cgMac}% MAC)."),
+        'ts'     => $now,
+    ];
 
     return [
-        'success'                 => true,
-        'engine'                  => 'php-fallback',
-        'llm'                     => ['used' => false, 'model' => null, 'error' => 'Layanan LangGraph.js (:8787) tidak aktif — menggunakan mesin aturan IATA deterministik'],
-        'decision'                => $decision,
-        'risk_score'              => round($riskScore, 2),
-        'confidence'              => round($confidence, 2),
-        'tolerance_status'        => $toleranceStatus,
-        'is_within_tolerance'     => $isWithinTolerance,
-        'cca_required'            => !$isWithinTolerance,
-        'is_hea'                  => $isHea,
-        'uld_overload'            => $isUldOverload,
-        'discrepancy_kg'          => $diffKg,
-        'discrepancy_percent'     => $diffPct,
-        'max_tolerance_kg'        => $maxTolKg,
-        'gross_uld_kg'            => $grossUldKg,
-        'uld_utilization_percent' => $uldUtilPct,
-        'cg_mac'                  => $cgMac,
-        'headline'                => $headline,
-        'reasoning'               => $reasoning,
-        'findings'                => $findings,
-        'regulation_refs'         => $refs,
-        'actions'                 => $actions,
-        'perception'              => [
+        'success'                   => true,
+        'engine'                    => $engineName,
+        'llm'                       => $llmMeta,
+        'decision'                  => $decision,
+        'risk_score'                => round($riskScore, 2),
+        'confidence'                => round($confidence, 2),
+        'tolerance_status'          => $toleranceStatus,
+        'is_within_tolerance'       => $isWithinTolerance,
+        'cca_required'              => ($decision === 'CCA_AMENDMENT') || !$isWithinTolerance,
+        'is_hea'                    => $isHea,
+        'heavy_by_volume'           => $heaMeta['heavy_by_volume'],
+        'heavy_by_weight'           => $heaMeta['heavy_by_weight'],
+        'volume_cbm'                => $volCbm,
+        'volume_threshold_cbm'      => $heaMeta['volume_threshold_cbm'],
+        'volumetric_weight_kg'      => $volWtKg,
+        'chargeable_weight_kg'      => $chargeableWtKg,
+        'hea_trigger_reason'        => $heaMeta['hea_trigger_reason'],
+        'heavy_cargo_surcharge_idr' => $heaMeta['heavy_cargo_surcharge_idr'],
+        'payment_notification'      => $heaMeta['payment_notification'],
+        'uld_overload'              => $isUldOverload,
+        'discrepancy_kg'            => $diffKg,
+        'discrepancy_percent'       => $diffPct,
+        'max_tolerance_kg'          => $maxTolKg,
+        'gross_uld_kg'              => $grossUldKg,
+        'uld_utilization_percent'   => $uldUtilPct,
+        'cg_mac'                    => $cgMac,
+        'headline'                  => $headline,
+        'reasoning'                 => $reasoning,
+        'findings'                  => $findings,
+        'regulation_refs'           => $refs,
+        'actions'                   => $actions,
+        'perception'                => [
             'stage'    => $stage,
             'manifest' => [
                 'awb'                => $awb,
@@ -236,12 +467,15 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
                 'commodity_type'     => $commodityType,
                 'quantity'           => $quantity,
                 'declared_weight_kg' => round($declared, 2),
+                'volume_cbm'         => $volCbm,
             ],
             'scale_telemetry' => [
-                'device_id'           => 'SCALE-FLOOR-ULD-01',
-                'standard'            => 'OIML R76 Class III (±1.0 kg)',
-                'actual_weight_kg'    => $actual,
-                'avg_piece_weight_kg' => $avgPieceKg,
+                'device_id'            => 'SCALE-FLOOR-ULD-01',
+                'standard'             => 'OIML R76 Class III (±1.0 kg)',
+                'actual_weight_kg'     => $actual,
+                'volumetric_weight_kg' => $volWtKg,
+                'chargeable_weight_kg' => $chargeableWtKg,
+                'avg_piece_weight_kg'  => $avgPieceKg,
             ],
             'uld_spec' => [
                 'uld_code'            => $uldCode,
@@ -251,28 +485,7 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
                 'max_gross_weight_kg' => $maxUldKg,
             ],
         ],
-        'trace' => [
-            [
-                'node'   => 'perceive',
-                'title'  => 'PERCEIVE — Baca e-AWB & IoT Smart Scale',
-                'detail' => "e-AWB {$awb}: deklarasi {$declared} kg ({$quantity} koli). Sensor Load Cell membaca {$actual} kg untuk {$uldCode} (Tare {$tareKg} / Maks {$maxUldKg} kg).",
-                'ts'     => $now,
-            ],
-            [
-                'node'   => 'think_rules',
-                'title'  => 'THINK — Analisis IATA ±5%, HEA & Batas ULD',
-                'detail' => "Selisih {$sign}{$diffKg} kg ({$diffPct}%) → {$toleranceStatus}. Gross ULD {$grossUldKg}/{$maxUldKg} kg ({$uldUtilPct}%), CoG {$cgMac}% MAC. Keputusan: {$decision}.",
-                'ts'     => $now,
-            ],
-            [
-                'node'   => 'act',
-                'title'  => 'ACT — Eksekusi keputusan Loadmaster',
-                'detail' => $isUldOverload
-                    ? "Kunci bobot aktual · Terbitkan alert OVERLOAD → blokir {$uldCode} & rekomendasikan PMC."
-                    : ((!$isWithinTolerance ? 'Terbitkan e-CCA · ' : '') . ($isHea ? 'Dispatch Forklift HEA · ' : '') . "Kunci bobot {$actual} kg → {$uldCode} ({$compartment}, CoG {$cgMac}% MAC)."),
-                'ts'     => $now,
-            ],
-        ],
+        'trace'      => $trace,
         'elapsed_ms' => (int)round((microtime(true) - $t0) * 1000),
     ];
 }

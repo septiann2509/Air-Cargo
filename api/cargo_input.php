@@ -62,11 +62,16 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
     $dock = in_array($input['dock_slot'] ?? '', $validDocks, true) ? $input['dock_slot'] : 'DOCK-02';
     $bookingCode = 'TAS-SLOT-' . random_int(1000, 9999);
 
-    $xrayScenario = ($input['xray_result'] ?? 'CLEARED') === 'SUSPECT' ? 'SUSPECT' : 'CLEARED';
-    $preGateProfile = trim((string)($input['pre_gate_profile'] ?? ($xrayScenario === 'SUSPECT' ? 'ANOMALY_XRAY_SMUGGLING' : 'NORMAL_PREGATE')));
+    $isBatchMode = !empty($opts['is_batch']);
+    // Pada input tunggal, TIDAK ada pilihan manual SUSPECT/CLEARED dari tombol UI; AI menentukan otomatis.
+    $batchXrayHint = $isBatchMode && ($input['xray_result'] ?? '') === 'SUSPECT' ? 'SUSPECT' : 'CLEARED';
+    $preGateProfile = trim((string)($input['pre_gate_profile'] ?? 'NORMAL_PREGATE'));
     $anomalyLabel = $input['pre_gate_anomaly_label'] ?? null;
     $simScaleWt = isset($input['simulated_scale_weight_kg']) && is_numeric($input['simulated_scale_weight_kg'])
         ? round((float)$input['simulated_scale_weight_kg'], 1)
+        : null;
+    $volumeCbm = isset($input['volume_cbm']) && is_numeric($input['volume_cbm']) && (float)$input['volume_cbm'] > 0
+        ? round((float)$input['volume_cbm'], 2)
         : null;
     $batchId = $opts['batch_id'] ?? null;
 
@@ -105,22 +110,35 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
     ]);
 
     $cargoArrForAgent = [
-        'cargo_id' => $cargoId,
-        'awb' => $awbNumber,
-        'description' => $description,
-        'commodity_type' => $commodityType,
-        'quantity' => $quantity,
+        'cargo_id'           => $cargoId,
+        'awb'                => $awbNumber,
+        'description'        => $description,
+        'commodity_type'     => $commodityType,
+        'quantity'           => $quantity,
         'declared_weight_kg' => $declaredWeight,
-        'shipper' => $shipper,
-        'consignee' => $consignee,
+        'volume_cbm'         => $volumeCbm,
+        'shipper'            => $shipper,
+        'consignee'          => $consignee,
     ];
     if ($useFastFallback) {
-        $agent = function_exists('avsecFallbackInspect') ? avsecFallbackInspect($cargoArrForAgent, $xrayScenario) : null;
+        $agent = function_exists('avsecFallbackInspect') ? avsecFallbackInspect($cargoArrForAgent, $batchXrayHint, false) : null;
     } else {
-        $agent = function_exists('avsecAgentInspect') ? avsecAgentInspect($cargoArrForAgent, $xrayScenario) : null;
+        $agent = function_exists('avsecAgentInspect') ? avsecAgentInspect($cargoArrForAgent, $batchXrayHint, true) : null;
     }
     if ($agent && function_exists('saveAvsecDecision')) {
         saveAvsecDecision($db, $cargoId, $agent);
+    }
+
+    // Status X-Ray & Pre-Alert sepenuhnya ditentukan oleh hasil analisis otonom AI Agent
+    $xrayScenario = ($agent && ($agent['decision'] ?? 'CLEARED') === 'SUSPECT') ? 'SUSPECT' : $batchXrayHint;
+    $badDataDetected = !empty($agent['bad_data_detected']) || !empty($agent['mismatch']);
+    if ($preGateProfile === 'NORMAL_PREGATE' && $xrayScenario === 'SUSPECT') {
+        $preGateProfile = $badDataDetected ? 'ANOMALY_BAD_DATA_MANIFEST' : 'ANOMALY_UNDECLARED_DG';
+        if (!$anomalyLabel) {
+            $anomalyLabel = $agent['headline'] ?? 'Data tidak sesuai / terindikasi barang berbahaya oleh AI Agent';
+        }
+        $db->prepare("UPDATE truck_arrivals SET notes = ? WHERE id = ?")
+           ->execute(['Pre-Gate TAS Booking (' . $preGateProfile . ')', $truckId]);
     }
 
     $db->commit();
@@ -129,7 +147,8 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
         'pre_gate_profile' => $preGateProfile,
         'pre_gate_anomaly_label' => $anomalyLabel,
         'pre_gate_batch_id' => $batchId,
-        'simulated_scale_weight_kg' => $simScaleWt
+        'simulated_scale_weight_kg' => $simScaleWt,
+        'volume_cbm' => $volumeCbm
     ]);
 
     return [
@@ -142,6 +161,8 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
         'description' => $description,
         'commodity_type' => $commodityType,
         'declared_weight_kg' => $declaredWeight,
+        'volume_cbm' => $masterPayload['cargo_identity']['volume_cbm'] ?? $volumeCbm,
+        'is_heavy_cargo' => $masterPayload['cargo_identity']['is_heavy_cargo'] ?? false,
         'simulated_scale_weight_kg' => $simScaleWt,
         'truck_id' => $truckId,
         'truck_plate' => $truckPlate,
@@ -159,12 +180,13 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
             'status' => 'SCHEDULED'
         ],
         'xray_result' => $xrayScenario,
+        'bad_data_detected' => $badDataDetected,
         'current_stage' => 1,
         'final_status' => 'REGISTERED',
         'pre_gate_status' => 'PRE_GATE_SCHEDULED',
         'pre_gate_profile' => $preGateProfile,
         'pre_gate_anomaly_label' => $anomalyLabel,
-        'is_anomaly' => ($preGateProfile !== 'NORMAL_PREGATE'),
+        'is_anomaly' => ($preGateProfile !== 'NORMAL_PREGATE' || $xrayScenario === 'SUSPECT'),
         'scenario' => ($xrayScenario === 'SUSPECT') ? 'suspect' : 'normal',
         'xray_scenario' => $xrayScenario,
         'agent' => $agent
@@ -184,6 +206,7 @@ function buildPreGateBatchTemplates(int $count): array {
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 40,
             'declared_weight_kg' => 320.0,
+            'volume_cbm' => 1.35,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'NORMAL_PREGATE',
             'pre_gate_anomaly_label' => null,
@@ -195,11 +218,12 @@ function buildPreGateBatchTemplates(int $count): array {
             'description' => 'Vaksin & Reagen Klinis Cold-Chain (2-8C)',
             'commodity_type' => 'PHARMA',
             'quantity' => 18,
-            'declared_weight_kg' => 195.0,
+            'declared_weight_kg' => 125.0,
+            'volume_cbm' => 1.05,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'NORMAL_PREGATE',
             'pre_gate_anomaly_label' => null,
-            'simulated_scale_weight_kg' => 198.2
+            'simulated_scale_weight_kg' => 128.0
         ],
         [
             'shipper' => 'CV Agro Segar Nusantara',
@@ -208,6 +232,7 @@ function buildPreGateBatchTemplates(int $count): array {
             'commodity_type' => 'PERISHABLE',
             'quantity' => 24,
             'declared_weight_kg' => 280.0,
+            'volume_cbm' => 0.85,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'NORMAL_PREGATE',
             'pre_gate_anomaly_label' => null,
@@ -219,11 +244,12 @@ function buildPreGateBatchTemplates(int $count): array {
             'description' => 'Modul PCB Kontrol Presisi & Sensor Optik',
             'commodity_type' => 'VALUABLE',
             'quantity' => 12,
-            'declared_weight_kg' => 145.0,
+            'declared_weight_kg' => 110.0,
+            'volume_cbm' => 0.45,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'NORMAL_PREGATE',
             'pre_gate_anomaly_label' => null,
-            'simulated_scale_weight_kg' => 147.0
+            'simulated_scale_weight_kg' => 112.0
         ]
     ];
 
@@ -231,14 +257,15 @@ function buildPreGateBatchTemplates(int $count): array {
         [
             'shipper' => 'CV Aneka Niaga Ekspres',
             'consignee' => 'Toko Jaya Abadi Denpasar',
-            'description' => 'Suku Cadang Mesin Jahit & Aksesori Kantor',
+            'description' => 'Kaos Katun & Kain Tekstil Ringan (Kepadatan Janggal)',
             'commodity_type' => 'GENERAL_CARGO',
-            'quantity' => 30,
-            'declared_weight_kg' => 290.0,
-            'xray_result' => 'SUSPECT',
-            'pre_gate_profile' => 'ANOMALY_XRAY_SMUGGLING',
-            'pre_gate_anomaly_label' => 'Penyelundupan X-Ray Tersembunyi (Tahap 4 AVSEC)',
-            'simulated_scale_weight_kg' => 294.0
+            'quantity' => 15,
+            'declared_weight_kg' => 780.0,
+            'volume_cbm' => 0.35,
+            'xray_result' => 'CLEARED',
+            'pre_gate_profile' => 'ANOMALY_BAD_DATA_DENSITY',
+            'pre_gate_anomaly_label' => 'Anomali Data Input: Kepadatan Ekstrem 2.228 kg/m³ vs Kain Ringan (Tahap 4 AVSEC)',
+            'simulated_scale_weight_kg' => 785.0
         ],
         [
             'shipper' => 'PT Kimia Teknik Pratama',
@@ -247,6 +274,7 @@ function buildPreGateBatchTemplates(int $count): array {
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 25,
             'declared_weight_kg' => 240.0,
+            'volume_cbm' => 0.65,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'ANOMALY_UNDECLARED_DG',
             'pre_gate_anomaly_label' => 'Dangerous Goods Tak Terdeklarasi di Manifes (Tahap 4 AVSEC)',
@@ -259,6 +287,7 @@ function buildPreGateBatchTemplates(int $count): array {
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 20,
             'declared_weight_kg' => 300.0,
+            'volume_cbm' => 0.85,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'ANOMALY_WEIGHT_DISCREPANCY',
             'pre_gate_anomaly_label' => 'Deviasi Berat Timbangan +18.3% > IATA ±5% (Tahap 5 e-CCA)',
@@ -271,6 +300,7 @@ function buildPreGateBatchTemplates(int $count): array {
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 8,
             'declared_weight_kg' => 1640.0,
+            'volume_cbm' => 2.80,
             'xray_result' => 'CLEARED',
             'pre_gate_profile' => 'ANOMALY_ULD_OVERLOAD',
             'pre_gate_anomaly_label' => 'Overload Kontainer ULD AKE > 1.588 kg (Tahap 6 Loadmaster)',
@@ -311,8 +341,6 @@ try {
         $count = max(2, min(10, (int)($input['count'] ?? 5)));
         $batchId = 'BATCH-PG-' . date('YmdHis');
         $templates = buildPreGateBatchTemplates($count);
-        $health = function_exists('avsecAgentHealth') ? avsecAgentHealth() : ['online' => false];
-        $useFastFallback = empty($health['online']);
 
         $created = [];
         $normalCount = 0;
@@ -322,7 +350,8 @@ try {
             $itemRes = createSinglePreGateCargo($db, $tpl, [
                 'seq_index' => $idx + 1,
                 'batch_id' => $batchId,
-                'use_fast_fallback' => $useFastFallback
+                'is_batch' => true,
+                'use_fast_fallback' => true
             ]);
             if (!empty($itemRes['is_anomaly'])) {
                 $anomalyCount++;
@@ -345,8 +374,10 @@ try {
         ]);
     }
 
-    $createdSingle = createSinglePreGateCargo($db, $input, ['seq_index' => 0]);
-    $createdSingle['message'] = 'Data kargo berhasil diinput satu kali. Data armada & booking otomatis tersinkronisasi ke Dashboard TMS tanpa re-entry.';
+    $createdSingle = createSinglePreGateCargo($db, $input, ['seq_index' => 0, 'is_batch' => false]);
+    $createdSingle['message'] = ($createdSingle['xray_result'] === 'SUSPECT')
+        ? 'PERINGATAN AI AGENT: Terindikasi data buruk / ketidaksesuaian / barang berbahaya (SUSPECT). Kargo ditandai untuk Ruang Karantina Zone 3B.'
+        : 'Data kargo terverifikasi aman (CLEARED) oleh AI Agent Hybrid dan otomatis tersinkronisasi ke Dashboard TMS tanpa re-entry.';
     jsonResponse($createdSingle);
 
 } catch (Exception $e) {

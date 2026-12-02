@@ -111,7 +111,7 @@ if (!function_exists('getStatusBadgeClass')) {
 
         <!-- Section 2: Input Form Card (2-column grid on large screens) -->
         <div class="bg-white p-6 lg:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
-            <form id="cargoForm" action="api/cargo_input.php" method="POST" onsubmit="event.preventDefault(); submitCargoForm('sim');">
+            <form id="cargoForm" action="api/cargo_input.php" method="POST" onsubmit="event.preventDefault(); submitCargoForm('live');">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     
                     <!-- Left column (lg:col-span-7) -->
@@ -190,6 +190,22 @@ if (!function_exists('getStatusBadgeClass')) {
                                            value="350" 
                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
                                 </div>
+                                <div class="sm:col-span-2">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label class="block text-xs font-bold text-[#0D1C42]" for="volume_cbm">
+                                            Volume Kargo (m&sup3; / CBM) <span class="text-rose-500">*</span>
+                                        </label>
+                                        <span id="input-volume-hea-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                            Ambang Heavy Cargo: &ge; 0.90 m&sup3; atau &ge; 150 kg
+                                        </span>
+                                    </div>
+                                    <input type="number" id="volume_cbm" name="volume_cbm" required min="0.01" max="50" step="0.01" 
+                                           value="0.80" 
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                    <p class="text-[11px] text-slate-500 mt-1" id="input-volume-hea-hint">
+                                        Jika volume &ge; <strong>0.90 m&sup3;</strong> (berat volumetrik IATA &ge; 150 kg) atau berat &ge; 150 kg, kargo otomatis berstatus <strong>Heavy Cargo (HEA)</strong> dan memicu notifikasi tambahan pembayaran pada tahap penimbangan &amp; ULD.
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
@@ -246,25 +262,41 @@ if (!function_exists('getStatusBadgeClass')) {
                             </div>
                         </div>
 
-                        <!-- Group 4: Screening Otomatis AI Agent AVSEC -->
+                        <!-- Group 4: Screening Otomatis Hybrid AI Agent (LangGraph + Google AI Studio) -->
                         <div class="p-5 rounded-2xl bg-violet-50/70 border border-violet-200/90 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
                                     <i class="fa-solid fa-robot text-violet-600"></i>
-                                    Screening Keamanan AVSEC (Otonom)
+                                    Screening Keamanan Otomatis (Hybrid AI Agent)
                                 </h3>
-                                <span class="text-[10px] font-extrabold text-violet-700 bg-white border border-violet-200 rounded-full px-2.5 py-0.5">LangGraph AI Agent</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span id="avsec-hybrid-status-badge" class="text-[10px] font-extrabold text-violet-700 bg-white border border-violet-200 rounded-full px-2.5 py-0.5">
+                                        LangGraph + Gemini AI
+                                    </span>
+                                    <button type="button" onclick="openGeminiConfigModal()" class="text-[10px] font-bold text-[#087F8A] bg-white hover:bg-teal-50 border border-teal-300 rounded-full px-2.5 py-0.5 cursor-pointer transition-all flex items-center gap-1" title="Atur Google AI Studio GEMINI_API_KEY &amp; model Gemini">
+                                        <i class="fa-solid fa-key text-[9px]"></i>
+                                        <span>Atur API Key</span>
+                                    </button>
+                                </div>
                             </div>
                             <p class="text-xs text-slate-600 leading-relaxed">
-                                Status <strong>CLEARED</strong> atau <strong>SUSPECT</strong> tidak dipilih manual. <strong>AI Agent AVSEC</strong> akan menganalisis deskripsi barang, tipe komoditas, dan hasil pindaian X-Ray secara otonom di Tahap 4.
+                                <strong>Tanpa tombol manual CLEARED / SUSPECT.</strong> Saat Anda mengisi atau mengirim data kargo, AI Agent Hybrid otomatis memeriksa kelengkapan manifes, kata kunci Dangerous Goods terselubung, kesesuaian kategori komoditas, serta rasio kepadatan fisik (berat &divide; volume).
                             </p>
-                            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer hover:border-violet-400 transition-all">
-                                <input type="checkbox" id="inject_xray_anomaly" name="inject_xray_anomaly" value="1" class="mt-0.5 w-4 h-4 text-rose-600 focus:ring-rose-500 border-gray-300 rounded">
-                                <div class="text-xs">
-                                    <span class="font-bold text-[#0D1C42] block">Uji Penyelundupan Tersembunyi (Simulasi Sensor X-Ray)</span>
-                                    <span class="text-[11px] text-slate-500">Opsional: centang untuk menyisipkan benda berbahaya tak terdeklarasi di dalam paket guna menguji ketelitian AI Agent.</span>
+                            <div id="live-ai-prescreen-box" class="p-3 rounded-xl bg-white border border-violet-200 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span id="live-ai-prescreen-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i class="fa-solid fa-shield-check"></i> Pra-Cek Lokal: Manifes Konsisten
+                                    </span>
+                                    <button type="button" id="btn-test-hybrid-ai" onclick="analyzeCargoWithHybridAi()" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-violet-600 hover:bg-violet-700 text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-xs">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                        <span>Analisis AI Sekarang</span>
+                                    </button>
                                 </div>
-                            </label>
+                                <p id="live-ai-prescreen-text" class="text-[11px] text-slate-600 leading-snug">
+                                    Kepadatan fisik dan deskripsi barang akan otomatis dianalisis untuk mendeteksi data tidak sesuai atau barang berbahaya.
+                                </p>
+                                <div id="live-ai-remote-result" class="hidden pt-2 border-t border-slate-100 text-[11px]"></div>
+                            </div>
                         </div>
 
                         <!-- Group 5: Generator Input Otomatis Pre-Gate (Campuran Normal & Anomali) -->
@@ -342,15 +374,23 @@ if (!function_exists('getStatusBadgeClass')) {
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="grid grid-cols-3 gap-2 text-xs">
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
-                                    <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Berat Deklarasi</span>
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Berat</span>
                                     <span id="prev-weight" class="font-bold text-[#0D1C42] text-xs">350 kg</span>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Volume (CBM)</span>
+                                    <span id="prev-volume" class="font-bold text-[#0D1C42] text-xs">0.80 m&sup3;</span>
                                 </div>
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                     <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Kuantitas</span>
                                     <span id="prev-qty" class="font-bold text-[#0D1C42] text-xs">50 koli</span>
                                 </div>
+                            </div>
+                            <div id="prev-hea-notice" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-weight-hanging text-amber-600"></i>
+                                <span id="prev-hea-notice-text">Status: Heavy Cargo (HEA)</span>
                             </div>
 
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
@@ -386,17 +426,21 @@ if (!function_exists('getStatusBadgeClass')) {
 
                 <!-- Section 3: Submit Buttons Row -->
                 <div class="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-3">
-                    <button type="reset" onclick="singlePreGateOverride = null; setTimeout(updatePreview, 50)" class="px-5 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <button type="reset" onclick="singlePreGateOverride = null; setTimeout(updatePreview, 50)" class="px-4 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-rotate-left"></i>
-                        <span>Reset Form</span>
+                        <span>Reset</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('tms')" class="px-4 py-3 rounded-xl font-bold text-[#0D1C42] border-2 border-[#087F8A] bg-teal-50/70 hover:bg-teal-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <button type="button" onclick="submitCargoForm('tms')" class="px-4 py-3 rounded-xl font-bold text-[#0D1C42] border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-truck text-[#087F8A]"></i>
-                        <span>Simpan &amp; Buka Dashboard TMS</span>
+                        <span>Simpan &amp; TMS</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('sim')" class="px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-teal-400/40" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);">
-                        <i class="fa-solid fa-paper-plane text-amber-300 text-sm"></i>
-                        <span>Kirim &amp; Buka Simulasi 7-Tahap</span>
+                    <button type="button" onclick="submitCargoForm('stay')" class="px-4 py-3 rounded-xl font-bold text-[#087F8A] border-2 border-[#087F8A] bg-teal-50/70 hover:bg-teal-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm" title="Simpan ke Database &amp; Antrean Live lalu langsung input truk berikutnya">
+                        <i class="fa-solid fa-plus text-[#087F8A]"></i>
+                        <span>Simpan &amp; Input Truk Lagi</span>
+                    </button>
+                    <button type="button" onclick="submitCargoForm('live')" class="px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-teal-400/40" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);">
+                        <i class="fa-solid fa-play text-amber-300 text-sm"></i>
+                        <span>Simpan &amp; Langsung Simulasi Live</span>
                     </button>
                 </div>
             </form>
@@ -527,12 +571,6 @@ if (!function_exists('getStatusBadgeClass')) {
                                                 <i class="fa-solid fa-cubes"></i>
                                                 <span>Denah 3D</span>
                                             </a>
-                                            <a href="simulation_live.php?cargo_id=<?= urlencode($cargo['id']) ?>&xray=<?= urlencode($xrayHint) ?>&autostart=1" 
-                                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition-all shadow-xs" 
-                                               title="Simulasi Live (Visual 3D)">
-                                                <i class="fa-solid fa-gamepad text-amber-300"></i>
-                                                <span>Live</span>
-                                            </a>
                                         </div>
                                     </td>
                                 </tr>
@@ -554,9 +592,44 @@ function updatePreview() {
     document.getElementById('prev-shipper').textContent = form.shipper.value || 'PT Logistik Nusantara';
     document.getElementById('prev-consignee').textContent = form.consignee.value || 'Bali Distribution Center';
     document.getElementById('prev-desc').textContent = form.description.value || 'Paket Kargo Umum';
+    const wtVal = parseFloat(form.declared_weight_kg.value || '350') || 350;
+    const volVal = parseFloat(form.volume_cbm?.value || '0.80') || 0.80;
+    const volWt = +(volVal * 166.67).toFixed(1);
+    const isHeaByVol = volVal >= 0.90;
+    const isHeaByWt = wtVal >= 150.0;
+    const isHeaPreview = isHeaByVol || isHeaByWt;
+    const chgWt = Math.max(wtVal, volWt);
+    const surchargeEst = isHeaPreview ? (250000 + Math.round(Math.max(0, chgWt - 150) * 500)) : 0;
+
     document.getElementById('prev-commodity').textContent = form.commodity_type.value;
-    document.getElementById('prev-weight').textContent = (form.declared_weight_kg.value || '350') + ' kg';
+    document.getElementById('prev-weight').textContent = wtVal + ' kg';
+    const prevVolEl = document.getElementById('prev-volume');
+    if (prevVolEl) prevVolEl.textContent = volVal.toFixed(2) + ' m³';
     document.getElementById('prev-qty').textContent = (form.quantity.value || '50') + ' koli';
+
+    const heaInputBadge = document.getElementById('input-volume-hea-badge');
+    if (heaInputBadge) {
+        if (isHeaPreview) {
+            heaInputBadge.textContent = `HEAVY CARGO (HEA) · +Rp ${surchargeEst.toLocaleString('id-ID')}`;
+            heaInputBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-300';
+        } else {
+            heaInputBadge.textContent = 'Ambang Heavy Cargo: >= 0.90 m³ atau >= 150 kg';
+            heaInputBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        }
+    }
+    const prevHeaBox = document.getElementById('prev-hea-notice');
+    const prevHeaTxt = document.getElementById('prev-hea-notice-text');
+    if (prevHeaBox && prevHeaTxt) {
+        if (isHeaPreview) {
+            prevHeaBox.classList.remove('hidden');
+            const sebab = [];
+            if (isHeaByVol) sebab.push(`Volume ${volVal.toFixed(2)} m³ >= 0.90 m³ (${volWt} kg vol)`);
+            if (isHeaByWt) sebab.push(`Berat ${wtVal} kg >= 150 kg`);
+            prevHeaTxt.innerHTML = `<strong>HEAVY CARGO (HEA):</strong> ${sebab.join(' &amp; ')} &rarr; Est. tambahan pembayaran <strong>Rp ${surchargeEst.toLocaleString('id-ID')}</strong>`;
+        } else {
+            prevHeaBox.classList.add('hidden');
+        }
+    }
     document.getElementById('prev-driver').textContent = form.driver_name.value || 'Auto-assign';
     const transEl = document.getElementById('prev-transporter');
     if (transEl && form.transporter_company) {
@@ -565,22 +638,151 @@ function updatePreview() {
     const dockText = form.dock_slot ? form.dock_slot.options[form.dock_slot.selectedIndex]?.text : '';
     document.getElementById('prev-plate').textContent = (form.truck_plate.value || 'Auto-assign') + (dockText ? ' • ' + dockText : '');
     
-    // Update badge status AVSEC (dievaluasi otonom oleh AI Agent saat Tahap 4)
-    const injectAnomaly = !!form.querySelector('#inject_xray_anomaly')?.checked;
+    // Analisis pra-cek lokal real-time (deteksi data buruk, DG terselubung, dan anomali kepadatan)
+    const preCheck = evaluateLocalManifestSignals(form, wtVal, volVal);
     const xrayBadge = document.getElementById('prev-xray');
-    if (injectAnomaly) {
-        xrayBadge.textContent = '🤖 Uji Anomali X-Ray';
-        xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-300';
-    } else {
-        xrayBadge.textContent = '🤖 Evaluasi AI Agent';
-        xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200';
+    const preBox = document.getElementById('live-ai-prescreen-box');
+    const preBadge = document.getElementById('live-ai-prescreen-badge');
+    const preText = document.getElementById('live-ai-prescreen-text');
+    const remoteBox = document.getElementById('live-ai-remote-result');
+    if (remoteBox && remoteBox.dataset.dirtyForm !== 'keep') {
+        remoteBox.classList.add('hidden');
     }
-    
+
+    if (preCheck.issues.length > 0) {
+        if (xrayBadge) {
+            xrayBadge.textContent = '⚠ Potensi SUSPECT (AI)';
+            xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-300';
+        }
+        if (preBox) preBox.className = 'p-3 rounded-xl bg-rose-50/70 border border-rose-300 space-y-2';
+        if (preBadge) {
+            preBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300';
+            preBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Terindikasi SUSPECT (${preCheck.issues.length} temuan)`;
+        }
+        if (preText) preText.textContent = preCheck.issues.join(' · ');
+    } else {
+        if (xrayBadge) {
+            xrayBadge.textContent = '🤖 Evaluasi AI Hybrid';
+            xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200';
+        }
+        if (preBox) preBox.className = 'p-3 rounded-xl bg-white border border-violet-200 space-y-2';
+        if (preBadge) {
+            preBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            preBadge.innerHTML = `<i class="fa-solid fa-shield-check"></i> Pra-Cek Lokal: Manifes Konsisten`;
+        }
+        if (preText) {
+            const densInfo = preCheck.density ? ` Kepadatan ${preCheck.density} kg/m³ wajar.` : '';
+            preText.textContent = `Data manifes terlihat konsisten.${densInfo} AI Hybrid tetap menganalisis ulang saat disimpan & di Tahap 4 X-Ray.`;
+        }
+    }
+
     // Update flow diagram
-    updateFlowDiagram(injectAnomaly);
+    updateFlowDiagram(preCheck.issues.length > 0);
 }
 
-function updateFlowDiagram(injectAnomaly) {
+function evaluateLocalManifestSignals(form, wtVal, volVal) {
+    const desc = (form.description?.value || '').trim();
+    const descLower = desc.toLowerCase();
+    const normDesc = descLower.replace(/[^a-z0-9]/g, '');
+    const commType = (form.commodity_type?.value || 'GENERAL_CARGO').toUpperCase();
+    const qty = parseFloat(form.quantity?.value || '1') || 1;
+    const density = (volVal > 0 && wtVal > 0) ? Math.round((wtVal / volVal) * 10) / 10 : null;
+    const avgPiece = (qty > 0 && wtVal > 0) ? Math.round((wtVal / qty) * 100) / 100 : null;
+    const issues = [];
+
+    const placeholders = ['barang', 'paket', 'dos', 'dus', 'kargo', 'cargo', 'item', 'lain', 'lain-lain', 'lainnya', 'misc', 'sample', 'tes', 'test', 'testing', 'coba', 'dummy', 'asdf', 'qwer', 'xxx', 'zzz', 'abc', '123', 'general', 'none', 'n/a', 'na', 'unknown', '-'];
+    if (desc && (desc.length < 5 || normDesc.length < 4 || /(.)\1{3,}/i.test(normDesc) || !/[a-z]/i.test(desc) || placeholders.includes(descLower) || placeholders.includes(normDesc))) {
+        issues.push('Deskripsi manifes terlalu samar / tidak spesifik');
+    }
+
+    const dgTerms = ['lithium', 'li-ion', 'baterai', 'battery', 'power bank', 'powerbank', 'vape', 'rokok elektrik', 'aerosol', 'spray', 'semprotan', 'pilox', 'tabung', 'gas', 'lpg', 'oksigen', 'butana', 'korek api', 'bensin', 'thinner', 'tiner', 'spiritus', 'alkohol', 'parfum', 'petasan', 'mercon', 'kembang api', 'asam', 'korosif', 'accu', 'aki basah', 'peroksida', 'kaporit', 'pestisida', 'racun', 'radioaktif', 'dry ice', 'es kering', 'magnet'];
+    const dgHits = dgTerms.filter(k => new RegExp(`(?<![a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i').test(descLower));
+    if (dgHits.length > 0) {
+        issues.push(`Terindikasi kata Dangerous Goods (${dgHits.slice(0, 3).join(', ')})`);
+    } else if (commType === 'DANGEROUS_GOODS') {
+        issues.push('Komoditas dideklarasikan DANGEROUS_GOODS (wajib inspeksi khusus DGD)');
+    }
+
+    const isLight = ['garmen', 'tekstil', 'pakaian', 'baju', 'kaos', 'kain', 'katun', 'kapas', 'busa', 'kertas', 'karton', 'buah', 'sayur', 'kerupuk', 'roti', 'sepatu', 'tas', 'insulasi']
+        .some(lh => new RegExp(`(?<![a-z0-9])${lh}(?![a-z0-9])`, 'i').test(descLower));
+    const hasHeavyTerm = /(besi|baja|logam|mesin|turbin|kompresor|valve|aki|baterai|timbal|steel|metal)/i.test(descLower);
+    if (density !== null) {
+        if (isLight && !hasHeavyTerm && density >= 950) {
+            issues.push(`Anomali kepadatan ekstrem ${density} kg/m³ untuk "${desc}" (indikasi penyembunyian)`);
+        } else if (!hasHeavyTerm && density >= 2200) {
+            issues.push(`Kepadatan sangat tinggi (${density} kg/m³ > 2.200 kg/m³) tanpa keterangan material logam`);
+        } else if (volVal >= 1.5 && density <= 12) {
+            issues.push(`Kepadatan terlalu rendah (${density} kg/m³) — data berat/volume janggal`);
+        }
+    }
+    if (avgPiece !== null && avgPiece < 0.15 && qty >= 10) {
+        issues.push(`Rasio berat ${avgPiece} kg/koli tidak wajar untuk ${qty} koli`);
+    }
+    if ((commType === 'PHARMA' || commType === 'PERISHABLE') && /(besi|baja|oli|bensin|thinner|elektronik|baterai|kimia|cat)/i.test(descLower)) {
+        issues.push(`Deskripsi tidak sesuai kategori ${commType}`);
+    }
+
+    return { issues, density, avgPiece };
+}
+
+function analyzeCargoWithHybridAi() {
+    const form = document.getElementById('cargoForm');
+    const outBox = document.getElementById('live-ai-remote-result');
+    const btn = document.getElementById('btn-test-hybrid-ai');
+    if (!form || !outBox) return;
+
+    outBox.classList.remove('hidden');
+    outBox.dataset.dirtyForm = 'keep';
+    outBox.innerHTML = '<div class="text-violet-700 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memanggil Hybrid AI (LangGraph + Google AI Studio Gemini)...</div>';
+    if (btn) btn.disabled = true;
+
+    const payload = {
+        cargo: {
+            cargo_id: 'CRG-DEMO',
+            awb: 'PREVIEW-' + Date.now().toString().slice(-4),
+            description: form.description?.value || '',
+            commodity_type: form.commodity_type?.value || 'GENERAL_CARGO',
+            quantity: parseInt(form.quantity?.value || '1', 10) || 1,
+            declared_weight_kg: parseFloat(form.declared_weight_kg?.value || '0') || 0,
+            volume_cbm: parseFloat(form.volume_cbm?.value || '0') || null,
+            shipper: form.shipper?.value || '',
+            consignee: form.consignee?.value || ''
+        }
+    };
+
+    fetch('api/avsec_agent.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (!res.success || !res.agent) throw new Error(res.message || 'Gagal menganalisis');
+        const ag = res.agent;
+        const isSus = ag.decision === 'SUSPECT';
+        const engineDesc = ag.llm?.used ? `${ag.engine} · ${ag.llm.model}` : (ag.engine || 'hybrid');
+        const reasons = (ag.reasoning || []).slice(0, 4).map(x => `<li>${escHtmlInput(x)}</li>`).join('');
+        outBox.innerHTML = `
+            <div class="p-2.5 rounded-lg border ${isSus ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-extrabold">${isSus ? '🛑 HASIL AI: SUSPECT (Karantina 3B)' : '✅ HASIL AI: CLEARED (Aman)'}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/80 border border-slate-200">${escHtmlInput(engineDesc)} · Risiko ${Math.round((ag.risk_score || 0) * 100)}%</span>
+                </div>
+                <p class="font-semibold">${escHtmlInput(ag.headline || '')}</p>
+                ${reasons ? `<ul class="list-disc pl-4 space-y-0.5 text-[10.5px]">${reasons}</ul>` : ''}
+            </div>
+        `;
+    })
+    .catch(err => {
+        outBox.innerHTML = `<div class="text-rose-700 font-semibold">Gagal menjalankan analisis AI: ${escHtmlInput(err.message || err)}</div>`;
+    })
+    .finally(() => {
+        if (btn) btn.disabled = false;
+        setTimeout(() => { if (outBox) delete outBox.dataset.dirtyForm; }, 300);
+    });
+}
+
+function updateFlowDiagram(isSuspectPreview) {
     const flowContainer = document.getElementById('flow-diagram');
     flowContainer.innerHTML = `
         <div class="flex items-center flex-wrap gap-1.5 justify-center">
@@ -588,16 +790,16 @@ function updateFlowDiagram(injectAnomaly) {
             <i class="fa-solid fa-arrow-right text-slate-400"></i>
             <span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-700 text-xs font-bold">📡 RFID</span>
             <i class="fa-solid fa-arrow-right text-slate-400"></i>
-            <span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-xs font-bold">🤖 X-Ray + AI Agent</span>
+            <span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-xs font-bold">🤖 Hybrid AI AVSEC</span>
             <i class="fa-solid fa-code-branch text-slate-400"></i>
             <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold">✈️ Pesawat</span>
             <span class="text-slate-400 text-[10px] font-bold">/</span>
             <span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">🛑 Karantina 3B</span>
         </div>
-        <p class="text-[11px] ${injectAnomaly ? 'text-amber-700' : 'text-violet-700'} font-semibold mt-2 text-center">
-            ${injectAnomaly
-                ? '🧪 Mode uji penyelundupan aktif: sensor X-Ray menyisipkan objek mencurigakan untuk dideteksi AI Agent.'
-                : '🤖 AI Agent AVSEC akan menentukan jalur (Lolos ke Pesawat vs Karantina Zone 3B) secara otomatis.'}
+        <p class="text-[11px] ${isSuspectPreview ? 'text-rose-700' : 'text-violet-700'} font-semibold mt-2 text-center">
+            ${isSuspectPreview
+                ? '⚠ AI mendeteksi data tidak sesuai / barang berbahaya → otomatis diarahkan ke Karantina Zone 3B.'
+                : '🤖 Hybrid AI (LangGraph + Google AI Studio Gemini) menentukan jalur aman vs karantina secara otomatis.'}
         </p>
     `;
 }
@@ -622,30 +824,47 @@ function fillRandomPreGateForm() {
             commodity_type: 'PHARMA',
             quantity: 18,
             declared_weight_kg: 195,
+            volume_cbm: 0.75,
             driver_name: 'Agus Santoso',
             truck_plate: 'B 4421 TGA',
             transporter_company: 'PT Intermodal Logistik Sejahtera',
             dock_slot: 'DOCK-02',
-            anomaly: false,
             profile: 'NORMAL_PREGATE',
             scale_weight: 198.4
         },
         {
-            label: 'Anomali: X-Ray Tersembunyi',
+            label: 'Anomali Data Buruk: Kain Katun Kepadatan 1.950 kg/m³',
             shipper: 'CV Aneka Niaga Ekspres',
             consignee: 'Toko Jaya Abadi Denpasar',
-            description: 'Suku Cadang Mesin Jahit & Aksesori Kantor',
+            description: 'Kaos Katun & Kain Tekstil Ringan',
             commodity_type: 'GENERAL_CARGO',
-            quantity: 30,
-            declared_weight_kg: 290,
+            quantity: 15,
+            declared_weight_kg: 780,
+            volume_cbm: 0.40,
             driver_name: 'Budi Hartono',
             truck_plate: 'B 7781 KXZ',
             transporter_company: 'PT Nusantara Express Cargo',
             dock_slot: 'DOCK-01',
-            anomaly: true,
-            profile: 'ANOMALY_XRAY_SMUGGLING',
-            anomaly_label: 'Penyelundupan X-Ray Tersembunyi (Tahap 4 AVSEC)',
-            scale_weight: 294.0
+            profile: 'ANOMALY_BAD_DATA_DENSITY',
+            anomaly_label: 'Anomali Kepadatan Ekstrem (1.950 kg/m³) pada Deklarasi Tekstil Ringan',
+            scale_weight: 785.0
+        },
+        {
+            label: 'Anomali Data: Dangerous Goods Terselubung',
+            shipper: 'PT Kimia Teknik Pratama',
+            consignee: 'Gudang Distribusi Kuta Selatan',
+            description: 'Cairan Pelarut Thinner & Powerbank Lithium 18650',
+            commodity_type: 'GENERAL_CARGO',
+            quantity: 25,
+            declared_weight_kg: 240,
+            volume_cbm: 0.65,
+            driver_name: 'Slamet Riyadi',
+            truck_plate: 'B 5519 DGX',
+            transporter_company: 'PT Nusantara Express Cargo',
+            dock_slot: 'DOCK-02',
+            profile: 'ANOMALY_UNDECLARED_DG',
+            anomaly_label: 'Dangerous Goods Tak Terdeklarasi (Thinner & Powerbank di General Cargo)',
+            scale_weight: 244.0
         },
         {
             label: 'Anomali: Selisih Berat +18% (e-CCA)',
@@ -655,14 +874,30 @@ function fillRandomPreGateForm() {
             commodity_type: 'GENERAL_CARGO',
             quantity: 20,
             declared_weight_kg: 300,
+            volume_cbm: 0.85,
             driver_name: 'Dedi Kurniawan',
             truck_plate: 'B 8120 LMN',
             transporter_company: 'PT Armada Darat Terpadu',
             dock_slot: 'DOCK-03',
-            anomaly: false,
             profile: 'ANOMALY_WEIGHT_DISCREPANCY',
             anomaly_label: 'Deviasi Berat Timbangan +18.3% > IATA ±5% (Tahap 5 e-CCA)',
             scale_weight: 355.0
+        },
+        {
+            label: 'Heavy Cargo Volume (>= 0.90 m³) + Biaya Tambahan',
+            shipper: 'PT Logistik Nusantara',
+            consignee: 'Bali Distribution Center',
+            description: 'Panel Insulasi & Modul Ringan Bervolume Besar',
+            commodity_type: 'GENERAL_CARGO',
+            quantity: 12,
+            declared_weight_kg: 115,
+            volume_cbm: 1.35,
+            driver_name: 'Suryadi Pratama',
+            truck_plate: 'B 9482 XX',
+            transporter_company: 'PT Intermodal Logistik Sejahtera',
+            dock_slot: 'DOCK-03',
+            profile: 'NORMAL_PREGATE',
+            scale_weight: 117.5
         },
         {
             label: 'Anomali: Overload ULD AKE > 1.588 kg',
@@ -672,11 +907,11 @@ function fillRandomPreGateForm() {
             commodity_type: 'GENERAL_CARGO',
             quantity: 8,
             declared_weight_kg: 1640,
+            volume_cbm: 2.80,
             driver_name: 'Hendra Wijaya',
             truck_plate: 'B 9302 HVY',
             transporter_company: 'PT Jasa Angkut Primatama',
             dock_slot: 'DOCK-01',
-            anomaly: false,
             profile: 'ANOMALY_ULD_OVERLOAD',
             anomaly_label: 'Overload Kontainer ULD AKE > 1.588 kg (Tahap 6 Loadmaster)',
             scale_weight: 1655.0
@@ -691,12 +926,11 @@ function fillRandomPreGateForm() {
     form.commodity_type.value = pick.commodity_type;
     form.quantity.value = pick.quantity;
     form.declared_weight_kg.value = pick.declared_weight_kg;
+    if (form.volume_cbm) form.volume_cbm.value = pick.volume_cbm ?? 0.80;
     form.driver_name.value = pick.driver_name;
     form.truck_plate.value = pick.truck_plate;
     form.transporter_company.value = pick.transporter_company;
     form.dock_slot.value = pick.dock_slot;
-    const chk = form.querySelector('#inject_xray_anomaly');
-    if (chk) chk.checked = !!pick.anomaly;
 
     singlePreGateOverride = {
         pre_gate_profile: pick.profile,
@@ -749,6 +983,14 @@ function generateAutoPreGateBatch() {
         if (!res.success) {
             throw new Error(res.message || 'Gagal generate batch Pre-Gate');
         }
+        try {
+            const firstId = res.items && res.items[0] ? res.items[0].cargo_id : '';
+            const ch = new BroadcastChannel('aircargo_live_sim');
+            ch.postMessage({ type: 'NEW_CARGO', cargo_id: firstId, batch: true });
+            ch.close();
+            localStorage.setItem('aircargo_live_signal', String(Date.now()));
+        } catch (e) {}
+
         const itemsHtml = (res.items || []).map(it => {
             const isAnom = !!it.is_anomaly;
             const badge = isAnom
@@ -761,9 +1003,14 @@ function generateAutoPreGateBatch() {
                         <div class="text-[11px] text-slate-600 truncate">${escHtmlInput(it.description)} (${it.declared_weight_kg} kg)</div>
                         <div class="mt-1">${badge}</div>
                     </div>
-                    <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[10px] shrink-0 text-center">
-                        Uji 7-Tahap &rarr;
-                    </a>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#0CA1AF] hover:bg-[#087F8A] text-white font-bold text-[10px] text-center">
+                            Live 3D
+                        </a>
+                        <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
+                            7-Tahap &rarr;
+                        </a>
+                    </div>
                 </div>
             `;
         }).join('');
@@ -782,13 +1029,20 @@ function generateAutoPreGateBatch() {
                     <div class="space-y-2 max-h-72 overflow-y-auto pr-1">${itemsHtml}</div>
                 </div>
             `,
-            confirmButtonText: 'Muat Ulang Daftar Kargo',
+            confirmButtonText: '🎮 Jalankan Semua di Live 3D',
             confirmButtonColor: '#087F8A',
+            showCancelButton: true,
+            cancelButtonText: 'Muat Ulang Daftar Kargo',
+            cancelButtonColor: '#64748b',
             background: '#ffffff',
             color: '#0D1C42',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-        }).then(() => {
-            window.location.reload();
+        }).then(result => {
+            if (result.isConfirmed && res.items && res.items[0]) {
+                window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.items[0].cargo_id)}&autostart=1`;
+            } else {
+                window.location.reload();
+            }
         });
     })
     .catch(err => {
@@ -805,7 +1059,6 @@ function submitCargoForm(redirectTo = 'sim') {
     
     const formData = new FormData(form);
     const data = Object.fromEntries(formData.entries());
-    data.xray_result = form.querySelector('#inject_xray_anomaly')?.checked ? 'SUSPECT' : 'CLEARED';
     if (singlePreGateOverride) {
         data.pre_gate_profile = singlePreGateOverride.pre_gate_profile;
         data.pre_gate_anomaly_label = singlePreGateOverride.pre_gate_anomaly_label;
@@ -815,8 +1068,8 @@ function submitCargoForm(redirectTo = 'sim') {
     }
     
     Swal.fire({
-        title: 'Memproses Single-Entry Kargo...',
-        text: 'Menyimpan data & menyinkronkan data armada ke Dashboard TMS (Zero Re-entry)...',
+        title: 'Menganalisis & Menyimpan Data Kargo...',
+        text: 'Hybrid AI (LangGraph + Gemini) memeriksa kepadatan, kualitas manifes, & sinkronisasi TMS...',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
@@ -840,49 +1093,115 @@ function submitCargoForm(redirectTo = 'sim') {
     })
     .then(res => {
         if (res.success) {
-            const btnLabel = redirectTo === 'live'
-                ? '🎮 Buka Simulasi Live (All-in-One)'
+            try {
+                const ch = new BroadcastChannel('aircargo_live_sim');
+                ch.postMessage({
+                    type: 'NEW_CARGO',
+                    cargo_id: res.cargo_id,
+                    awb: res.awb_number,
+                    truck_plate: res.truck_plate,
+                    dock_slot: res.dock_slot
+                });
+                ch.close();
+                localStorage.setItem('aircargo_live_signal', String(Date.now()));
+            } catch (e) {}
+
+            const isSuspectDetected = (res.xray_result === 'SUSPECT') || (res.agent && res.agent.decision === 'SUSPECT');
+
+            if (redirectTo === 'live' && !isSuspectDetected) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: `Tersimpan & CLEARED (${res.awb_number})! Membuka Simulasi Live...`,
+                    showConfirmButton: false,
+                    timer: 900,
+                    background: '#ffffff',
+                    color: '#0D1C42'
+                });
+                setTimeout(() => {
+                    window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
+                }, 450);
+                return;
+            }
+
+            if (redirectTo === 'stay') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: isSuspectDetected ? 'warning' : 'success',
+                    title: isSuspectDetected
+                        ? `⚠ SUSPECT (${res.truck_plate}): ${res.agent?.headline || 'Terindikasi data tidak sesuai / DG — Karantina 3B'}`
+                        : `${res.truck_plate} (${res.dock_slot}) masuk Live DB (CLEARED)! Memuat form truk berikutnya...`,
+                    showConfirmButton: false,
+                    timer: isSuspectDetected ? 2400 : 1400,
+                    background: '#ffffff',
+                    color: '#0D1C42'
+                });
+                setTimeout(() => {
+                    window.location.reload();
+                }, isSuspectDetected ? 1700 : 850);
+                return;
+            }
+
+            const btnLabel = isSuspectDetected
+                ? '🛑 Uji di Simulasi Live (Jalur Karantina 3B)'
                 : (redirectTo === '3d'
                     ? '🎮 Buka Denah 3D'
                     : (redirectTo === 'tms' ? '🚛 Buka Dashboard TMS (Tahap 1)' : '📊 Buka Simulasi 7-Tahap'));
+            const engineUsed = res.agent
+                ? (res.agent.llm?.used ? `${res.agent.engine} · ${res.agent.llm.model}` : (res.agent.engine || 'hybrid'))
+                : 'hybrid';
+            const reasonListHtml = (res.agent && Array.isArray(res.agent.reasoning) && res.agent.reasoning.length)
+                ? `<ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-700 mt-1">${res.agent.reasoning.slice(0, 4).map(r => `<li>${escHtmlInput(r)}</li>`).join('')}</ul>`
+                : '';
 
             Swal.fire({
-                title: 'Kargo Terdaftar (Zero Re-entry)!',
+                title: isSuspectDetected
+                    ? 'AI Mendeteksi Data Tidak Sesuai / Berbahaya!'
+                    : 'Kargo Terdaftar (Zero Re-entry)!',
                 html: `<div class="text-left text-xs space-y-2">
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <p class="text-[10px] font-bold uppercase text-slate-400">Master Kargo (CMS / AVSEC / W&amp;B)</p>
-                        <p><strong>Cargo ID:</strong> <span class="font-mono">${res.cargo_id}</span></p>
-                        <p><strong>AWB:</strong> <span class="font-mono">${res.awb_number}</span></p>
-                        <p><strong>SSCC:</strong> <span class="font-mono">${res.sscc}</span></p>
-                        <p><strong>X-Ray:</strong> <span class="${res.xray_result === 'SUSPECT' ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}">${res.xray_result}</span></p>
-                        ${res.agent ? `<p class="text-xs text-slate-600 pt-1"><strong>🤖 AI Agent AVSEC</strong> (${res.agent.engine}, keyakinan ${Math.round((res.agent.confidence||0)*100)}%):<br>${res.agent.headline}</p>` : ''}
+                    <div class="p-2.5 rounded-xl border ${isSuspectDetected ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'} space-y-1">
+                        <p class="text-[10px] font-bold uppercase ${isSuspectDetected ? 'text-rose-600' : 'text-slate-400'}">Master Kargo &amp; Hasil Analisis Awal Hybrid AI</p>
+                        <p><strong>Cargo ID / AWB:</strong> <span class="font-mono">${escHtmlInput(res.cargo_id)} &middot; ${escHtmlInput(res.awb_number)}</span></p>
+                        <p><strong>Status AI AVSEC:</strong> <span class="${isSuspectDetected ? 'text-rose-700 font-extrabold' : 'text-emerald-600 font-bold'}">${escHtmlInput(res.xray_result)}</span> <span class="font-mono text-[10px] text-slate-500">(${escHtmlInput(engineUsed)})</span></p>
+                        ${res.agent ? `<p class="text-xs font-semibold text-slate-800 pt-1">${escHtmlInput(res.agent.headline)}</p>${reasonListHtml}` : ''}
                     </div>
                     <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1">
-                        <p class="text-[10px] font-bold uppercase text-[#087F8A]">Otomatis Masuk ke Dashboard TMS</p>
-                        <p><strong>Armada &amp; Dock:</strong> <span class="font-mono">${res.truck_plate} (${res.dock_slot})</span></p>
-                        <p><strong>Supir &amp; Vendor:</strong> ${res.driver_name} &bull; ${res.transporter_company}</p>
-                        <p><strong>Kode Booking TAS:</strong> <span class="font-mono text-[#087F8A] font-bold">${res.booking_code}</span></p>
+                        <p class="text-[10px] font-bold uppercase text-[#087F8A]">Otomatis Masuk ke Dashboard TMS &amp; Antrean Live</p>
+                        <p><strong>Armada &amp; Dock:</strong> <span class="font-mono">${escHtmlInput(res.truck_plate)} (${escHtmlInput(res.dock_slot)})</span></p>
+                        <p><strong>Supir &amp; Vendor:</strong> ${escHtmlInput(res.driver_name)} &bull; ${escHtmlInput(res.transporter_company)}</p>
+                        <p><strong>Kode Booking TAS:</strong> <span class="font-mono text-[#087F8A] font-bold">${escHtmlInput(res.booking_code)}</span></p>
                     </div>
                 </div>`,
-                icon: 'success',
+                icon: isSuspectDetected ? 'warning' : 'success',
                 background: '#ffffff',
                 color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                confirmButtonColor: isSuspectDetected ? '#e11d48' : '#087F8A',
                 confirmButtonText: btnLabel,
+                showDenyButton: true,
+                denyButtonText: isSuspectDetected ? '📊 Buka Simulasi 7-Tahap' : '🎮 Buka Simulasi Live',
+                denyButtonColor: '#0CA1AF',
                 showCancelButton: true,
-                cancelButtonText: 'Tutup',
-                cancelButtonColor: '#94a3b8',
+                cancelButtonText: 'Input Kargo Berikutnya',
+                cancelButtonColor: '#64748b',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             }).then(result => {
                 if (result.isConfirmed) {
-                    if (redirectTo === 'live') {
-                        window.location.href = `simulation_live.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}&autostart=1`;
+                    if (isSuspectDetected) {
+                        window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
                     } else if (redirectTo === '3d') {
                         window.location.href = `layout_3d.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}`;
                     } else if (redirectTo === 'tms') {
                         window.location.href = `simulation.php?system=tms&cargo_id=${res.cargo_id}`;
                     } else {
                         window.location.href = `simulation.php?cargo_id=${res.cargo_id}`;
+                    }
+                } else if (result.isDenied) {
+                    if (isSuspectDetected) {
+                        window.location.href = `simulation.php?cargo_id=${encodeURIComponent(res.cargo_id)}`;
+                    } else {
+                        window.location.href = `simulation_live.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}&autostart=1`;
                     }
                 } else {
                     window.location.reload();
@@ -905,20 +1224,108 @@ function submitCargoForm(redirectTo = 'sim') {
     });
 }
 
-// Attach live preview listeners
+function refreshHybridAiHealthBadge() {
+    return fetch('api/avsec_agent.php?action=health')
+        .then(r => r.json())
+        .then(h => {
+            const badge = document.getElementById('avsec-hybrid-status-badge');
+            if (badge && h) {
+                badge.textContent = h.mode_label || (h.llm_enabled ? `Hybrid Gemini (${h.llm_model || 'gemini'})` : 'Aturan Hybrid Lokal');
+                badge.className = 'text-[10px] font-extrabold rounded-full px-2.5 py-0.5 border ' +
+                    (h.llm_enabled
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-300'
+                        : 'text-violet-700 bg-white border-violet-200');
+            }
+            return h;
+        })
+        .catch(() => null);
+}
+
+function openGeminiConfigModal() {
+    refreshHybridAiHealthBadge().then(h => {
+        const curModel = h?.llm_model || 'gemini-3.5-flash-lite';
+        const hasKey = !!(h?.llm_configured);
+        const masked = h?.masked_key || '';
+        Swal.fire({
+            title: 'Konfigurasi Google AI Studio (Gemini)',
+            width: '520px',
+            html: `<div class="text-left text-xs space-y-3">
+                <div class="p-2.5 rounded-xl border ${hasKey ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}">
+                    <strong>Status Saat Ini:</strong> ${escHtmlInput(h?.mode_label || 'Mode Aturan Lokal')}<br>
+                    ${hasKey ? `<span class="font-mono text-[11px]">Key tersimpan: ${escHtmlInput(masked)}</span>` : '<span>Belum ada GEMINI_API_KEY di <code class="font-mono">avsec_agent/.env</code>.</span>'}
+                </div>
+                <div>
+                    <label class="block font-bold text-[#0D1C42] mb-1">Google AI Studio API Key</label>
+                    <input type="password" id="swal-gemini-key" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:border-[#087F8A]" placeholder="${hasKey ? 'Kosongkan jika tetap pakai key yang tersimpan' : 'Tempel API Key'}">
+                    <p class="text-[10.5px] text-slate-500 mt-1">Dapatkan key gratis dari <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[#087F8A] underline font-semibold">aistudio.google.com/apikey</a>. Disimpan lokal ke <code class="font-mono">avsec_agent/.env</code>.</p>
+                </div>
+                <div>
+                    <label class="block font-bold text-[#0D1C42] mb-1">Model Gemini</label>
+                    <select id="swal-gemini-model" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold">
+                        <option value="gemini-3.5-flash-lite" ${curModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Direkomendasikan · Cepat &amp; Aktif)</option>
+                        <option value="gemini-3.5-flash" ${curModel === 'gemini-3.5-flash' ? 'selected' : ''}>gemini-3.5-flash (Kapasitas Tinggi)</option>
+                        <option value="gemini-3.1-pro-preview" ${curModel === 'gemini-3.1-pro-preview' ? 'selected' : ''}>gemini-3.1-pro-preview (Penalaran Mendalam)</option>
+                        <option value="gemini-flash-latest" ${curModel === 'gemini-flash-latest' ? 'selected' : ''}>gemini-flash-latest (Alias Otomatis Terbaru)</option>
+                    </select>
+                </div>
+            </div>`,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan & Uji Koneksi',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#087F8A',
+            showLoaderOnConfirm: true,
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+            preConfirm: () => {
+                const keyVal = document.getElementById('swal-gemini-key')?.value || '';
+                const modelVal = document.getElementById('swal-gemini-model')?.value || 'gemini-3.5-flash-lite';
+                return fetch('api/avsec_agent.php?action=save_config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: keyVal, model: modelVal })
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.success) throw new Error(res.message || 'Gagal menyimpan');
+                    return res;
+                })
+                .catch(err => {
+                    Swal.showValidationMessage(err.message || String(err));
+                });
+            }
+        }).then(result => {
+            if (result.isConfirmed && result.value) {
+                const res = result.value;
+                refreshHybridAiHealthBadge();
+                Swal.fire({
+                    title: res.connected ? 'Terhubung ke Google AI Studio!' : 'Tersimpan',
+                    text: res.message,
+                    icon: res.connected ? 'success' : 'info',
+                    confirmButtonColor: '#087F8A',
+                    background: '#ffffff',
+                    color: '#0D1C42'
+                });
+            }
+        });
+    });
+}
+
+// Attach live preview listeners & cek status Hybrid AI Agent
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('cargoForm');
     form.querySelectorAll('input, select, textarea').forEach(el => {
         el.addEventListener('input', () => {
-            if (el.id === 'declared_weight_kg' || el.id === 'inject_xray_anomaly') singlePreGateOverride = null;
+            if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
             updatePreview();
         });
         el.addEventListener('change', () => {
-            if (el.id === 'declared_weight_kg' || el.id === 'inject_xray_anomaly') singlePreGateOverride = null;
+            if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
             updatePreview();
         });
     });
     updatePreview();
+    refreshHybridAiHealthBadge();
 });
 </script>
 

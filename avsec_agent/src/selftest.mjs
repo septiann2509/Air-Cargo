@@ -5,12 +5,15 @@ const graph = buildAvsecGraph();
 const opts = { llm: { apiKey: '', model: '', timeoutMs: 1000 } };
 
 const cases = [
-  { name: 'Garmen aman', cargo: { awb: '126-1', description: 'Garmen & Tekstil Ekspor Premium', commodity_type: 'GENERAL_CARGO' }, scenario: 'CLEARED', expect: 'CLEARED' },
-  { name: 'Vaksin farmasi', cargo: { awb: '126-2', description: 'Vaksin & Peralatan Medis Biofarma', commodity_type: 'PHARMA' }, scenario: 'CLEARED', expect: 'CLEARED' },
+  { name: 'Garmen aman', cargo: { awb: '126-1', description: 'Garmen & Tekstil Ekspor Premium', commodity_type: 'GENERAL_CARGO', quantity: 20, declared_weight_kg: 160, volume_cbm: 0.85 }, scenario: 'CLEARED', expect: 'CLEARED' },
+  { name: 'Vaksin farmasi', cargo: { awb: '126-2', description: 'Vaksin & Peralatan Medis Biofarma', commodity_type: 'PHARMA', quantity: 10, declared_weight_kg: 90, volume_cbm: 0.55 }, scenario: 'CLEARED', expect: 'CLEARED' },
   { name: 'Garmen + anomali tersembunyi (mismatch)', cargo: { awb: '126-3', description: 'Garmen & Tekstil Ekspor Premium', commodity_type: 'GENERAL_CARGO' }, scenario: 'SUSPECT', expect: 'SUSPECT', mismatch: true },
-  { name: 'Manifes menyebut baterai lithium (skenario CLEARED)', cargo: { awb: '126-4', description: 'Baterai Lithium & Aerosol Kimia DG', commodity_type: 'DANGEROUS_GOODS' }, scenario: 'CLEARED', expect: 'SUSPECT' },
-  { name: 'Suku cadang berat', cargo: { awb: '126-5', description: 'Suku Cadang Kompresor Turbin Berat', commodity_type: 'GENERAL_CARGO' }, scenario: 'CLEARED', expect: 'CLEARED' },
+  { name: 'Manifes menyebut baterai lithium (otomatis SUSPECT)', cargo: { awb: '126-4', description: 'Baterai Lithium & Aerosol Kimia DG', commodity_type: 'GENERAL_CARGO' }, scenario: 'CLEARED', expect: 'SUSPECT', mismatch: true },
+  { name: 'Suku cadang berat wajar', cargo: { awb: '126-5', description: 'Suku Cadang Kompresor Turbin Berat', commodity_type: 'GENERAL_CARGO' }, scenario: 'CLEARED', expect: 'CLEARED' },
   { name: 'Kata "gasket" tidak boleh match "gas"', cargo: { awb: '126-6', description: 'Gasket karet mesin', commodity_type: 'GENERAL_CARGO' }, scenario: 'CLEARED', expect: 'CLEARED' },
+  { name: 'Data buruk: deskripsi terlalu samar ("barang")', cargo: { awb: '126-7', description: 'barang', commodity_type: 'GENERAL_CARGO', quantity: 5, declared_weight_kg: 50 }, scenario: 'CLEARED', expect: 'SUSPECT', mismatch: true },
+  { name: 'Data tidak sesuai: Kaos katun densitas 1.950 kg/m³', cargo: { awb: '126-8', description: 'Kaos Katun & Tekstil Ringan', commodity_type: 'GENERAL_CARGO', quantity: 15, declared_weight_kg: 780, volume_cbm: 0.40 }, scenario: 'CLEARED', expect: 'SUSPECT', mismatch: true },
+  { name: 'Data terselubung: Pod vape & spiritus', cargo: { awb: '126-9', description: 'Aksesori elektronik vape & cairan spiritus', commodity_type: 'GENERAL_CARGO', quantity: 10, declared_weight_kg: 45, volume_cbm: 0.30 }, scenario: 'CLEARED', expect: 'SUSPECT', mismatch: true },
 ];
 
 let failed = 0;

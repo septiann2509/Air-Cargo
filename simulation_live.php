@@ -637,7 +637,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FIDS FLIGHT & CARGO GLASS BILLBOARD + PILIHAN TRUK AKTIF -->
-        <div class="absolute top-14 left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-none max-w-[calc(100vw-220px)]">
+        <div class="absolute top-14 left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-none max-w-[calc(100vw-420px)]">
             <div class="hud-chip flex items-center gap-3 bg-slate-900/90 border border-teal-500/40">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="hud-pulse-dot"></span>
                 <div>
@@ -645,18 +645,51 @@ include __DIR__ . '/includes/header.php';
                         <span>TAHAP 1: KEDATANGAN TRUK</span>
                         <span class="text-[8px] px-1 py-0.2 rounded bg-teal-500/30 text-teal-200">INBOUND</span>
                     </div>
-                    <div class="text-xs font-black text-white" id="hud-cargo-title">Menunggu instruksi jalankan simulasi...</div>
+                    <div class="text-xs font-black text-white" id="hud-cargo-title">Memuat antrean kargo live...</div>
                 </div>
                 <div class="pl-3 border-l border-white/20 text-right">
-                    <div class="text-[9px] text-slate-400">FLIGHT / AWB</div>
+                    <div class="text-[9px] text-slate-400 flex items-center justify-end gap-1.5">
+                        <span>FLIGHT / AWB</span>
+                        <span id="hud-db-stage-badge" class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono text-[8.5px] font-bold">DB: STAGE 1/7</span>
+                    </div>
                     <div class="text-[11px] font-mono text-amber-300 font-extrabold" id="hud-awb-code">GA-777F &bull; 126-88492019</div>
                 </div>
             </div>
-            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-teal-500/40 !py-1.5 !px-2.5" title="Pilih truk &amp; bay dermaga mana yang akan bergerak dalam simulasi">
+            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-teal-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau jalankan simulasi manual">
                 <span class="text-[9px] text-teal-300 font-black uppercase tracking-wider mr-1 flex items-center"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
                 <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 1</button>
                 <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-teal-300/60 bg-[#0CA1AF] text-white shadow transition-all cursor-pointer">Truk 2</button>
                 <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 3</button>
+            </div>
+        </div>
+
+        <!-- FLOATING LIVE MULTI-TRUCK QUEUE & DB SYNC HUD (TOP RIGHT) -->
+        <div id="live-queue-panel" class="absolute top-14 right-4 z-20 w-[330px] max-w-[calc(100vw-32px)] rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-teal-500/40 shadow-2xl text-white overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-teal-950/90 to-slate-900/90">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="text-[10.5px] font-black uppercase tracking-wider text-teal-200">Live Terminal Stream</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span id="live-queue-summary" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 border border-teal-400/30">0 Aktif</span>
+                    <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Lipat / Buka Panel">
+                        <i id="live-queue-chevron" class="fa-solid fa-chevron-up"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[300px] overflow-y-auto" style="scrollbar-width: thin;">
+                <div id="live-active-trucks-list" class="space-y-1.5 text-[10.5px]">
+                    <div class="text-slate-400 text-[10px] py-1 text-center">Menunggu sinkronisasi antrean...</div>
+                </div>
+                <div class="pt-1.5 border-t border-white/10">
+                    <div class="flex items-center justify-between text-[9px] uppercase font-bold text-slate-400 mb-1">
+                        <span>Log Aktivitas &amp; Sync DB</span>
+                        <a href="cargo_input.php" class="text-teal-300 hover:text-white underline">+ Input Kargo</a>
+                    </div>
+                    <div id="hud-mini-log-feed" class="space-y-1 font-mono text-[9.5px] max-h-24 overflow-y-auto pr-1" style="scrollbar-width: thin;">
+                        <div class="text-teal-300/80">[READY] Terminal Live siap memproses armada masuk...</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -1388,15 +1421,34 @@ function togglePauseSimulation() {
     if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
 }
 
+function toggleLiveQueueCollapse() {
+    const body = document.getElementById('live-queue-body');
+    const chev = document.getElementById('live-queue-chevron');
+    if (!body) return;
+    const isHidden = body.classList.toggle('hidden');
+    if (chev) chev.className = isHidden ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+}
+
 function addSimLog(msg, isAlert = false) {
-    const feed = document.getElementById('sim-log-feed');
-    if (!feed) return;
     const time = new Date().toTimeString().split(' ')[0];
-    const el = document.createElement('div');
-    el.className = isAlert ? 'text-rose-400 font-bold' : 'text-slate-300';
-    el.innerHTML = `<span class="text-teal-400/80">[${time}]</span> ${msg}`;
-    feed.appendChild(el);
-    feed.scrollTop = feed.scrollHeight;
+    const html = `<span class="text-teal-400/80">[${time}]</span> ${msg}`;
+    const feed = document.getElementById('sim-log-feed');
+    if (feed) {
+        const el = document.createElement('div');
+        el.className = isAlert ? 'text-rose-400 font-bold' : 'text-slate-300';
+        el.innerHTML = html;
+        feed.appendChild(el);
+        feed.scrollTop = feed.scrollHeight;
+    }
+    const mini = document.getElementById('hud-mini-log-feed');
+    if (mini) {
+        const mel = document.createElement('div');
+        mel.className = (isAlert ? 'text-rose-300 font-bold ' : 'text-slate-200 ') + 'leading-snug';
+        mel.innerHTML = html;
+        mini.appendChild(mel);
+        while (mini.children.length > 25) mini.removeChild(mini.firstChild);
+        mini.scrollTop = mini.scrollHeight;
+    }
 }
 
 function clearSimLogs() {
@@ -2536,38 +2588,55 @@ const roadMarkGroup = new THREE.Group();
     roadMarkGroup.add(yellowEdge);
 });
 
-// 2. Garis Sumbu Jalan Putus-Putus Putih (Center Dashed Lane Divider di X = -1.0)
-for (let rz = -135; rz <= -76; rz += 7.0) {
-    const whiteDash = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.28, 3.5),
-        new THREE.MeshBasicMaterial({ color: 0xFFFFFF, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+// 2. Pembatas Ganda Tengah Jalan Pemisah Jalur Kedatangan (X = -5.5) & Jalur Keluar (X = +3.85) di X = -0.5
+[-0.82, -0.18].forEach(dx => {
+    const centerLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.18, 61.0),
+        new THREE.MeshBasicMaterial({ color: 0xFACC15, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     );
-    whiteDash.rotation.x = -Math.PI / 2;
-    whiteDash.position.set(-1.0, 0.014, rz);
-    roadMarkGroup.add(whiteDash);
-}
+    centerLine.rotation.x = -Math.PI / 2;
+    centerLine.position.set(dx, 0.015, -108.5);
+    roadMarkGroup.add(centerLine);
+});
 
-// 3. Garis Koridor Lajur Masuk Truk Solid Putih (Inbound Corridor Line di X = -9.0)
+// 3. Garis Koridor Lajur Masuk & Lajur Keluar Solid Putih
 const inboundLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.2, 59.5),
+    new THREE.PlaneGeometry(0.2, 60.5),
     new THREE.MeshBasicMaterial({ color: 0xFFFFFF, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
 );
 inboundLine.rotation.x = -Math.PI / 2;
-inboundLine.position.set(-9.0, 0.014, -105.5);
+inboundLine.position.set(-9.5, 0.014, -106.5);
 roadMarkGroup.add(inboundLine);
 
-// 4. Garis Henti Putih Tebal & Teks "STOP" di Depan Barrier Gerbang (Z = -74.5)
+// 4. Garis Henti & Label Jalur Kedatangan (X = -5.5, arah +Z masuk terminal)
 const stopBar = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.0, 0.45),
+    new THREE.PlaneGeometry(7.2, 0.45),
     new THREE.MeshBasicMaterial({ color: 0xFFFFFF, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
 );
 stopBar.rotation.x = -Math.PI / 2;
-stopBar.position.set(-5.0, 0.016, -74.5);
+stopBar.position.set(-5.5, 0.016, -74.5);
 roadMarkGroup.add(stopBar);
 
-const stopText = makeTarmacText("STOP", 3.2, 1.6, "#FFFFFF");
-stopText.position.set(-5.0, 0.018, -78.0);
+const stopText = makeTarmacText("STOP • MASUK", 4.6, 1.5, "#34D399");
+stopText.position.set(-5.5, 0.018, -78.2);
 roadMarkGroup.add(stopText);
+
+const inboundLaneLbl = makeTarmacText("INBOUND", 4.4, 1.5, "#FFFFFF");
+inboundLaneLbl.position.set(-5.5, 0.018, -86.5);
+roadMarkGroup.add(inboundLaneLbl);
+
+// 4B. Garis Henti & Label Jalur Keluar (X = +3.85, arah -Z keluar terminal)
+const stopBarOut = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 0.45),
+    new THREE.MeshBasicMaterial({ color: 0xFACC15, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+);
+stopBarOut.rotation.x = -Math.PI / 2;
+stopBarOut.position.set(3.85, 0.016, -68.2);
+roadMarkGroup.add(stopBarOut);
+
+const outboundLaneLbl = makeTarmacText("KELUAR / EXIT", 4.8, 1.5, "#FBBF24");
+outboundLaneLbl.position.set(3.85, 0.018, -63.0);
+roadMarkGroup.add(outboundLaneLbl);
 
 // 5. Zebra Cross Penyeberangan Personel di Depan Pos Gerbang (Z = -68.0)
 for (let zx = -13.0; zx <= 5.0; zx += 1.4) {
@@ -2582,13 +2651,15 @@ for (let zx = -13.0; zx <= 5.0; zx += 1.4) {
 
 // 6. Marka Batas Kecepatan "MAX 20" Stencil di Permukaan Aspal (Z = -112.0)
 const speedLimitText = makeTarmacText("MAX 20", 3.4, 1.8, "#FACC15");
-speedLimitText.position.set(-5.0, 0.018, -112.0);
+speedLimitText.position.set(-5.5, 0.018, -112.0);
 roadMarkGroup.add(speedLimitText);
 
-// 7. Marka Panah Pengarah Jalan (Directional Road Arrows)
-[-128.0, -95.0].forEach(az => {
-    const arrowMesh = createAsphaltArrowMesh(-5.0, az, 0);
-    roadMarkGroup.add(arrowMesh);
+// 7. Marka Panah Pengarah 2 Lajur Terpisah: Kedatangan (+Z) vs Keluar (-Z)
+[-128.0, -98.0].forEach(az => {
+    roadMarkGroup.add(createAsphaltArrowMesh(-5.5, az, Math.PI));
+});
+[-60.0, -88.0, -118.0].forEach(az => {
+    roadMarkGroup.add(createAsphaltArrowMesh(3.85, az, 0));
 });
 
 layoutGroup.add(roadMarkGroup);
@@ -3069,11 +3140,22 @@ for (let bi = 0; bi < 6; bi++) {
     boomInPivot.add(seg);
 }
 
-// Palang Pintu Otomatis Keluar (Outbound Boom Barrier di X = +0.8)
+// Palang Pintu Otomatis Keluar dengan Engsel Pivot Naik-Turun (Outbound Boom Barrier di X = +0.8)
 const boomPostOut = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), MAT.safetyOrange);
 boomPostOut.position.set(0.8, 0.7, 1.5);
-const boomArmOut = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
-boomArmOut.position.set(3.8, 1.15, 1.5);
+const boomOutPivot = new THREE.Group();
+boomOutPivot.position.set(0.8, 1.15, 1.5);
+for (let bo = 0; bo < 5; bo++) {
+    const segOut = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.12, 0.12),
+        (bo % 2 === 0)
+            ? new THREE.MeshBasicMaterial({ color: 0xEF4444 })
+            : new THREE.MeshBasicMaterial({ color: 0xFFFFFF })
+    );
+    segOut.position.set(0.6 + bo * 1.16, 0, 0);
+    boomOutPivot.add(segOut);
+}
+const boomArmOut = boomOutPivot;
 
 // 4. Portal Rangka Baja Gantry Informasi Gerbang (Overhead Gantry di Z = -74.0)
 const gantryGroup = new THREE.Group();
@@ -3112,14 +3194,18 @@ const signTex = new THREE.CanvasTexture(signCanvas);
 const signMat = new THREE.MeshBasicMaterial({ map: signTex });
 const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 2.0), signMat);
 signBoard.position.set(-4.0, 5.45, 0.2);
-gantryGroup.add(signBoard);
+const signBoardBack = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 2.0), signMat);
+signBoardBack.position.set(-4.0, 5.45, -0.2);
+signBoardBack.rotation.y = Math.PI;
+gantryGroup.add(signBoard, signBoardBack);
 
 // Lampu Sinyal Hijau/Merah Overhead di Atas Tiap Lajur
 const laneSignalInMat = new THREE.MeshBasicMaterial({ color: 0xEF4444 });
-const laneSignalIn = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.62, 0.22), laneSignalInMat);
-laneSignalIn.position.set(-5.0, 6.2, 0.3);
-const laneSignalOut = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.2), MAT.safetyGreen);
-laneSignalOut.position.set(3.0, 6.2, 0.3);
+const laneSignalIn = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.62, 0.28), laneSignalInMat);
+laneSignalIn.position.set(-5.5, 6.2, 0.0);
+const laneSignalOutMat = new THREE.MeshBasicMaterial({ color: 0xEF4444 });
+const laneSignalOut = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.62, 0.28), laneSignalOutMat);
+laneSignalOut.position.set(3.85, 6.2, 0.0);
 gantryGroup.add(laneSignalIn, laneSignalOut);
 
 // Tiang Sensor Pemindai Kartu RFID (RFID Reader Gantry Post)
@@ -8930,144 +9016,208 @@ airsideGroup.add(createApronGroundSafetyEquipment());
 // ─────────────────────────────────────────────────────────────────────────────
 // MOVING TRUCK MODEL (TRUK KONTENER DETAIL DENGAN HEADLIGHT & PINTU BUKA)
 // ─────────────────────────────────────────────────────────────────────────────
-const truckGroup = new THREE.Group();
-truckGroup.rotation.y = 0; // Truk bersiaga di depan gerbang keamanan menghadap ke terminal (+Z)
-truckGroup.position.set(-5.0, 0, -82.0);
+// MULTI-TRUCK & MULTI-CARGO ACTOR FACTORIES (MEMUNGKINKAN TRUK A, B, C JALAN BERSAMAAN)
+// ─────────────────────────────────────────────────────────────────────────────
+const simSharedWheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.35, 16);
+simSharedWheelGeo.rotateZ(Math.PI / 2);
+const simSharedAkeExtrude = (() => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.95, 0.0);
+    s.lineTo(0.55, 0.0);
+    s.lineTo(0.95, 0.40);
+    s.lineTo(0.95, 1.60);
+    s.lineTo(-0.95, 1.60);
+    s.closePath();
+    return new THREE.ExtrudeGeometry(s, { steps: 1, depth: 1.50, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02 });
+})();
 
-const tCab = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.2, 3.4), MAT.truckCabBlue);
-tCab.position.set(0, 2.0, 3.6);
-const tWind = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.2, 0.1), MAT.cockpitGlass);
-tWind.position.set(0, 2.6, 5.32);
-const tSpoiler = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.5, 2.0), MAT.truckCabBlue);
-tSpoiler.position.set(0, 3.7, 3.4);
-const tBumper = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.5, 0.3), MAT.metalSilver);
-tBumper.position.set(0, 0.5, 5.35);
+function createDynamicTruckRig(plateText = 'B 9482 KXA', bayNum = 2, withSpotLights = false) {
+    const grp = new THREE.Group();
+    grp.rotation.y = 0;
+    grp.position.set(-5.0, 0, -82.0);
+    grp.visible = false;
 
-// Lampu Depan Menyala Terang (Headlight Cones & Spotlights)
-const headlightL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.1), new THREE.MeshBasicMaterial({ color: 0xFEF08A }));
-headlightL.position.set(-1.1, 0.8, 5.36);
-const headlightR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.1), new THREE.MeshBasicMaterial({ color: 0xFEF08A }));
-headlightR.position.set(1.1, 0.8, 5.36);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.2, 3.4), MAT.truckCabBlue);
+    cab.position.set(0, 2.0, 3.6);
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.2, 0.1), MAT.cockpitGlass);
+    wind.position.set(0, 2.6, 5.32);
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.5, 2.0), MAT.truckCabBlue);
+    spoiler.position.set(0, 3.7, 3.4);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.5, 0.3), MAT.metalSilver);
+    bumper.position.set(0, 0.5, 5.35);
 
-const truckSpotL = new THREE.SpotLight(0xFEF08A, 3.2, 45, Math.PI / 5, 0.4);
-truckSpotL.position.set(-1.1, 0.8, 5.4);
-truckSpotL.target.position.set(-1.1, 0.0, 18.0);
-const truckSpotR = new THREE.SpotLight(0xFEF08A, 3.2, 45, Math.PI / 5, 0.4);
-truckSpotR.position.set(1.1, 0.8, 5.4);
-truckSpotR.target.position.set(1.1, 0.0, 18.0);
-truckGroup.add(truckSpotL, truckSpotL.target, truckSpotR, truckSpotR.target);
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A });
+    const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.1), hlMat);
+    hlL.position.set(-1.1, 0.8, 5.36);
+    const hlR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.1), hlMat);
+    hlR.position.set(1.1, 0.8, 5.36);
 
-// Trailer Kontainer Truk
-const tTrailer = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 8.0), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 }));
-tTrailer.position.set(0, 2.3, -2.4);
-const tStripe = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.6, 7.2), MAT.injourneyTeal);
-tStripe.position.set(0, 2.3, -2.4);
-
-// Pintu Belakang Trailer Truk yang Berengsel Asli di Sisi Kiri & Kanan (Z = -6.4)
-const tDoorL = new THREE.Group();
-tDoorL.position.set(-1.58, 2.3, -6.4);
-const leafL = new THREE.Mesh(new THREE.BoxGeometry(1.54, 3.4, 0.08), MAT.metalDark);
-leafL.position.set(0.77, 0, 0);
-tDoorL.add(leafL);
-
-const tDoorR = new THREE.Group();
-tDoorR.position.set(1.58, 2.3, -6.4);
-const leafR = new THREE.Mesh(new THREE.BoxGeometry(1.54, 3.4, 0.08), MAT.metalDark);
-leafR.position.set(-0.77, 0, 0);
-tDoorR.add(leafR);
-
-// Lampu Belakang Trailer (Lampu Rem Merah & Lampu Mundur Putih Terang)
-const truckBrakeLightMat = new THREE.MeshBasicMaterial({ color: 0x991B1B });
-const reverseLightMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
-const reverseSpot = new THREE.SpotLight(0xFFFFFF, 0, 28, Math.PI / 4, 0.5);
-reverseSpot.position.set(0, 1.2, -6.5);
-reverseSpot.target.position.set(0, 0.0, -25.0);
-truckGroup.add(reverseSpot, reverseSpot.target);
-
-[-1.42, 1.42].forEach(tx => {
-    const bLight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.35, 0.06), truckBrakeLightMat);
-    bLight.position.set(tx, 0.7, -6.43);
-    const rLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.25, 0.06), reverseLightMat);
-    rLight.position.set(tx - Math.sign(tx) * 0.26, 0.7, -6.43);
-    truckGroup.add(bLight, rLight);
-});
-
-// 6 Roda Truk Berputar + Engsel Kemudi Roda Depan
-const truckWheels = [];
-const truckSteerPivots = [];
-const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.35, 16);
-wheelGeo.rotateZ(Math.PI / 2);
-const wheelLocs = [
-    [-1.6, 0.5, 3.6], [1.6, 0.5, 3.6],
-    [-1.6, 0.5, -1.8], [1.6, 0.5, -1.8],
-    [-1.6, 0.5, -4.2], [1.6, 0.5, -4.2]
-];
-wheelLocs.forEach(([wx, wy, wz], idx) => {
-    const wheel = new THREE.Mesh(wheelGeo, MAT.truckTire);
-    if (idx < 2) {
-        const pivot = new THREE.Group();
-        pivot.position.set(wx, wy, wz);
-        pivot.add(wheel);
-        truckGroup.add(pivot);
-        truckSteerPivots.push(pivot);
-    } else {
-        wheel.position.set(wx, wy, wz);
-        truckGroup.add(wheel);
+    let spotL = null, spotR = null, revSpot = null;
+    if (withSpotLights) {
+        spotL = new THREE.SpotLight(0xFEF08A, 3.0, 45, Math.PI / 5, 0.4);
+        spotL.position.set(-1.1, 0.8, 5.4);
+        spotL.target.position.set(-1.1, 0.0, 18.0);
+        spotR = new THREE.SpotLight(0xFEF08A, 3.0, 45, Math.PI / 5, 0.4);
+        spotR.position.set(1.1, 0.8, 5.4);
+        spotR.target.position.set(1.1, 0.0, 18.0);
+        grp.add(spotL, spotL.target, spotR, spotR.target);
     }
-    truckWheels.push(wheel);
-});
 
-// Palet Kargo Bawaan di Dalam Bak Truk (Siap Diturunkan dari Belakang)
-const truckBedPallet = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 1.8), MAT.palletWood);
-truckBedPallet.position.set(0, 0.7, -2.4);
-const truckBedBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), MAT.cardboardBox);
-truckBedBox.position.set(0, 1.33, -2.4);
+    const trailer = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 8.0), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 }));
+    trailer.position.set(0, 2.3, -2.4);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.6, 7.2), MAT.injourneyTeal);
+    stripe.position.set(0, 2.3, -2.4);
 
-truckGroup.add(tCab, tWind, tSpoiler, tBumper, headlightL, headlightR, tTrailer, tStripe, tDoorL, tDoorR, truckBedPallet, truckBedBox);
-scene.add(truckGroup);
+    const doorL = new THREE.Group();
+    doorL.position.set(-1.58, 2.3, -6.4);
+    const leafL = new THREE.Mesh(new THREE.BoxGeometry(1.54, 3.4, 0.08), MAT.metalDark);
+    leafL.position.set(0.77, 0, 0);
+    doorL.add(leafL);
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ACTIVE CARGO UNIT (PALLET KAYU & KONTAINER ULD AKE KONTUR PESAWAT)
-// ─────────────────────────────────────────────────────────────────────────────
-const activeCargoGroup = new THREE.Group();
-activeCargoGroup.position.set(-5.0, 0.65, -39.75);
-activeCargoGroup.visible = false;
+    const doorR = new THREE.Group();
+    doorR.position.set(1.58, 2.3, -6.4);
+    const leafR = new THREE.Mesh(new THREE.BoxGeometry(1.54, 3.4, 0.08), MAT.metalDark);
+    leafR.position.set(-0.77, 0, 0);
+    doorR.add(leafR);
 
-// 1. Representasi Palet Kayu (Tahap Awal & Karantina)
-const palWoodGroup = new THREE.Group();
-const pWood = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 1.8), MAT.palletWood);
-pWood.position.y = 0.08;
-const cBox1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.4), MAT.cardboardBox);
-cBox1.position.y = 0.61;
-const cTag = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshBasicMaterial({ color: 0x0CA1AF }));
-cTag.position.set(0, 0.7, 0.71);
-palWoodGroup.add(pWood, cBox1, cTag);
+    const brakeMat = new THREE.MeshBasicMaterial({ color: 0x991B1B });
+    const revMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+    if (withSpotLights) {
+        revSpot = new THREE.SpotLight(0xFFFFFF, 0, 28, Math.PI / 4, 0.5);
+        revSpot.position.set(0, 1.2, -6.5);
+        revSpot.target.position.set(0, 0.0, -25.0);
+        grp.add(revSpot, revSpot.target);
+    }
 
-// 2. Representasi Kontainer Pesawat ULD AKE (Kontur Chamfer 45 Derajat IATA Nyata)
-const palUldGroup = new THREE.Group();
-palUldGroup.visible = false;
+    [-1.42, 1.42].forEach(tx => {
+        const bLight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.35, 0.06), brakeMat);
+        bLight.position.set(tx, 0.7, -6.43);
+        const rLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.25, 0.06), revMat);
+        rLight.position.set(tx - Math.sign(tx) * 0.26, 0.7, -6.43);
+        grp.add(bLight, rLight);
+    });
 
-const akeShape = new THREE.Shape();
-akeShape.moveTo(-0.95, 0.0);
-akeShape.lineTo(0.55, 0.0);
-akeShape.lineTo(0.95, 0.40); // Chamfer khas palka pesawat
-akeShape.lineTo(0.95, 1.60);
-akeShape.lineTo(-0.95, 1.60);
-akeShape.closePath();
+    const wheels = [];
+    const steerPivots = [];
+    const wheelLocs = [
+        [-1.6, 0.5, 3.6], [1.6, 0.5, 3.6],
+        [-1.6, 0.5, -1.8], [1.6, 0.5, -1.8],
+        [-1.6, 0.5, -4.2], [1.6, 0.5, -4.2]
+    ];
+    wheelLocs.forEach(([wx, wy, wz], idx) => {
+        const wheel = new THREE.Mesh(simSharedWheelGeo, MAT.truckTire);
+        if (idx < 2) {
+            const pivot = new THREE.Group();
+            pivot.position.set(wx, wy, wz);
+            pivot.add(wheel);
+            grp.add(pivot);
+            steerPivots.push(pivot);
+        } else {
+            wheel.position.set(wx, wy, wz);
+            grp.add(wheel);
+        }
+        wheels.push(wheel);
+    });
 
-const akeExtrude = new THREE.ExtrudeGeometry(akeShape, { steps: 1, depth: 1.50, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02 });
-const akeMesh = new THREE.Mesh(akeExtrude, MAT.uldAluminum);
-akeMesh.position.set(0, 0.08, -0.75);
+    const bedPal = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 1.8), MAT.palletWood);
+    bedPal.position.set(0, 0.7, -2.4);
+    const bedBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), MAT.cardboardBox);
+    bedBox.position.set(0, 1.33, -2.4);
 
-const uldCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.45), MAT.uldCanvasBlue);
-uldCurtain.position.set(0, 0.85, 0.77);
-const uldBadge = makeLabelSprite("ULD AKE-GA02", "350 KG • IATA PASS", "#0CA1AF");
-uldBadge.scale.set(3.6, 1.0, 1);
-uldBadge.position.set(0, 2.3, 0);
+    const truckTag = makeLabelSprite(plateText || 'TRUK', `DOCK-0${bayNum}`, '#0CA1AF');
+    truckTag.scale.set(4.0, 1.1, 1);
+    truckTag.position.set(0, 5.2, 0.5);
 
-palUldGroup.add(akeMesh, uldCurtain, uldBadge);
-activeCargoGroup.add(palWoodGroup, palUldGroup);
-scene.add(activeCargoGroup);
+    grp.add(cab, wind, spoiler, bumper, hlL, hlR, trailer, stripe, doorL, doorR, bedPal, bedBox, truckTag);
+    scene.add(grp);
+
+    return {
+        group: grp,
+        tDoorL: doorL,
+        tDoorR: doorR,
+        wheels,
+        steerPivots,
+        brakeMat,
+        revMat,
+        reverseSpot: revSpot,
+        bedPal,
+        bedBox,
+        tagSprite: truckTag
+    };
+}
+
+function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText = '') {
+    const grp = new THREE.Group();
+    grp.position.set(-5.0, 0.65, -39.75);
+    grp.visible = false;
+
+    const palWood = new THREE.Group();
+    const pWood = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.16, 1.8), MAT.palletWood);
+    pWood.position.y = 0.08;
+    const boxMat = MAT.cardboardBox.clone();
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.4), boxMat);
+    boxMesh.position.y = 0.61;
+    const tagMat = new THREE.MeshBasicMaterial({ color: 0x0CA1AF });
+    const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), tagMat);
+    tagMesh.position.set(0, 0.7, 0.71);
+    palWood.add(pWood, boxMesh, tagMesh);
+
+    const palUld = new THREE.Group();
+    palUld.visible = false;
+    const akeMesh = new THREE.Mesh(simSharedAkeExtrude, MAT.uldAluminum);
+    akeMesh.position.set(0, 0.08, -0.75);
+    const uldCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.45), MAT.uldCanvasBlue);
+    uldCurtain.position.set(0, 0.85, 0.77);
+    const uldBadge = makeLabelSprite(`ULD ${awbText}`, `${Math.round(weightKg)} KG • IATA`, '#0CA1AF');
+    uldBadge.scale.set(3.6, 1.0, 1);
+    uldBadge.position.set(0, 2.3, 0);
+    palUld.add(akeMesh, uldCurtain, uldBadge);
+
+    const cargoLabel = makeLabelSprite(awbText, `${plateText || 'CARGO'} • ${Math.round(weightKg)} KG`, '#38BDF8');
+    cargoLabel.scale.set(3.8, 1.05, 1);
+    cargoLabel.position.set(0, 2.85, 0);
+
+    grp.add(palWood, palUld, cargoLabel);
+    scene.add(grp);
+
+    return {
+        group: grp,
+        palWoodGroup: palWood,
+        palUldGroup: palUld,
+        cBox1: boxMesh,
+        cTag: tagMesh,
+        uldBadge,
+        cargoLabel
+    };
+}
+
+// Fallback single template rig (untuk mode jumpToProcessStep / fallback manual)
+const templateTruckRig = createDynamicTruckRig(activeCargoData.truckPlate || 'B 9482 KXA', 2, true);
+const truckGroup = templateTruckRig.group;
+const tDoorL = templateTruckRig.tDoorL;
+const tDoorR = templateTruckRig.tDoorR;
+const truckBrakeLightMat = templateTruckRig.brakeMat;
+const reverseLightMat = templateTruckRig.revMat;
+const reverseSpot = templateTruckRig.reverseSpot;
+const truckWheels = templateTruckRig.wheels;
+const truckSteerPivots = templateTruckRig.steerPivots;
+const truckBedPallet = templateTruckRig.bedPal;
+const truckBedBox = templateTruckRig.bedBox;
+
+const templateCargoRig = createDynamicCargoRig(activeCargoData.awb || '126-88492019', activeCargoData.weight || 350, activeCargoData.truckPlate || '');
+const activeCargoGroup = templateCargoRig.group;
+const palWoodGroup = templateCargoRig.palWoodGroup;
+const palUldGroup = templateCargoRig.palUldGroup;
+const cBox1 = templateCargoRig.cBox1;
+const cTag = templateCargoRig.cTag;
+const uldBadge = templateCargoRig.uldBadge;
+
+// Sembunyikan truk statis placeholder di awal agar bay dermaga hanya diisi oleh truk yang benar-benar datang dari database
+if (typeof parkedTrucksByBay !== 'undefined') {
+    [1, 2, 3].forEach(idx => {
+        if (parkedTrucksByBay[idx]) parkedTrucksByBay[idx].visible = false;
+    });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WAYPOINTS KOORDINAT PROSES
@@ -9105,7 +9255,7 @@ function setActiveDockBay(bayNum) {
 
     if (typeof parkedTrucksByBay !== 'undefined') {
         [1, 2, 3].forEach(idx => {
-            if (parkedTrucksByBay[idx]) parkedTrucksByBay[idx].visible = (idx !== b);
+            if (parkedTrucksByBay[idx]) parkedTrucksByBay[idx].visible = false;
         });
     }
 
@@ -9113,8 +9263,9 @@ function setActiveDockBay(bayNum) {
         [1, 2, 3].forEach(idx => {
             const d = window._simBayDoors[idx];
             if (!d) return;
-            if (d.openDrum) d.openDrum.visible = (idx === b);
-            if (d.closedDoorGroup) d.closedDoorGroup.visible = (idx !== b);
+            const hasActiveBayJob = (typeof bayTruckBusy !== 'undefined' && bayTruckBusy[idx] !== null) || (idx === b);
+            if (d.openDrum) d.openDrum.visible = hasActiveBayJob;
+            if (d.closedDoorGroup) d.closedDoorGroup.visible = !hasActiveBayJob;
         });
     }
 
@@ -9128,20 +9279,18 @@ function setActiveDockBay(bayNum) {
 }
 
 function selectSimDock(bayNum) {
-    const wasRunning = simActive || simPhase > 0;
     setActiveDockBay(bayNum);
-    if (wasRunning && typeof startLiveSimulation === 'function') {
-        addSimLog(`🚛 [PILIH TRUK] Mengalihkan simulasi ke Truk ${bayNum} (DOCK-0${bayNum} • X=${activeBayX}m) dan menjalankan ulang...`);
-        startLiveSimulation();
-    } else {
-        resetLiveSimulation(true);
-        const stEl = document.getElementById('hud-stage-name');
-        if (stEl) stEl.innerHTML = `STANDBY &bull; TRUK ${bayNum} (BAY ${bayNum}) SIAP <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">DOCK-0${bayNum}</span>`;
+    if (typeof focusJobInBay === 'function' && focusJobInBay(bayNum)) {
         setCameraView('dock');
-        addSimLog(`🚛 [PILIH TRUK] Truk ${bayNum} (Bay ${bayNum} / DOCK-0${bayNum}) dipilih sebagai armada aktif.`);
-        if (typeof showMilestone === 'function') {
-            showMilestone(`TRUK ${bayNum} DIPILIH (BAY ${bayNum})`, `Pintu Dermaga Bay ${bayNum} terbuka. Tekan Play untuk menggerakkan Truk ${bayNum}.`);
-        }
+        return;
+    }
+    const job = (typeof getFocusedJob === 'function') ? getFocusedJob() : null;
+    if (!job && typeof startLiveSimulation === 'function') {
+        addSimLog(`🚛 [PILIH TRUK] Mengaktifkan Bay ${bayNum} (DOCK-0${bayNum}) untuk simulasi.`);
+        setCameraView('dock');
+    } else {
+        setCameraView('dock');
+        addSimLog(`🚛 [FOKUS BAY ${bayNum}] Menampilkan area Dermaga DOCK-0${bayNum}.`);
     }
 }
 
@@ -9164,155 +9313,686 @@ const WAYPOINTS = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// MESIN ANTREAN & MULTI-TRUK LIVE TERMINAL (TERINTEGRASI DB CURRENT_STAGE 1→7)
+// ─────────────────────────────────────────────────────────────────────────────
+let liveJobs = [];
+let pendingDbQueue = [];
+const bayTruckBusy = { 1: null, 2: null, 3: null };
+let focusedJobId = null;
+let livePollingTimer = null;
+let liveQueueFetching = false;
+let liveChannel = null;
+const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($_GET['cargo_id'] ?? '') ?>;
+
+function getFocusedJob() {
+    if (focusedJobId) {
+        const found = liveJobs.find(j => j.id === focusedJobId);
+        if (found) return found;
+    }
+    const active = liveJobs.find(j => !j.finished);
+    if (active) {
+        focusedJobId = active.id;
+        return active;
+    }
+    return liveJobs[liveJobs.length - 1] || null;
+}
+
+function focusJobById(jobId) {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job) return false;
+    focusedJobId = job.id;
+    activeBayNum = job.bay;
+    activeBayX = BAY_X_COORDS[job.bay] ?? -5.0;
+    syncFocusedCargoData(job);
+    renderLiveQueueHud();
+    renderAgentPanelForJob(job);
+    if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+    return true;
+}
+
+function focusJobInBay(bayNum) {
+    const b = Number(bayNum);
+    const jId = bayTruckBusy[b];
+    if (jId && focusJobById(jId)) return true;
+    const inBayJob = liveJobs.find(j => j.bay === b && !j.finished);
+    if (inBayJob) return focusJobById(inBayJob.id);
+    return false;
+}
+
+function syncFocusedCargoData(job) {
+    if (!job) return;
+    activeCargoData.cargoId = job.cargoId || '';
+    activeCargoData.name = job.name;
+    activeCargoData.commodity = job.commodity;
+    activeCargoData.qty = job.qty;
+    activeCargoData.weight = job.weight;
+    activeCargoData.maxWeight = job.maxWeight || 1588.0;
+    activeCargoData.xrayResult = job.xrayResult;
+    activeCargoData.truckPlate = job.truckPlate;
+    activeCargoData.driver = job.driver;
+    activeCargoData.dockSlot = job.dockSlot;
+    activeCargoData.awb = job.awb;
+
+    const elAwb = document.getElementById('hud-awb-code');
+    if (elAwb) elAwb.textContent = `GA-777F • ${job.awb}`;
+    const elTitle = document.getElementById('hud-cargo-title');
+    if (elTitle) elTitle.textContent = `${job.truckPlate} • ${job.name} (${job.weight} kg)`;
+
+    const stageBadge = document.getElementById('hud-db-stage-badge');
+    if (stageBadge) {
+        const st = job.replayOnly ? 'REPLAY' : `DB: STAGE ${Math.min(7, job.dbStage)}/7`;
+        stageBadge.textContent = `${st} · ${job.dbStatus}`;
+        stageBadge.className = job.dbStatus === 'LOADED'
+            ? 'px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-mono text-[8.5px] font-bold'
+            : (job.dbStatus === 'SUSPECT' || job.overloadRejected
+                ? 'px-1.5 py-0.2 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40 font-mono text-[8.5px] font-bold'
+                : 'px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 font-mono text-[8.5px] font-bold');
+    }
+
+    const tScale = document.getElementById('telemetry-scale');
+    if (tScale) tScale.textContent = `${(job.actualWeightKg || job.weight).toFixed(1)} kg`;
+    setXrayChoice(job.xrayResult === 'SUSPECT' ? 'SUSPECT' : 'CLEARED');
+}
+
+function dbStageToInitialSim(dbStage, status) {
+    const s = Number(dbStage || 1);
+    if (status === 'LOADED') return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: true };
+    if (s <= 1) return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: false };
+    if (s === 2) return { phase: 2, progress: 0, truckState: 'DOCKED', replayOnly: false };
+    if (s === 3) return { phase: 2, progress: 0.72, truckState: 'DOCKED', replayOnly: false };
+    if (s === 4) return { phase: 3, progress: 0, truckState: 'DEPARTING', replayOnly: false };
+    if (s === 5) return { phase: 4, progress: 0, truckState: 'DEPARTED', replayOnly: false };
+    return { phase: 5, progress: 0.65, truckState: 'DEPARTED', replayOnly: false };
+}
+
+function buildJobFromDbRow(row, forceReplay = false) {
+    const bay = parseDockNum(row.dock_slot || 'DOCK-02');
+    const dbStage = Number(row.current_stage || 1);
+    const init = dbStageToInitialSim(dbStage, row.status);
+    if (forceReplay) {
+        init.phase = 1;
+        init.progress = 0;
+        init.truckState = 'APPROACH';
+        init.replayOnly = true;
+    }
+
+    let preAlertXray = row.xray_result || '';
+    let preSimWeight = row.actual_weight_kg ? Number(row.actual_weight_kg) : null;
+    let rowVolCbm = row.volume_cbm ? Number(row.volume_cbm) : null;
+    if (row.cargo_payload) {
+        try {
+            const dec = JSON.parse(row.cargo_payload);
+            if (!preAlertXray && dec?.system_metadata?.pre_alert_xray_scenario) {
+                preAlertXray = dec.system_metadata.pre_alert_xray_scenario;
+            }
+            if (!preSimWeight && dec?.system_metadata?.simulated_scale_weight_kg) {
+                preSimWeight = Number(dec.system_metadata.simulated_scale_weight_kg);
+            }
+            if (!rowVolCbm && (dec?.system_metadata?.volume_cbm || dec?.cargo_identity?.volume_cbm)) {
+                rowVolCbm = Number(dec?.system_metadata?.volume_cbm || dec?.cargo_identity?.volume_cbm);
+            }
+        } catch (e) {}
+    }
+
+    const estVolCbm = rowVolCbm || +(Math.max(0.15, (Number(row.quantity || 1) * 0.012) + (Number(row.declared_weight_kg || 350) / 450))).toFixed(2);
+    const initialPayNotif = row.payment_notification || null;
+    const initIsHea = !!(row.is_hea || estVolCbm >= 0.90 || Number(row.declared_weight_kg || 0) >= 150);
+
+    return {
+        id: row.id,
+        cargoId: row.id,
+        awb: row.awb_number || '126-DEMO',
+        name: row.description || 'Kargo Udara',
+        commodity: row.commodity_type || 'GENERAL_CARGO',
+        qty: Number(row.quantity || 1),
+        weight: Number(row.declared_weight_kg || 350),
+        maxWeight: 1588.0,
+        actualWeightKg: preSimWeight,
+        volumeCbm: estVolCbm,
+        isHea: initIsHea,
+        heavySurchargeIdr: Number(row.heavy_cargo_surcharge_idr || (initialPayNotif?.amount_idr || 0)),
+        paymentNotification: initialPayNotif,
+        _heaPaymentAlerted: false,
+        xrayResult: (String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED',
+        truckPlate: row.truck_plate || 'B 9482 KXA',
+        driver: row.driver_name || 'Pengemudi',
+        dockSlot: 'DOCK-0' + bay,
+        bay,
+        dbStage,
+        dbStatus: row.status || 'REGISTERED',
+        replayOnly: init.replayOnly,
+        phase: init.phase,
+        progress: init.progress,
+        truckState: init.truckState,
+        departProgress: 0,
+        finished: false,
+        quarantined: false,
+        overloadRejected: false,
+        stage1Synced: dbStage >= 2,
+        stage2Synced: dbStage >= 3,
+        stage3Synced: dbStage >= 4,
+        stage4Started: dbStage >= 5,
+        stage5Started: dbStage >= 6,
+        stage6Started: dbStage >= 7,
+        stage7Synced: row.status === 'LOADED',
+        avsecApplied: dbStage >= 5,
+        loadmasterApplied: dbStage >= 6,
+        avsecAgentResult: null,
+        loadmasterResult: null,
+        avsecWaitStart: 0,
+        scaleWaitStart: 0,
+        _syncPromise: Promise.resolve(),
+        _rfidBeeped: false,
+        _divSoundPlayed: false,
+        _gateOpenedLog: false,
+        _reverseLog: false,
+        truckRig: null,
+        cargoRig: null
+    };
+}
+
+function attachRigsToJob(job) {
+    const bayX = BAY_X_COORDS[job.bay] ?? -5.0;
+    job.truckRig = createDynamicTruckRig(job.truckPlate, job.bay, false);
+    job.cargoRig = createDynamicCargoRig(job.awb, job.weight, job.truckPlate);
+
+    if (job.phase === 1) {
+        job.truckRig.group.visible = true;
+        job.truckRig.group.position.set(-5.5, 0, -118.0);
+        job.truckRig.group.rotation.y = 0;
+        job.cargoRig.group.visible = false;
+    } else if (job.phase === 2) {
+        job.truckRig.group.visible = true;
+        job.truckRig.group.position.set(bayX, 0, -42.15);
+        job.truckRig.group.rotation.y = Math.PI;
+        job.truckRig.tDoorL.rotation.y = -Math.PI * 0.65;
+        job.truckRig.tDoorR.rotation.y = Math.PI * 0.65;
+        job.cargoRig.group.visible = true;
+        job.cargoRig.group.position.set(bayX, 0.65, -39.75);
+    } else {
+        job.truckRig.group.visible = (job.truckState === 'DEPARTING');
+        if (job.truckState === 'DEPARTING') {
+            job.truckRig.group.position.set(bayX, 0, -42.15);
+            job.truckRig.group.rotation.y = Math.PI;
+        }
+        job.cargoRig.group.visible = true;
+        if (job.phase === 3) {
+            job.cargoRig.group.position.set(-5.0, 0.65, -27.5);
+        } else if (job.phase === 4) {
+            job.cargoRig.group.position.set(getActiveXrayX(job.bay), 0.65, -14.8);
+        } else {
+            job.cargoRig.group.position.set(22.0, 0.65, 8.0);
+            job.cargoRig.palWoodGroup.visible = false;
+            job.cargoRig.palUldGroup.visible = true;
+        }
+    }
+
+    if (job.dbStage >= 5 && job.xrayResult === 'SUSPECT') {
+        job.cargoRig.cBox1.material = MAT.cardboardBoxSuspect;
+        job.cargoRig.cTag.material.color.setHex(0xEF4444);
+    }
+}
+
+function disposeJobRigs(job) {
+    if (job.truckRig && job.truckRig.group) {
+        scene.remove(job.truckRig.group);
+    }
+    if (job.cargoRig && job.cargoRig.group) {
+        scene.remove(job.cargoRig.group);
+    }
+}
+
+function queueDbStageSync(job, targetStage, extraBody = {}) {
+    if (!job || !job.cargoId || job.cargoId === 'CRG-DEMO' || job.replayOnly) return Promise.resolve(null);
+    job._syncPromise = job._syncPromise.then(() => syncSingleStageHttp(job, targetStage, extraBody));
+    return job._syncPromise;
+}
+
+async function syncSingleStageHttp(job, targetStage, extraBody = {}) {
+    if (!job || job.replayOnly) return null;
+    // Jangan kirim ulang tahap yang sudah terlewati di DB
+    if (targetStage < 7 && job.dbStage > targetStage) return null;
+    if (targetStage === 7 && job.dbStatus === 'LOADED') return null;
+
+    try {
+        const body = Object.assign({
+            cargo_id: job.cargoId,
+            stage: targetStage,
+            action: 'advance'
+        }, extraBody);
+
+        const resp = await fetch('api/simulate.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const res = await resp.json();
+
+        if (res.cargo) {
+            job.dbStage = Number(res.cargo.current_stage || job.dbStage);
+            job.dbStatus = res.cargo.status || job.dbStatus;
+            if (res.cargo.actual_weight_kg) {
+                job.actualWeightKg = Number(res.cargo.actual_weight_kg);
+            }
+        }
+
+        if (targetStage === 4) {
+            if (res.agent) {
+                job.avsecAgentResult = res.agent;
+                job.xrayResult = (res.agent.decision === 'SUSPECT' || job.dbStatus === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
+            }
+            job.avsecApplied = true;
+            if (job.cargoRig) {
+                job.cargoRig.cBox1.material = (job.xrayResult === 'SUSPECT') ? MAT.cardboardBoxSuspect : MAT.cardboardBox;
+                job.cargoRig.cTag.material.color.setHex((job.xrayResult === 'SUSPECT') ? 0xEF4444 : 0x0CA1AF);
+            }
+            if (getFocusedJob()?.id === job.id) renderAgentPanelForJob(job);
+            addSimLog(`💾 [DB STAGE 4] ${job.awb}: AVSEC → ${job.xrayResult}`, job.xrayResult === 'SUSPECT');
+        } else if (targetStage === 5 || targetStage === 6) {
+            if (res.loadmaster_agent) job.loadmasterResult = res.loadmaster_agent;
+            const payNotif = res.payment_notification || res.loadmaster_agent?.payment_notification || null;
+            const heaMeta = res.heavy_cargo || res.loadmaster_agent?.heavy_cargo || null;
+            if (heaMeta && heaMeta.volume_cbm != null) job.volumeCbm = Number(heaMeta.volume_cbm);
+            else if (res.cargo && res.cargo.volume_cbm != null) job.volumeCbm = Number(res.cargo.volume_cbm);
+            job.isHea = !!(heaMeta?.is_hea || payNotif?.required || res.loadmaster_agent?.is_hea || res.cargo?.is_heavy_cargo || job.isHea);
+            if (payNotif) {
+                job.paymentNotification = payNotif;
+                job.heavySurchargeIdr = Number(payNotif.amount_idr || job.heavySurchargeIdr || 0);
+            } else if (heaMeta?.surcharge_idr != null) {
+                job.heavySurchargeIdr = Number(heaMeta.surcharge_idr);
+            }
+            if ((job.isHea || payNotif?.required) && !job._heaPaymentAlerted) {
+                job._heaPaymentAlerted = true;
+                const amtStr = 'Rp ' + Number(job.heavySurchargeIdr || 250000).toLocaleString('id-ID');
+                const reasonStr = payNotif?.reason || ((job.volumeCbm >= 0.90) ? `Volume ${Number(job.volumeCbm).toFixed(2)} m³ (>= 0.90 m³)` : `Berat >= 150 kg`);
+                const billCode = payNotif?.billing_code || `HEA-PAY-${String(job.id).slice(-5)}`;
+                addSimLog(`💳 [NOTIFIKASI PEMBAYARAN HEA · STG ${targetStage}] ${job.awb}: Terindikasi HEAVY CARGO (${reasonStr}) — Tambahan biaya ${amtStr} (${billCode}).`, true);
+                showMilestone('NOTIFIKASI TAMBAHAN PEMBAYARAN', `${job.awb} Heavy Cargo (${reasonStr}) → Tambahan ${amtStr} [${billCode}]`, 'fa-credit-card', true);
+                renderLiveQueueHud();
+            }
+            if (targetStage === 5) {
+                job.loadmasterApplied = true;
+                addSimLog(`💾 [DB STAGE 5] ${job.awb}: Timbangan IoT ${Number(job.actualWeightKg || job.weight).toFixed(1)} kg${job.volumeCbm ? ' · Vol ' + Number(job.volumeCbm).toFixed(2) + ' m³' : ''}.`);
+            } else {
+                if (res.overload) {
+                    job.overloadRejected = true;
+                    job.overloadMsg = res.message || 'ULD Overload Rejected';
+                    addSimLog(`⛔ [DB OVERLOAD] ${job.awb}: ${job.overloadMsg}`, true);
+                } else {
+                    addSimLog(`💾 [DB STAGE 6] ${job.awb}: ULD AKE ter-alokasi (DB Stage ${job.dbStage}/7).`);
+                }
+            }
+            if (getFocusedJob()?.id === job.id) renderAgentPanelForJob(job);
+        } else if (targetStage === 7 && res.success) {
+            job.dbStage = 7;
+            job.dbStatus = 'LOADED';
+            addSimLog(`✈️ [DB STAGE 7] ${job.awb}: Status resmi LOADED & masuk Flight Manifest!`);
+        } else if (res.success) {
+            const labelMap = { 1: 'ARRIVED', 2: 'SCANNED RFID', 3: 'CMS MATCHED (Truk Completed)' };
+            addSimLog(`💾 [DB STAGE ${targetStage}] ${job.truckPlate} (${job.awb}) → ${labelMap[targetStage] || job.dbStatus}`);
+        }
+
+        if (getFocusedJob()?.id === job.id) syncFocusedCargoData(job);
+        renderLiveQueueHud();
+        try {
+            if (liveChannel) {
+                liveChannel.postMessage({ type: 'DB_STAGE_UPDATED', cargo_id: job.cargoId, stage: job.dbStage, status: job.dbStatus });
+            }
+            localStorage.setItem('aircargo_db_updated', String(Date.now()));
+        } catch (e) {}
+        return res;
+    } catch (err) {
+        console.warn('Stage DB sync err:', err);
+        if (targetStage === 4) job.avsecApplied = true;
+        if (targetStage === 5) job.loadmasterApplied = true;
+        return null;
+    }
+}
+
+function tryDispatchFromQueue() {
+    if (!pendingDbQueue.length) {
+        renderLiveQueueHud();
+        return;
+    }
+
+    const remaining = [];
+    for (const item of pendingDbQueue) {
+        const bay = parseDockNum(item.dock_slot || 'DOCK-02');
+        const alreadyRunning = liveJobs.some(j => j.cargoId === item.id && !j.finished);
+        if (alreadyRunning) continue;
+
+        const init = dbStageToInitialSim(item.current_stage, item.status);
+        const needsBay = (init.phase <= 2);
+
+        if (needsBay && bayTruckBusy[bay] !== null) {
+            remaining.push(item);
+            continue;
+        }
+
+        // Pastikan titik masuk Jalur Kedatangan (-5.5, -118) memiliki jarak aman minimal 18.5m sebelum truk baru masuk berurutan
+        if (needsBay) {
+            const entryBlocked = liveJobs.some(o => {
+                if (!o.truckRig || !o.truckRig.group.visible) return false;
+                const p = o.truckRig.group.position;
+                return Math.abs(p.x - (-5.5)) < 4.5 && p.z < -99.5;
+            });
+            if (entryBlocked) {
+                remaining.push(item);
+                continue;
+            }
+        }
+
+        // Batasi total truk+kargo aktif paralel agar visual apron tetap rapi (maks 4 sekaligus)
+        if (liveJobs.filter(j => !j.finished).length >= 4) {
+            remaining.push(item);
+            continue;
+        }
+
+        const job = buildJobFromDbRow(item, false);
+        attachRigsToJob(job);
+        if (needsBay) {
+            bayTruckBusy[job.bay] = job.id;
+        }
+        liveJobs.push(job);
+        addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) masuk antrean Live → ${job.dockSlot} (Stage ${job.dbStage}/7).`);
+
+        if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished)) {
+            focusJobById(job.id);
+        }
+        if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
+    }
+
+    pendingDbQueue = remaining;
+    renderLiveQueueHud();
+}
+
+async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargoId = '') {
+    if (liveQueueFetching) return;
+    liveQueueFetching = true;
+    try {
+        const prio = priorityCargoId || INITIAL_PRIORITY_CARGO_ID || '';
+        const url = 'api/cargo.php?action=live_queue' + (prio ? ('&cargo_id=' + encodeURIComponent(prio)) : '');
+        const resp = await fetch(url);
+        const res = await resp.json();
+        if (!res.success) return;
+
+        const serverList = Array.isArray(res.queue) ? res.queue : [];
+        let addedCount = 0;
+
+        serverList.forEach(row => {
+            const inActive = liveJobs.some(j => j.cargoId === row.id);
+            const inWait = pendingDbQueue.some(q => q.id === row.id);
+            if (!inActive && !inWait) {
+                if (prio && row.id === prio) pendingDbQueue.unshift(row);
+                else pendingDbQueue.push(row);
+                addedCount++;
+            }
+        });
+
+        // Jika cargo_id dari URL sudah LOADED dan tidak masuk queue pending, putar replay visual tanpa merubah DB
+        if (res.priority_item && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !pendingDbQueue.some(q => q.id === res.priority_item.id)) {
+            const bay = parseDockNum(res.priority_item.dock_slot || 'DOCK-02');
+            if (bayTruckBusy[bay] === null && res.priority_item.status === 'LOADED') {
+                const replayJob = buildJobFromDbRow(res.priority_item, true);
+                attachRigsToJob(replayJob);
+                bayTruckBusy[bay] = replayJob.id;
+                liveJobs.push(replayJob);
+                focusJobById(replayJob.id);
+                addSimLog(`🔁 [REPLAY VISUAL] Memutar visual 3D kargo selesai: ${replayJob.awb} (${replayJob.truckPlate}).`);
+            }
+        }
+
+        if (addedCount > 0 || autoStartIfIdle) {
+            tryDispatchFromQueue();
+        } else {
+            renderLiveQueueHud();
+        }
+    } catch (err) {
+        console.warn('Live queue poll failed:', err);
+    } finally {
+        liveQueueFetching = false;
+    }
+}
+
+function renderLiveQueueHud() {
+    const listEl = document.getElementById('live-active-trucks-list');
+    const sumEl = document.getElementById('live-queue-summary');
+    if (!listEl || !sumEl) return;
+
+    const runningJobs = liveJobs.filter(j => !j.finished);
+    const recentDone = liveJobs.filter(j => j.finished).slice(-2);
+    const totalWaiting = pendingDbQueue.length;
+
+    sumEl.textContent = runningJobs.length > 0
+        ? `${runningJobs.length} Berjalan · ${totalWaiting} Antre`
+        : (totalWaiting > 0 ? `${totalWaiting} Antre` : 'Standby');
+
+    if (runningJobs.length === 0 && pendingDbQueue.length === 0 && recentDone.length === 0) {
+        listEl.innerHTML = `
+            <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
+                <div class="text-slate-300 font-semibold text-[10.5px]">Semua armada DB selesai dimuat ke pesawat / karantina.</div>
+                <div class="text-[9.5px] text-slate-400">Input kargo baru akan langsung masuk dan berjalan otomatis di terminal.</div>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                    <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#0CA1AF] hover:bg-[#04AFBF] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
+                    <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
+                </div>
+            </div>`;
+        return;
+    }
+
+    const phaseLabel = {
+        1: 'Masuk Gate / Bay',
+        2: 'Docking & Scan RFID',
+        3: 'X-Ray Screening',
+        4: 'Storage / Karantina',
+        5: 'Timbangan Smart Scale',
+        6: 'High-Loader → 777F'
+    };
+
+    const focusedId = getFocusedJob()?.id;
+    let html = '';
+
+    runningJobs.forEach(j => {
+        const isFoc = j.id === focusedId;
+        const pct = Math.min(100, Math.round((((j.phase - 1) + Math.min(1, j.progress)) / 6) * 100));
+        html += `
+            <div onclick="focusJobById('${agentEsc(j.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${isFoc ? 'bg-teal-950/90 border-teal-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-teal-400/50'}">
+                <div class="flex items-center justify-between gap-1.5">
+                    <span class="font-extrabold text-white truncate">${isFoc ? '🎯 ' : '🚛 '}${agentEsc(j.truckPlate)} <span class="text-teal-300 font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
+                    <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${j.replayOnly ? 'bg-purple-500/25 text-purple-200' : 'bg-emerald-500/25 text-emerald-300'}">${j.replayOnly ? 'REPLAY' : ('STG ' + j.dbStage + '/7')}</span>
+                </div>
+                <div class="text-[9.5px] text-slate-300 truncate mt-0.5">${agentEsc(j.awb)} · ${agentEsc(j.name)}</div>
+                ${j.isHea ? `<div class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[8.5px] font-mono font-bold flex items-center justify-between gap-1"><span>⚠ HEA (${Number(j.volumeCbm || 0).toFixed(2)} m³)</span><span>+Rp ${Number(j.heavySurchargeIdr || 250000).toLocaleString('id-ID')}</span></div>` : ''}
+                <div class="flex items-center justify-between text-[9px] text-teal-200/90 mt-1">
+                    <span>${phaseLabel[j.phase] || 'Proses'}</span>
+                    <span class="font-mono font-bold">${pct}%</span>
+                </div>
+                <div class="h-1 rounded-full bg-slate-700 overflow-hidden mt-1">
+                    <div class="h-full bg-gradient-to-r from-teal-400 to-sky-400 transition-all" style="width:${pct}%"></div>
+                </div>
+            </div>`;
+    });
+
+    if (pendingDbQueue.length > 0) {
+        html += `<div class="text-[9px] uppercase font-bold text-amber-300/90 pt-1">Menunggu Giliran Bay (${pendingDbQueue.length})</div>`;
+        pendingDbQueue.slice(0, 3).forEach(q => {
+            html += `
+                <div class="rounded-lg px-2 py-1.5 bg-slate-800/45 border border-amber-400/20 flex items-center justify-between text-[9.5px]">
+                    <span class="text-slate-200 truncate">⏳ ${agentEsc(q.truck_plate || 'TRUK')} · ${agentEsc(q.awb_number)}</span>
+                    <span class="text-amber-300 font-mono text-[8.5px] flex-shrink-0 ml-1">${agentEsc(q.dock_slot || 'DOCK-02')}</span>
+                </div>`;
+        });
+    }
+
+    recentDone.forEach(j => {
+        const isErr = j.quarantined || j.overloadRejected;
+        html += `
+            <div class="rounded-lg px-2 py-1 bg-slate-800/40 border ${isErr ? 'border-rose-500/30 text-rose-300' : 'border-emerald-500/30 text-emerald-300'} flex items-center justify-between text-[9px]">
+                <span class="truncate">${isErr ? '⛔ HOLD' : '✈️ LOADED'}: ${agentEsc(j.truckPlate)} (${agentEsc(j.awb)})</span>
+                <span class="font-mono text-[8.5px]">${j.dbStatus}</span>
+            </div>`;
+    });
+
+    listEl.innerHTML = html;
+}
+
+function renderAgentPanelForJob(job) {
+    if (!job) return;
+    if (job.phase === 5 || job.loadmasterResult) {
+        const a = job.loadmasterResult;
+        if (job.phase === 5 || (job.phase === 6 && a)) {
+            setAgentPanelTheme('loadmaster');
+            const p = document.getElementById('ai-agent-panel');
+            if (p) p.classList.remove('hidden');
+            if (!a) {
+                setAgentStep('perceive', 'active', `Membaca e-AWB <b>${job.weight} kg</b> &amp; Smart Scale 15T…`);
+                setAgentStep('think', 'idle', 'Menguji toleransi &plusmn;5% &amp; batas AKE 1.588 kg…');
+                setAgentStep('act', 'idle', 'Menunggu kunci CoG / Loadmaster…');
+                const dec = document.getElementById('ai-decision-block');
+                if (dec) dec.classList.add('hidden');
+                return;
+            }
+            const isOver = a.decision === 'OVERLOAD_REJECTED' || !!a.uld_overload;
+            const isCca = a.decision === 'CCA_AMENDMENT' || !!a.cca_required;
+            const payNotif = a.payment_notification || job.paymentNotification || null;
+            const isHeaFlag = !!(a.is_hea || job.isHea || (payNotif && payNotif.required));
+            const volVal = a.volume_cbm ?? job.volumeCbm ?? st.volume_cbm ?? null;
+            const heaSurcharge = Number(payNotif?.amount_idr || a.heavy_cargo_surcharge_idr || job.heavySurchargeIdr || 0);
+            setAgentStep('perceive', 'done', `e-AWB: <b>${agentEsc(m.declared_weight_kg)} kg</b> (${agentEsc(m.quantity)} koli)${volVal != null ? ` · Vol: <b>${Number(volVal).toFixed(2)} m³</b>` : ''}. IoT Scale: <b>${agentEsc(st.actual_weight_kg)} kg</b>.`);
+            const bullets = (a.reasoning || []).slice(0, 3).map(r => `<li>${agentEsc(r)}</li>`).join('');
+            setAgentStep('think', isOver ? 'alert' : 'done', `<ul class="list-disc pl-3.5 space-y-0.5">${bullets}</ul>`);
+            const acts = (a.actions || []).slice(0, 3).map(x => `<li><span class="font-mono text-[9.5px] text-teal-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b></li>`).join('');
+            setAgentStep('act', isOver ? 'alert' : 'done', `<ul class="list-none space-y-0.5">${acts}</ul>`);
+            const dec = document.getElementById('ai-decision-block');
+            if (dec) {
+                dec.classList.remove('hidden');
+                const heaAlertHtml = isHeaFlag
+                    ? `<div class="mt-2 rounded-lg px-2.5 py-2 bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[10px] leading-snug"><div class="flex items-center justify-between gap-2 font-black text-amber-300"><span>⚠ TAMBAHAN PEMBAYARAN HEA</span><span>+Rp ${(heaSurcharge || 250000).toLocaleString('id-ID')}</span></div><div class="mt-0.5 text-[9.5px] text-amber-100/90">${agentEsc(payNotif?.message || 'Status Heavy Cargo aktif — biaya handling forklift & slot ULD HEA.')}</div></div>`
+                    : '';
+                dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isOver ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : ((isCca || isHeaFlag) ? 'bg-amber-500/15 border-amber-400/50 text-amber-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300')}"><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div>${heaAlertHtml}</div>`;
+            }
+            return;
+        }
+    }
+
+    if (job.phase === 3 || job.phase === 4) {
+        setAgentPanelTheme('avsec');
+        const p = document.getElementById('ai-agent-panel');
+        if (p) p.classList.remove('hidden');
+        const a = job.avsecAgentResult;
+        if (!a) {
+            setAgentStep('perceive', 'active', `Memindai manifes <b>"${agentEsc(job.name)}"</b> &amp; X-Ray Line ${job.bay}…`);
+            setAgentStep('think', 'idle', 'Mencocokkan IATA DGR &amp; ICAO Annex 17…');
+            setAgentStep('act', 'idle', 'Menunggu keputusan diverter arm…');
+            const dec = document.getElementById('ai-decision-block');
+            if (dec) dec.classList.add('hidden');
+            return;
+        }
+        const isSus = a.decision === 'SUSPECT';
+        const s = a.perception?.xray?.summary || {};
+        const densVal = a.perception?.manifest?.density_kg_m3;
+        setAgentStep('perceive', 'done', `Manifes: <b>${agentEsc(job.name)}</b>${densVal != null ? ` (${agentEsc(densVal)} kg/m³)` : ''} · Z-eff ${agentEsc(s.mean_z_eff ?? '-')}`);
+        const bullets = (a.reasoning || []).slice(0, 3).map(r => `<li>${agentEsc(r)}</li>`).join('');
+        setAgentStep('think', isSus ? 'alert' : 'done', `<ul class="list-disc pl-3.5 space-y-0.5">${bullets}</ul>`);
+        const acts = (a.actions || []).slice(0, 3).map(x => `<li><span class="font-mono text-[9.5px] text-violet-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b></li>`).join('');
+        setAgentStep('act', isSus ? 'alert' : 'done', `<ul class="list-none space-y-0.5">${acts}</ul>`);
+        const dec = document.getElementById('ai-decision-block');
+        if (dec) {
+            dec.classList.remove('hidden');
+            const engineTag = agentEsc(a.llm?.used ? `${a.engine || 'hybrid'} · ${a.llm.model}` : (a.engine || 'langgraph'));
+            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isSus ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'}"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono opacity-85"><span>${isSus ? '⚠ HASIL ANALISIS AVSEC' : '✓ TERVERIFIKASI AVSEC'}</span><span>${engineTag}</span></div><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div></div>`;
+        }
+    } else {
+        const p = document.getElementById('ai-agent-panel');
+        if (p) p.classList.add('hidden');
+    }
+}
+
+function runFallbackDemoJob() {
+    const demoBay = [1, 2, 3].find(b => bayTruckBusy[b] === null) || 2;
+    const demoRow = {
+        id: 'CRG-DEMO-' + Date.now(),
+        awb_number: '126-DEMO-' + Math.floor(100 + Math.random() * 899),
+        description: activeCargoData.name || 'Kargo Demo Intermodal',
+        commodity_type: activeCargoData.commodity || 'PHARMA',
+        quantity: activeCargoData.qty || 40,
+        declared_weight_kg: activeCargoData.weight || 350,
+        xray_result: activeCargoData.xrayResult || 'CLEARED',
+        truck_plate: activeCargoData.truckPlate || 'B 9482 KXA',
+        driver_name: activeCargoData.driver || 'Suryadi Pratama',
+        dock_slot: 'DOCK-0' + demoBay,
+        current_stage: 1,
+        status: 'REGISTERED'
+    };
+    const job = buildJobFromDbRow(demoRow, true);
+    attachRigsToJob(job);
+    bayTruckBusy[job.bay] = job.id;
+    liveJobs.push(job);
+    focusJobById(job.id);
+    addSimLog(`🎬 [DEMO VISUAL] Memutar simulasi demo di ${job.dockSlot} (${job.truckPlate}).`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // EKSEKUSI SIMULASI LIVE
 // ─────────────────────────────────────────────────────────────────────────────
 function startLiveSimulation() {
-    if (!activeCargoData.name) {
-        activeCargoData.dockSlot = <?= json_encode($initialCargo['dock_slot'] ?? 'DOCK-02') ?>;
-        activeCargoData.name = <?= json_encode($initialCargo['description'] ?? 'Vaksin & Peralatan Medis Biofarma') ?>;
-        activeCargoData.commodity = <?= json_encode($initialCargo['commodity_type'] ?? 'PHARMA') ?>;
-        activeCargoData.qty = <?= (int)($initialCargo['quantity'] ?? 48) ?>;
-        activeCargoData.weight = <?= (float)($initialCargo['declared_weight_kg'] ?? 350.0) ?>;
-        activeCargoData.maxWeight = 1588.0;
-        activeCargoData.xrayResult = <?= json_encode($initialCargo['xray_result'] ?? 'CLEARED') ?>;
-        activeCargoData.truckPlate = <?= json_encode($initialCargo['truck_plate'] ?? 'B 9482 KXA') ?>;
-        activeCargoData.driver = <?= json_encode($initialCargo['driver_name'] ?? 'Suryadi Pratama') ?>;
-        activeCargoData.awb = <?= json_encode($initialCargo['awb_number'] ?? '126-88492019') ?>;
-    }
-
-    // Update Top FIDS Billboard
-    document.getElementById('hud-awb-code').textContent = `GA-777F • ${activeCargoData.awb}`;
-    document.getElementById('hud-cargo-title').textContent = `${activeCargoData.name} (${activeCargoData.weight} kg)`;
-    document.getElementById('telemetry-scale').textContent = `${activeCargoData.weight} kg`;
-    const telemX = document.getElementById('telemetry-xray');
-    if (telemX) {
-        telemX.textContent = 'STANDBY';
-        telemX.className = 'font-black text-amber-300 font-mono text-xs';
-    }
-
-    // Warna Boks: awalnya netral. Warna SUSPECT baru terungkap setelah AI Agent AVSEC memutuskan di terowongan X-Ray.
-    cBox1.material = MAT.cardboardBox;
-    cTag.material.color.setHex(0x0CA1AF);
-
-    setActiveDockBay(activeBayNum);
-    resetLiveSimulation(false);
-
-    simActive = true;
     isSimPaused = false;
-    simPhase = 1;
-    simProgress = 0;
-
-    saveToDatabaseApi();
+    simActive = true;
 
     const bStart = document.getElementById('btn-start-text');
-    if (bStart) bStart.textContent = 'ULANGI SIMULASI LIVE';
+    if (bStart) bStart.textContent = 'SEGARKAN ANTREAN LIVE';
     const bPause = document.getElementById('btn-pause');
     if (bPause) bPause.innerHTML = '<i class="fa-solid fa-pause text-[10px]"></i> <span>Pause</span>';
     const pIcon = document.getElementById('scrub-play-icon');
     if (pIcon) pIcon.className = 'fa-solid fa-pause text-[11px]';
 
-    addSimLog(`🚀 [START] Memulai pengiriman kargo "${activeCargoData.name}" menggunakan Truk ${activeBayNum} (${activeCargoData.truckPlate} • DOCK-0${activeBayNum}).`);
-    updateStepperUI(1);
-    showMilestone('SIMULASI DIMULAI', `Truk ${activeCargoData.truckPlate} melaju ke Terminal Kargo Bandara.`);
+    if (liveJobs.filter(j => !j.finished).length === 0) {
+        refreshLiveQueueFromServer(true);
+    } else {
+        tryDispatchFromQueue();
+    }
+    showMilestone('TERMINAL LIVE AKTIF', 'Memantau & menjalankan antrean truk serta kargo dari database secara paralel.');
 }
 
 function saveToDatabaseApi() {
-    const runId = agentRunId;
-    const hasCargoId = !!(activeCargoData.cargoId && activeCargoData.cargoId !== 'CRG-DEMO');
-    if (hasCargoId) {
-        addSimLog(`🔗 [SINGLE ENTRY SYNC] Menggunakan data kargo terdaftar: ${activeCargoData.cargoId} (Zero Re-entry, tanpa duplikasi DB).`);
-        fetch('api/avsec_agent.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                cargo_id: activeCargoData.cargoId,
-                scenario: activeCargoData.xrayResult,
-                cargo: {
-                    cargo_id: activeCargoData.cargoId,
-                    awb: activeCargoData.awb,
-                    description: activeCargoData.name,
-                    commodity_type: activeCargoData.commodity,
-                    quantity: activeCargoData.qty,
-                    declared_weight_kg: activeCargoData.weight
-                }
-            })
-        }).then(r => r.json()).then(res => {
-            if (runId !== agentRunId) return;
-            if (res.success && res.agent) pendingAgent = res.agent;
-            else agentFailed = true;
-        }).catch(err => { console.warn('Agent API sync:', err); if (runId === agentRunId) agentFailed = true; });
-        return;
-    }
-
-    fetch('api/cargo_input.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            description: activeCargoData.name,
-            commodity_type: activeCargoData.commodity,
-            declared_weight_kg: activeCargoData.weight,
-            quantity: activeCargoData.qty,
-            xray_result: activeCargoData.xrayResult,
-            truck_plate: activeCargoData.truckPlate,
-            driver_name: activeCargoData.driver,
-            dock_slot: activeCargoData.dockSlot || ('DOCK-0' + activeBayNum)
-        })
-    }).then(r => r.json()).then(res => {
-        if (runId !== agentRunId) return; // simulasi sudah di-reset/diulang
-        if (res.success) {
-            if (res.cargo_id) activeCargoData.cargoId = res.cargo_id;
-            addSimLog(`💾 [DATABASE] Kargo tercatat di sistem: ${res.cargo_id} (SSCC: ${res.sscc}).`);
-            if (res.agent) pendingAgent = res.agent; else agentFailed = true;
-        } else {
-            agentFailed = true;
-        }
-    }).catch(err => { console.warn('API sync background:', err); if (runId === agentRunId) agentFailed = true; });
+    // Sinkronisasi DB sekarang dijalankan bertahap otomatis (Stage 1 -> Stage 7) oleh queueDbStageSync pada masing-masing kargo.
 }
 
 function resetLiveSimulation(fullReset = true) {
     resetAgentState();
+    liveJobs.forEach(disposeJobRigs);
+    liveJobs = [];
+    pendingDbQueue = [];
+    bayTruckBusy[1] = null;
+    bayTruckBusy[2] = null;
+    bayTruckBusy[3] = null;
+    focusedJobId = null;
+
     simActive = false;
     isSimPaused = false;
     simPhase = 0;
     simProgress = 0;
 
-    // Reset Truk (Posisi awal bersiaga di depan Gatehouse menghadap +Z)
+    truckGroup.visible = false;
     truckGroup.rotation.y = 0;
     truckGroup.position.set(-5.0, 0, -82.0);
-    truckGroup._prevDist = 0;
-    truckGroup._gateOpenedLog = false;
-    truckGroup._reverseLog = false;
-    truckBedPallet.visible = true;
-    truckBedBox.visible = true;
-    tDoorL.rotation.y = 0;
-    tDoorR.rotation.y = 0;
-    if (typeof boomInPivot !== 'undefined' && boomInPivot) boomInPivot.rotation.z = 0;
-    if (typeof laneSignalInMat !== 'undefined' && laneSignalInMat) laneSignalInMat.color.setHex(0xEF4444);
-    if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) truckBrakeLightMat.color.setHex(0x991B1B);
-    if (typeof truckSteerPivots !== 'undefined') truckSteerPivots.forEach(p => { p.rotation.y = 0; });
-    if (typeof reverseSpot !== 'undefined') reverseSpot.intensity = 0;
-    if (typeof reverseLightMat !== 'undefined') reverseLightMat.color.setHex(0x334155);
-
-    // Reset Kargo (Berada di dalam bak truk)
     activeCargoGroup.visible = false;
     activeCargoGroup.position.copy(WAYPOINTS.cargoInTrailer);
     palWoodGroup.visible = true;
     palUldGroup.visible = false;
 
-    // Reset Diverter Arm
-    if (typeof resetDiverters === 'function') resetDiverters();
-    activeCargoGroup._divSoundPlayed = false;
+    if (typeof boomInPivot !== 'undefined' && boomInPivot) boomInPivot.rotation.z = 0;
+    if (typeof boomOutPivot !== 'undefined' && boomOutPivot) boomOutPivot.rotation.z = 0;
+    if (typeof laneSignalInMat !== 'undefined' && laneSignalInMat) laneSignalInMat.color.setHex(0xEF4444);
 
-    // Reset Timbangan
+    if (typeof resetDiverters === 'function') resetDiverters();
     updateScaleDisplayTexture(activeCargoData.weight, activeCargoData.maxWeight, 'IDLE');
 
-    // Reset Pintu Shutter & High-Loader
     airsideShutter.position.y = 2.1;
     if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
     if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
     if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = (fullReset ? 0 : -Math.PI * 0.42);
 
-    // Reset Lights & RFID
     redAlarmStrobe.intensity = 0;
     xrayScanLight.intensity = 0;
     Object.values(xrBeaconMats).forEach(m => m.color.setHex(0x10B981));
@@ -9331,20 +10011,23 @@ function resetLiveSimulation(fullReset = true) {
         telemXReset.textContent = 'STANDBY';
         telemXReset.className = 'font-black text-amber-300 font-mono text-xs';
     }
-    document.getElementById('telemetry-door').textContent = 'STANDBY';
-    document.getElementById('telemetry-elevator').textContent = '0.55 m';
+    const tDoor = document.getElementById('telemetry-door');
+    if (tDoor) tDoor.textContent = 'STANDBY';
+    const tEl = document.getElementById('telemetry-elevator');
+    if (tEl) tEl.textContent = '0.55 m';
 
     if (fullReset) {
         updateStepperUI(1);
         const progEl = document.getElementById('sim-progress-pct');
         if (progEl) progEl.textContent = '0%';
-        const bStart = document.getElementById('btn-start-text');
-        if (bStart) bStart.textContent = 'JALANKAN SIMULASI LIVE';
         const pIcon = document.getElementById('scrub-play-icon');
         if (pIcon) pIcon.className = 'fa-solid fa-play text-[11px]';
-        document.getElementById('hud-stage-name').textContent = 'STANDBY';
-        document.getElementById('hud-cargo-title').textContent = 'Siap menerima instruksi jalankan simulasi.';
-        addSimLog('🔄 Seluruh posisi peralatan terminal di-reset ke awal.');
+        const stEl = document.getElementById('hud-stage-name');
+        if (stEl) stEl.textContent = 'STANDBY';
+        const cTitle = document.getElementById('hud-cargo-title');
+        if (cTitle) cTitle.textContent = 'Klik Play untuk memuat & menjalankan antrean live DB.';
+        addSimLog('🔄 Simulasi terminal di-reset.');
+        renderLiveQueueHud();
     }
     if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
 }
@@ -9403,157 +10086,82 @@ function smoothCam(px, py, pz, tx, ty, tz) {
 }
 
 function jumpToProcessStep(stepNum) {
-    if (!activeCargoData.name) {
-        activeCargoData.name = <?= json_encode($initialCargo['description'] ?? 'Vaksin & Peralatan Medis Biofarma') ?>;
-        activeCargoData.commodity = <?= json_encode($initialCargo['commodity_type'] ?? 'PHARMA') ?>;
-        activeCargoData.qty = <?= (int)($initialCargo['quantity'] ?? 48) ?>;
-        activeCargoData.weight = <?= (float)($initialCargo['declared_weight_kg'] ?? 350.0) ?>;
-        activeCargoData.maxWeight = 1588.0;
-        activeCargoData.xrayResult = <?= json_encode($initialCargo['xray_result'] ?? 'CLEARED') ?>;
-        activeCargoData.truckPlate = <?= json_encode($initialCargo['truck_plate'] ?? 'B 9482 KXA') ?>;
-        activeCargoData.driver = <?= json_encode($initialCargo['driver_name'] ?? 'Suryadi Pratama') ?>;
-        activeCargoData.awb = <?= json_encode($initialCargo['awb_number'] ?? '126-88492019') ?>;
+    const step = Math.min(6, Math.max(1, Number(stepNum || 1)));
+    const fj = getFocusedJob();
+
+    if (!fj) {
+        runFallbackDemoJob();
     }
 
-    // Lompat ke tahap setelah X-Ray: terapkan keputusan AI Agent bila sudah tersedia
-    if (stepNum >= 4 && pendingAgent && !agentRevealed) applyAgentDecision();
+    const job = getFocusedJob();
+    if (!job) return;
 
-    if (activeCargoData.xrayResult === 'SUSPECT') {
-        cBox1.material = MAT.cardboardBoxSuspect;
-        cTag.material.color.setHex(0xEF4444);
-    } else {
-        cBox1.material = MAT.cardboardBox;
-        cTag.material.color.setHex(0x0CA1AF);
+    if (!job.replayOnly) {
+        // Kargo DB real tetap berjalan sesuai urutan tahap linear 1..7 agar konsisten dengan database; arahkan kamera saja.
+        const camMap = { 1: 'dock', 2: 'rfid', 3: 'xray', 4: 'xray', 5: 'scale', 6: 'plane' };
+        setCameraView(camMap[step] || 'iso');
+        addSimLog(`📷 [KAMERA TAHAP ${step}] Mengarahkan sudut pandang ke stasiun Tahap ${step} (Antrean DB ${job.awb} berjalan berurutan).`);
+        return;
     }
 
-    simActive = true;
     isSimPaused = false;
-    simPhase = stepNum;
-    simProgress = 0;
+    simActive = true;
+    job.phase = step;
+    job.progress = 0;
+    job.finished = false;
+    const bayX = BAY_X_COORDS[job.bay] ?? -5.0;
 
-    // Reset base elements
-    redAlarmStrobe.intensity = 0;
-    xrayScanLight.intensity = 0;
-    if (typeof resetDiverters === 'function') resetDiverters();
-    activeCargoGroup._divSoundPlayed = false;
-    if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
-    if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
-    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0;
-    airsideShutter.position.y = 2.1;
-
-    if (stepNum === 1) {
-        truckGroup.rotation.y = 0;
-        truckGroup.position.set(-5.0, 0, -82.0);
-        truckGroup._prevDist = 0;
-        truckGroup._gateOpenedLog = false;
-        truckGroup._reverseLog = false;
-        if (typeof boomInPivot !== 'undefined' && boomInPivot) boomInPivot.rotation.z = 0;
-        if (typeof laneSignalInMat !== 'undefined' && laneSignalInMat) laneSignalInMat.color.setHex(0xEF4444);
-        if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) truckBrakeLightMat.color.setHex(0x991B1B);
-        if (typeof truckSteerPivots !== 'undefined') truckSteerPivots.forEach(p => { p.rotation.y = 0; });
-        truckBedPallet.visible = true;
-        truckBedBox.visible = true;
-        tDoorL.rotation.y = 0;
-        tDoorR.rotation.y = 0;
-        activeCargoGroup.visible = false;
+    if (step === 1) {
+        job.truckState = 'APPROACH';
+        job.truckRig.group.visible = true;
+        job.truckRig.group.rotation.y = 0;
+        job.truckRig.group.position.set(-5.0, 0, -82.0);
+        job.truckRig.tDoorL.rotation.y = 0;
+        job.truckRig.tDoorR.rotation.y = 0;
+        job.truckRig.bedPal.visible = true;
+        job.truckRig.bedBox.visible = true;
+        job.cargoRig.group.visible = false;
         setCameraView('dock');
-        addSimLog(`⏩ [JUMP] Melompat ke Tahap 1: Truk ${activeBayNum} Masuk Gerbang Keamanan menuju Bay ${activeBayNum}.`);
-    } else if (stepNum === 2) {
-        truckGroup.rotation.y = Math.PI;
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckBedPallet.visible = false;
-        truckBedBox.visible = false;
-        tDoorL.rotation.y = -Math.PI * 0.65;
-        tDoorR.rotation.y = Math.PI * 0.65;
-        activeCargoGroup.visible = true;
-        activeCargoGroup.position.set(-5.0, 0.65, -27.5);
-        palWoodGroup.visible = true;
-        palUldGroup.visible = false;
-        if (typeof rfidBeaconMat !== 'undefined' && rfidBeaconMat) rfidBeaconMat.color.setHex(0x10B981);
-        const telemR = document.getElementById('telemetry-rfid');
-        if (telemR) {
-            telemR.textContent = 'VERIFIED';
-            telemR.className = 'font-black text-emerald-400 font-mono text-xs';
-        }
+    } else if (step === 2) {
+        job.truckState = 'DOCKED';
+        job.truckRig.group.visible = true;
+        job.truckRig.group.rotation.y = Math.PI;
+        job.truckRig.group.position.set(bayX, 0, -42.15);
+        job.truckRig.tDoorL.rotation.y = -Math.PI * 0.65;
+        job.truckRig.tDoorR.rotation.y = Math.PI * 0.65;
+        job.truckRig.bedPal.visible = false;
+        job.truckRig.bedBox.visible = false;
+        job.cargoRig.group.visible = true;
+        job.cargoRig.group.position.set(bayX, 0.65, -39.75);
+        job.cargoRig.palWoodGroup.visible = true;
+        job.cargoRig.palUldGroup.visible = false;
         setCameraView('rfid');
-        addSimLog(`⏩ [JUMP] Melompat ke Tahap 2: Validasi RFID Portal & Pembongkaran Kargo.`);
-    } else if (stepNum === 3) {
-        truckGroup.rotation.y = Math.PI;
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckBedPallet.visible = false;
-        truckBedBox.visible = false;
-        tDoorL.rotation.y = -Math.PI * 0.65;
-        tDoorR.rotation.y = Math.PI * 0.65;
-        activeCargoGroup.visible = true;
-        activeCargoGroup.position.set(-5.0, 0.65, -27.5);
-        palWoodGroup.visible = true;
-        palUldGroup.visible = false;
+    } else if (step === 3 || step === 4) {
+        job.cargoRig.group.visible = true;
+        job.cargoRig.palWoodGroup.visible = true;
+        job.cargoRig.palUldGroup.visible = false;
+        job.cargoRig.group.position.set(step === 3 ? -5.0 : getActiveXrayX(job.bay), 0.65, step === 3 ? -27.5 : -14.8);
         setCameraView('xray');
-        addSimLog(`⏩ [JUMP] Melompat ke Tahap 3: Pemeriksaan X-Ray AVSEC (Line ${activeBayNum}).`);
-    } else if (stepNum === 4) {
-        truckGroup.rotation.y = Math.PI;
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckBedPallet.visible = false;
-        truckBedBox.visible = false;
-        tDoorL.rotation.y = -Math.PI * 0.65;
-        tDoorR.rotation.y = Math.PI * 0.65;
-        activeCargoGroup.visible = true;
-        activeCargoGroup.position.set(getActiveXrayX(), 0.65, -14.8);
-        palWoodGroup.visible = true;
-        palUldGroup.visible = false;
-        setCameraView('xray');
-        if (activeCargoData.xrayResult === 'SUSPECT') {
-            updateStepperUI(4, 4);
-            addSimLog(`⏩ [JUMP] Melompat ke Tahap 4: Pengalihan ke Ruang Karantina.`);
-        } else {
-            updateStepperUI(4);
-            addSimLog(`⏩ [JUMP] Melompat ke Tahap 4: Central Storage & Perakitan ULD.`);
-        }
-    } else if (stepNum === 5) {
-        pendingLoadmaster = null;
-        loadmasterFailed = false;
-        loadmasterStarted = false;
-        loadmasterRevealed = false;
-        loadmasterThinkShown = false;
-        liveActualWeightKg = null;
-        truckGroup.rotation.y = Math.PI;
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckBedPallet.visible = false;
-        truckBedBox.visible = false;
-        tDoorL.rotation.y = -Math.PI * 0.65;
-        tDoorR.rotation.y = Math.PI * 0.65;
-        activeCargoGroup.visible = true;
-        activeCargoGroup.position.set(0.0, 0.65, 8.0);
-        palWoodGroup.visible = false;
-        palUldGroup.visible = true;
-        updateScaleDisplayTexture(0, activeCargoData.maxWeight, 'WEIGHING');
+    } else if (step === 5) {
+        job.cargoRig.group.visible = true;
+        job.cargoRig.palWoodGroup.visible = false;
+        job.cargoRig.palUldGroup.visible = true;
+        job.cargoRig.group.position.set(0.0, 0.65, 8.0);
         setCameraView('scale');
-        addSimLog(`⏩ [JUMP] Melompat ke Tahap 5: Penimbangan ULD Lantai 15T.`);
-    } else if (stepNum === 6) {
-        truckGroup.rotation.y = Math.PI;
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckBedPallet.visible = false;
-        truckBedBox.visible = false;
-        tDoorL.rotation.y = -Math.PI * 0.65;
-        tDoorR.rotation.y = Math.PI * 0.65;
-        activeCargoGroup.visible = true;
-        activeCargoGroup.position.set(35.0, 0.65, 8.0);
-        palWoodGroup.visible = false;
-        palUldGroup.visible = true;
+    } else if (step === 6) {
+        job.cargoRig.group.visible = true;
+        job.cargoRig.palWoodGroup.visible = false;
+        job.cargoRig.palUldGroup.visible = true;
+        job.cargoRig.group.position.set(35.0, 0.65, 8.0);
         airsideShutter.position.y = 5.2;
-        updateScaleDisplayTexture(activeCargoData.weight, activeCargoData.maxWeight, 'PASS');
-        if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = -Math.PI * 0.42;
         setCameraView('plane');
-        addSimLog(`⏩ [JUMP] Melompat ke Tahap 6: Elevasi High-Loader & Muat Boeing 777F.`);
     }
-    updateStepperUI(stepNum);
+
+    syncFocusedCargoData(job);
+    renderLiveQueueHud();
+    updateStepperUI(step);
     updateTimelineHUD();
-    const bStart = document.getElementById('btn-start-text');
-    if (bStart) bStart.textContent = 'ULANGI SIMULASI LIVE';
-    const bPause = document.getElementById('btn-pause');
-    if (bPause) bPause.innerHTML = '<i class="fa-solid fa-pause text-[10px]"></i> <span>Pause</span>';
-    const pIcon = document.getElementById('scrub-play-icon');
-    if (pIcon) pIcon.className = 'fa-solid fa-pause text-[11px]';
+    addSimLog(`⏩ [JUMP DEMO] Melompat ke Tahap ${step} pada simulasi demo ${job.awb}.`);
 }
 
 function onTimelineScrubClick(event, containerEl) {
@@ -9570,29 +10178,34 @@ function updateTimelineHUD() {
     const scrubStage = document.getElementById('scrub-stage-label');
     const playIcon = document.getElementById('scrub-play-icon');
 
-    if (!simActive && simPhase === 0) {
+    const fj = getFocusedJob();
+    const phase = fj ? fj.phase : 0;
+    const prog = fj ? fj.progress : 0;
+    const anyActive = liveJobs.some(j => !j.finished);
+
+    if (!fj || (!anyActive && phase === 0)) {
         if (progressFill) progressFill.style.width = '0%';
         if (scrubPct) scrubPct.textContent = '0%';
-        if (scrubStage) scrubStage.textContent = 'Standby - Siap Mulai';
+        if (scrubStage) scrubStage.textContent = pendingDbQueue.length > 0 ? 'Memuat Antrean...' : 'Standby - Siap Mulai';
         if (playIcon) playIcon.className = 'fa-solid fa-play text-[11px]';
         return;
     }
 
     const stageNames = [
         '',
-        `Tahap 1: Truk ${activeBayNum} Mundur ke Bay ${activeBayNum}`,
-        `Tahap 2: Docking Bay ${activeBayNum} & Scan RFID`,
-        'Tahap 3: Bongkar Kargo & X-Ray AVSEC',
-        activeCargoData.xrayResult === 'SUSPECT' ? 'Tahap 3B: Isolasi Karantina' : 'Tahap 4: Storage & Build-up ULD',
+        `Tahap 1: Truk ${fj.truckPlate} → Bay ${fj.bay}`,
+        `Tahap 2: Docking Bay ${fj.bay} & Scan RFID`,
+        `Tahap 3: X-Ray AVSEC Line ${fj.bay}`,
+        fj.xrayResult === 'SUSPECT' ? 'Tahap 3B: Isolasi Karantina' : 'Tahap 4: Storage & Build-up ULD',
         'Tahap 5: Penimbangan Smart Scale 15T',
         'Tahap 6: Elevasi High-Loader & Muat 777F'
     ];
 
-    if (scrubStage) scrubStage.textContent = stageNames[simPhase] || 'Proses Terminal';
+    if (scrubStage) scrubStage.textContent = stageNames[phase] || 'Proses Terminal';
 
-    const basePct = ((simPhase - 1) / 6) * 100;
-    const stepPct = (Math.min(1.0, simProgress) / 6) * 100;
-    const totalPct = Math.min(100, Math.round(basePct + stepPct));
+    const basePct = ((Math.max(1, phase) - 1) / 6) * 100;
+    const stepPct = (Math.min(1.0, prog) / 6) * 100;
+    const totalPct = fj.finished ? 100 : Math.min(100, Math.round(basePct + stepPct));
 
     if (progressFill) progressFill.style.width = totalPct + '%';
     if (scrubPct) scrubPct.textContent = totalPct + '%';
@@ -9600,7 +10213,7 @@ function updateTimelineHUD() {
     if (mainPct) mainPct.textContent = totalPct + '%';
 
     if (playIcon) {
-        if (isSimPaused || !simActive) {
+        if (isSimPaused || !anyActive) {
             playIcon.className = 'fa-solid fa-play text-[11px]';
         } else {
             playIcon.className = 'fa-solid fa-pause text-[11px]';
@@ -9881,7 +10494,7 @@ function animate() {
 
     updateAmbientWarehouseActivity(isSimPaused ? 0 : Math.min(delta, 0.1) * Math.max(1.0, simSpeed), elapsedSec);
 
-    if (simActive && !isSimPaused) {
+    if (liveJobs && liveJobs.length > 0) {
         updateSimulationPipeline(dt);
     }
 
@@ -9895,8 +10508,9 @@ function animate() {
         }
     }
 
-    // Putar Roller Konveyor saat kargo sedang bergerak di atasnya
-    if (simActive && !isSimPaused && simPhase >= 3 && simPhase <= 6) {
+    // Putar Roller Konveyor saat ada kargo sedang bergerak di atasnya
+    const anyCargoOnConveyor = !isSimPaused && liveJobs.some(j => !j.finished && j.phase >= 2 && j.phase <= 6);
+    if (anyCargoOnConveyor) {
         animatedRollers.forEach(r => {
             if (r.axis === 'x') {
                 r.mesh.rotation.x += dt * 6.5 * (r.dir || 1);
@@ -10038,16 +10652,16 @@ const TRUCK_MANEUVER_PATHS = (() => {
     const nrm = (x, z) => { const l = Math.hypot(x, z); return [x / l, z / l]; };
     const d1 = nrm(-0.46, -0.888), pStop1 = [-29.8, -53.8], p2_1 = [pStop1[0] - 4.5 * d1[0], pStop1[1] - 4.5 * d1[1]];
     const d2 = nrm(-0.38, -0.925), pStop2 = [-11.2, -55.0], p2_2 = [pStop2[0] - 4.8 * d2[0], pStop2[1] - 4.8 * d2[1]];
-    const dB2Mid = nrm(0.28, 0.960), pB2Mid = [4.0, -54.0];
-    const pB2In  = [pB2Mid[0] - 4.2 * dB2Mid[0], pB2Mid[1] - 4.2 * dB2Mid[1]];
-    const pB2Out = [pB2Mid[0] + 4.2 * dB2Mid[0], pB2Mid[1] + 4.2 * dB2Mid[1]];
+    const dB2Mid = nrm(0.24, 0.971), pB2Mid = [-1.4, -53.5];
+    const pB2In  = [pB2Mid[0] - 3.8 * dB2Mid[0], pB2Mid[1] - 3.8 * dB2Mid[1]];
+    const pB2Out = [pB2Mid[0] + 3.8 * dB2Mid[0], pB2Mid[1] + 3.8 * dB2Mid[1]];
     const d3 = nrm(0.45, -0.893),  pStop3 = [25.2, -53.2],  p2_3 = [pStop3[0] - 4.5 * d3[0], pStop3[1] - 4.5 * d3[1]];
 
     return {
         1: {
             fwd: buildTruckBezierSpline([
-                [[-5, -82], [-5, -76], [-5, -70], [-5, -64]],
-                [[-5, -64], [-5, -54.5], [-11.5, -50.2], [-19.5, -50.2]],
+                [[-5.5, -118], [-5.5, -96], [-5.5, -78], [-5.5, -62]],
+                [[-5.5, -62], [-5.5, -54.0], [-11.5, -50.2], [-19.5, -50.2]],
                 [[-19.5, -50.2], [-24.5, -50.2], p2_1, pStop1]
             ]),
             rev: buildTruckBezierSpline([
@@ -10056,10 +10670,10 @@ const TRUCK_MANEUVER_PATHS = (() => {
         },
         2: {
             fwd: buildTruckBezierSpline([
-                [[-5, -82], [-5, -76], [-5, -70], [-5, -64]],
-                [[-5, -64], [-5, -58.5], pB2In, pB2Mid],
-                [pB2Mid, pB2Out, [6.2, -46.5], [-2.5, -46.5]],
-                [[-2.5, -46.5], [-8.5, -46.5], p2_2, pStop2]
+                [[-5.5, -118], [-5.5, -96], [-5.5, -78], [-5.5, -62]],
+                [[-5.5, -62], [-5.5, -57.5], pB2In, pB2Mid],
+                [pB2Mid, pB2Out, [0.4, -47.0], [-4.8, -46.5]],
+                [[-4.8, -46.5], [-8.8, -46.5], p2_2, pStop2]
             ]),
             rev: buildTruckBezierSpline([
                 [pStop2, p2_2, [-5.0, -47.2], [-5.0, -42.15]]
@@ -10067,9 +10681,9 @@ const TRUCK_MANEUVER_PATHS = (() => {
         },
         3: {
             fwd: buildTruckBezierSpline([
-                [[-5, -82], [-5, -76], [-5, -70], [-5, -64]],
-                [[-5, -64], [-5, -54.5], [2.5, -49.5], [12.0, -49.5]],
-                [[12.0, -49.5], [19.0, -49.5], p2_3, pStop3]
+                [[-5.5, -118], [-5.5, -96], [-5.5, -78], [-5.5, -62]],
+                [[-5.5, -62], [-5.5, -54.5], [2.5, -49.2], [12.0, -49.2]],
+                [[12.0, -49.2], [19.0, -49.5], p2_3, pStop3]
             ]),
             rev: buildTruckBezierSpline([
                 [pStop3, p2_3, [22.0, -47.2], [22.0, -42.15]]
@@ -10077,6 +10691,69 @@ const TRUCK_MANEUVER_PATHS = (() => {
         }
     };
 })();
+
+function checkTruckYield(job, candX, candZ, dirX, dirZ, isDeparting) {
+    for (const o of liveJobs) {
+        if (!o || o.id === job.id || !o.truckRig || !o.truckRig.group.visible) continue;
+        const oPos = o.truckRig.group.position;
+        const dx = oPos.x - candX;
+        const dz = oPos.z - candZ;
+        const dist = Math.hypot(dx, dz);
+
+        const oIsDocked = (o.phase === 2 && o.truckState === 'DOCKED');
+        const oIsActive = (o.phase === 1 || o.truckState === 'DEPARTING');
+
+        // 1. Jaga jarak konvoi berurutan di jalur yang sama / searah (16.5m center-to-center = ~4.7m gap aman)
+        if (oIsActive) {
+            const ahead = dx * dirX + dz * dirZ;
+            const lat = Math.abs(dx * dirZ - dz * dirX);
+            const oRot = o.truckRig.group.rotation.y;
+            const oDirX = Math.sin(oRot);
+            const oDirZ = Math.cos(oRot);
+            const sameDir = (dirX * oDirX + dirZ * oDirZ) > 0.35;
+            if (sameDir && ahead > -1.0 && ahead < 16.5 && lat < 4.4) {
+                return true;
+            }
+        }
+
+        // 2. Prioritas persimpangan di apron (Z > -67): truk keluar diprioritaskan; sesama truk antre sesuai urutan
+        if (candZ > -67.0 && oPos.z > -67.0 && !oIsDocked && dist < 13.5) {
+            if (!isDeparting && o.truckState === 'DEPARTING') {
+                return true;
+            }
+            if (!isDeparting && o.phase === 1 && (o.progress > job.progress + 0.001 || (Math.abs(o.progress - job.progress) <= 0.001 && o.id < job.id))) {
+                return true;
+            }
+            if (isDeparting && o.truckState === 'DEPARTING' && (o.departProgress > job.departProgress + 0.001 || (Math.abs(o.departProgress - job.departProgress) <= 0.001 && o.id < job.id))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function sampleDepartureState(bayX, dp) {
+    let x = bayX, z = -42.15, dx = 0, dz = -1;
+    if (dp < 0.22) {
+        const u = easeInOutQuad(dp / 0.22);
+        x = bayX;
+        z = THREE.MathUtils.lerp(-42.15, -53.5, u);
+        dx = 0; dz = -1;
+    } else if (dp < 0.50) {
+        const u = easeInOutQuad((dp - 0.22) / 0.28);
+        x = THREE.MathUtils.lerp(bayX, 3.85, u);
+        z = THREE.MathUtils.lerp(-53.5, -62.0, u);
+        dx = 3.85 - bayX;
+        dz = -8.5;
+    } else {
+        const u = easeInOutQuad((dp - 0.50) / 0.50);
+        x = 3.85;
+        z = THREE.MathUtils.lerp(-62.0, -126.0, u);
+        dx = 0; dz = -1;
+    }
+    const dl = Math.hypot(dx, dz) || 1;
+    return { x, z, dx: dx / dl, dz: dz / dl };
+}
 
 function updateGateBoomByTruckZ(zPos, inForwardStage) {
     if (typeof boomInPivot === 'undefined' || !boomInPivot) return;
@@ -10099,241 +10776,424 @@ function updateGateBoomByTruckZ(zPos, inForwardStage) {
     }
 }
 
-function updateSimulationPipeline(dt) {
-    if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+function updateTruckDeparture(job, dt) {
+    if (!job || job.truckState !== 'DEPARTING' || !job.truckRig) return;
+    const rig = job.truckRig;
+    const bayX = BAY_X_COORDS[job.bay] ?? -5.0;
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 1: TRUK MASUK GERBANG KEAMANAN -> MANUVER YARD -> MUNDUR KE DERMAGA
-    // ═════════════════════════════════════════════════════════════════════════
-    if (simPhase === 1) {
-        const pathPlan = TRUCK_MANEUVER_PATHS[activeBayNum] || TRUCK_MANEUVER_PATHS[2];
-        simProgress += dt * 0.068;
+    // Tutup pintu belakang trailer
+    const closeT = Math.min(1.0, Math.max(0.05, job.departProgress) * 4.5);
+    rig.tDoorL.rotation.y = THREE.MathUtils.lerp(-Math.PI * 0.65, 0, closeT);
+    rig.tDoorR.rotation.y = THREE.MathUtils.lerp(Math.PI * 0.65, 0, closeT);
+    if (rig.reverseSpot) rig.reverseSpot.intensity = 0;
+    rig.revMat.color.setHex(0x334155);
 
-        const p = Math.min(1.0, simProgress);
-        const stageEl = document.getElementById('hud-stage-name');
-        let curX = -5.0, curZ = -82.0;
-        let steerAngle = 0;
+    const stepDp = Math.min(1.0, job.departProgress + dt * 0.145);
+    const cand = sampleDepartureState(bayX, stepDp);
+    const blocked = checkTruckYield(job, cand.x, cand.z, cand.dx, cand.dz, true);
 
-        if (p < 0.65) {
-            // Sub-tahap 1A: Melintas palang gerbang keamanan & bermanuver maju menuju titik henti mundur
-            if (stageEl) stageEl.innerHTML = `TAHAP 1: TRUK ${activeBayNum} MASUK YARD <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">DRIVE</span>`;
-            const uFwd = easeInOutQuad(p / 0.65);
-            const sample = evalTruckSpline(pathPlan.fwd, uFwd);
-            curX = sample.x;
-            curZ = sample.z;
-            truckGroup.position.set(curX, 0, curZ);
-            truckGroup.rotation.y = Math.atan2(sample.dx, sample.dz);
+    if (blocked) {
+        rig.brakeMat.color.setHex(0xFF2222);
+        return;
+    }
 
-            // Roda berputar maju proporsional jarak tempuh
-            const ds = Math.max(0, sample.s - (truckGroup._prevDist || 0));
-            truckGroup._prevDist = sample.s;
-            truckWheels.forEach(w => { w.rotation.x += ds / 0.50; });
-            steerAngle = THREE.MathUtils.clamp(-sample.kappa * 6.5, -0.42, 0.42);
+    job.departProgress = stepDp;
+    rig.brakeMat.color.setHex(0x991B1B);
+    rig.group.position.set(cand.x, 0, cand.z);
+    rig.group.rotation.y = lerpAngleRad(rig.group.rotation.y, Math.atan2(cand.dx, cand.dz), Math.min(1, dt * 8));
+    rig.wheels.forEach(w => { w.rotation.x += dt * 8.0; });
 
-            // Lampu rem menyala lembut menjelang berhenti di titik P_stop
-            if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) {
-                truckBrakeLightMat.color.setHex(p > 0.56 ? 0xFF2222 : 0x991B1B);
+    // Bebaskan bay dermaga segera setelah truk keluar melewati Z = -48.5
+    if (cand.z < -48.5 && bayTruckBusy[job.bay] === job.id) {
+        bayTruckBusy[job.bay] = null;
+        if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
+        tryDispatchFromQueue();
+    }
+
+    if (job.departProgress >= 1.0) {
+        rig.group.visible = false;
+        job.truckState = 'DEPARTED';
+        if (bayTruckBusy[job.bay] === job.id) {
+            bayTruckBusy[job.bay] = null;
+            if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
+            tryDispatchFromQueue();
+        }
+    }
+}
+
+function updateGateAndTerminalSignals() {
+    // 1. Inbound Boom Barrier: angkat jika ADA truk yang sedang masuk melalui gerbang (-81 .. -58.5)
+    let maxInLift = 0;
+    liveJobs.forEach(j => {
+        if (!j.truckRig || !j.truckRig.group.visible) return;
+        if (j.phase === 1 && j.progress < 0.72) {
+            const zPos = j.truckRig.group.position.z;
+            const xPos = j.truckRig.group.position.x;
+            if (xPos < -1.0 && zPos >= -82.0 && zPos <= -58.5) {
+                let lift = 0;
+                if (zPos >= -82.0 && zPos < -76.5) lift = easeInOutQuad((zPos + 82.0) / 5.5);
+                else if (zPos >= -76.5 && zPos <= -64.5) lift = 1.0;
+                else if (zPos > -64.5 && zPos <= -58.5) lift = 1.0 - easeInOutQuad((zPos + 64.5) / 6.0);
+                if (lift > maxInLift) maxInLift = lift;
             }
-            if (typeof reverseSpot !== 'undefined') reverseSpot.intensity = 0;
-            if (typeof reverseLightMat !== 'undefined') reverseLightMat.color.setHex(0x334155);
-            updateGateBoomByTruckZ(curZ, true);
+        }
+    });
+    if (typeof boomInPivot !== 'undefined' && boomInPivot) {
+        boomInPivot.rotation.z = THREE.MathUtils.lerp(boomInPivot.rotation.z, -Math.PI * 0.44 * maxInLift, 0.22);
+    }
+    if (typeof laneSignalInMat !== 'undefined' && laneSignalInMat) {
+        laneSignalInMat.color.setHex(maxInLift > 0.35 ? 0x10B981 : 0xEF4444);
+    }
 
-            if (!truckGroup._gateOpenedLog && curZ >= -79.5) {
-                truckGroup._gateOpenedLog = true;
-                addSimLog(`🚧 [GATEHOUSE ACCESS] Palang gerbang terbuka untuk Truk ${activeBayNum} (${activeCargoData.truckPlate}) menuju Apron Bay ${activeBayNum}.`);
+    // 2. Outbound Boom Barrier: angkat jika ADA truk departing di Jalur Keluar (-58 .. -84)
+    let maxOutLift = 0;
+    liveJobs.forEach(j => {
+        if (j.truckState === 'DEPARTING' && j.truckRig && j.truckRig.group.visible) {
+            const zPos = j.truckRig.group.position.z;
+            const xPos = j.truckRig.group.position.x;
+            if (xPos > 0.5 && zPos <= -58.0 && zPos >= -84.0) {
+                let lift = 1.0;
+                if (zPos > -64.0) lift = easeInOutQuad((-58.0 - zPos) / 6.0);
+                else if (zPos < -77.0) lift = easeInOutQuad((zPos + 84.0) / 7.0);
+                if (lift > maxOutLift) maxOutLift = lift;
             }
-        } else if (p < 0.72) {
-            // Sub-tahap 1B: Berhenti sejenak di titik henti, rem aktif & pindah gigi mundur (R)
-            if (stageEl) stageEl.innerHTML = `TAHAP 1: PERSIAPAN MUNDUR BAY ${activeBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SHIFT R</span>`;
-            const stopSample = evalTruckSpline(pathPlan.fwd, 1.0);
-            curX = stopSample.x;
-            curZ = stopSample.z;
-            truckGroup.position.set(curX, 0, curZ);
-            truckGroup.rotation.y = Math.atan2(stopSample.dx, stopSample.dz);
-            truckGroup._prevDist = 0;
+        }
+    });
+    if (typeof boomOutPivot !== 'undefined' && boomOutPivot) {
+        boomOutPivot.rotation.z = THREE.MathUtils.lerp(boomOutPivot.rotation.z, Math.PI * 0.44 * maxOutLift, 0.22);
+    }
+    if (typeof laneSignalOutMat !== 'undefined' && laneSignalOutMat) {
+        laneSignalOutMat.color.setHex(maxOutLift > 0.35 ? 0x10B981 : 0xEF4444);
+    }
 
-            const revStartSample = evalTruckSpline(pathPlan.rev, 0.0);
-            steerAngle = THREE.MathUtils.clamp(revStartSample.kappa * 6.5, -0.42, 0.42);
-            if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) truckBrakeLightMat.color.setHex(0xFF2222);
-            if (typeof reverseSpot !== 'undefined') reverseSpot.intensity = (p > 0.685) ? 2.4 : 0;
-            if (typeof reverseLightMat !== 'undefined') reverseLightMat.color.setHex((p > 0.685) ? 0xFFFFFF : 0x334155);
-            updateGateBoomByTruckZ(curZ, false);
+    // 3. Portal RFID AIDC
+    const rfidScanning = liveJobs.some(j => !j.finished && j.phase === 2 && j.cargoRig && j.cargoRig.group.visible && j.cargoRig.group.position.z >= -31.0);
+    if (typeof rfidWaveMesh !== 'undefined' && rfidWaveMesh) {
+        if (rfidScanning) {
+            rfidWaveMesh.visible = true;
+            rfidWaveMesh.position.set(0, 0.05, 0);
+            rfidWaveMesh.material.opacity = Math.sin(Date.now() * 0.02) * 0.3 + 0.7;
+            rfidWaveMesh.scale.setScalar(1 + ((Date.now() * 0.003) % 2.2));
+        } else {
+            rfidWaveMesh.material.opacity = 0;
+        }
+    }
+    if (typeof rfidScanCurtain !== 'undefined' && rfidScanCurtain) {
+        rfidScanCurtain.visible = rfidScanning;
+        if (rfidScanning) rfidScanCurtain.material.opacity = 0.28 + Math.sin(Date.now() * 0.025) * 0.2;
+    }
+    if (typeof rfidBeaconMat !== 'undefined' && rfidBeaconMat) {
+        rfidBeaconMat.color.setHex(rfidScanning ? 0x00F5FF : (liveJobs.some(j => j.stage2Synced) ? 0x10B981 : 0x0CA1AF));
+    }
+    if (typeof rfidPointLight !== 'undefined' && rfidPointLight) rfidPointLight.intensity = rfidScanning ? 3.5 : 0;
+    const telemR = document.getElementById('telemetry-rfid');
+    if (telemR) {
+        if (rfidScanning) {
+            telemR.textContent = 'SCANNING...';
+            telemR.className = 'font-black text-amber-300 font-mono text-xs animate-pulse';
+        } else if (liveJobs.some(j => j.phase >= 3)) {
+            telemR.textContent = 'VERIFIED';
+            telemR.className = 'font-black text-emerald-400 font-mono text-xs';
+        }
+    }
 
-            if (!truckGroup._reverseLog && p > 0.685) {
-                truckGroup._reverseLog = true;
-                addSimLog(`⏪ [REVERSING] Truk ${activeBayNum} masuk gigi mundur menuju garis parkir Dermaga Bay ${activeBayNum}.`);
+    // 4. X-Ray Beacons & Red Alarm Strobe
+    let anyXrayTunnel = null;
+    [1, 2, 3].forEach(line => {
+        const lx = getActiveXrayX(line);
+        const inLine = liveJobs.find(j => !j.finished && j.phase === 3 && j.bay === line && j.cargoRig && j.cargoRig.group.position.z >= -21.6 && j.cargoRig.group.position.z <= -16.4 && Math.abs(j.cargoRig.group.position.x - lx) < 0.6);
+        if (xrBeaconMats[line]) {
+            xrBeaconMats[line].color.setHex(inLine && inLine.xrayResult === 'SUSPECT' ? 0xEF4444 : (inLine ? 0x00F5FF : 0x10B981));
+        }
+        if (inLine) anyXrayTunnel = { job: inLine, lx };
+    });
+    if (anyXrayTunnel) {
+        xrayScanLight.position.set(anyXrayTunnel.lx, 2.5, -19.0);
+        xrayScanLight.intensity = 3.6 + Math.sin(Date.now() * 0.035) * 2.2;
+    } else {
+        xrayScanLight.intensity = 0;
+    }
+
+    const anySuspectAlarm = liveJobs.some(j => j.xrayResult === 'SUSPECT' && ((j.phase === 3 && j.avsecApplied) || (j.phase === 4 && !j.finished)));
+    redAlarmStrobe.intensity = anySuspectAlarm ? ((Math.sin(Date.now() * 0.02) > 0) ? 6.5 : 0.8) : 0;
+
+    // 5. Diverter Arm & Pintu Palka / High-Loader saat idle
+    const anyDiverting = liveJobs.find(j => !j.finished && j.phase === 4 && j.xrayResult === 'SUSPECT');
+    if (anyDiverting) {
+        const t = Math.min(1.0, anyDiverting.progress);
+        const divStart = (anyDiverting.bay === 1) ? 0.22 : 0.08;
+        const divEnd = (anyDiverting.bay === 1) ? 0.52 : 0.30;
+        if (t >= divStart && t <= divEnd) {
+            const pushT = Math.sin(((t - divStart) / (divEnd - divStart)) * Math.PI);
+            setDiverterPush(anyDiverting.bay, pushT);
+            if (!anyDiverting._divSoundPlayed && pushT > 0.25) {
+                anyDiverting._divSoundPlayed = true;
+                playSound('hydraulic');
             }
         } else {
-            // Sub-tahap 1C: Mundur presisi mengikuti kurva halus masuk ke Bay Dermaga
-            if (stageEl) stageEl.innerHTML = `TAHAP 1: TRUK ${activeBayNum} KE BAY ${activeBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">REVERSING</span>`;
-            const uRev = easeInOutQuad((p - 0.72) / 0.28);
+            resetDiverters();
+        }
+    } else {
+        resetDiverters();
+    }
+
+    const anyLoading = liveJobs.some(j => !j.finished && j.phase === 6);
+    if (!anyLoading) {
+        if (hlElevatorGroup && hlElevatorGroup.position.y > 0.56) {
+            const nextY = THREE.MathUtils.lerp(hlElevatorGroup.position.y, 0.55, 0.08);
+            hlElevatorGroup.position.y = nextY;
+            if (updateHighLoaderScissors) updateHighLoaderScissors(nextY);
+        }
+        if (planeCargoDoorHatch && planeCargoDoorHatch.rotation.z < -0.02) {
+            planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, 0, 0.08);
+        }
+        if (airsideShutter && airsideShutter.position.y > 2.15) {
+            airsideShutter.position.y = THREE.MathUtils.lerp(airsideShutter.position.y, 2.1, 0.06);
+        }
+    }
+}
+
+function updateSingleJobTick(job, dt, focusedId) {
+    if (!job || job.finished) return;
+    const bayNum = job.bay;
+    const bayX = BAY_X_COORDS[bayNum] ?? -5.0;
+    const tRig = job.truckRig;
+    const cRig = job.cargoRig;
+    const isFocused = (job.id === focusedId);
+
+    if (job.truckState === 'DEPARTING') {
+        updateTruckDeparture(job, dt);
+    }
+
+    // ─── FASE 1: TRUK MASUK JALUR KEDATANGAN (-5.5) -> MANUVER YARD -> MUNDUR KE DERMAGA
+    if (job.phase === 1) {
+        const pathPlan = TRUCK_MANEUVER_PATHS[bayNum] || TRUCK_MANEUVER_PATHS[2];
+        const candP = Math.min(1.0, job.progress + dt * 0.048);
+        let p = job.progress;
+        let curX = tRig.group.position.x, curZ = tRig.group.position.z, steerAngle = 0;
+
+        if (p < 0.68) {
+            const uCandFwd = easeInOutQuad(Math.min(1.0, candP / 0.68));
+            const candSample = evalTruckSpline(pathPlan.fwd, uCandFwd);
+            const isBlocked = checkTruckYield(job, candSample.x, candSample.z, candSample.dx, candSample.dz, false);
+
+            if (isBlocked) {
+                tRig.brakeMat.color.setHex(0xFF2222);
+                if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+                tRig.revMat.color.setHex(0x334155);
+                if (isFocused) {
+                    const stEl = document.getElementById('hud-stage-name');
+                    if (stEl) stEl.innerHTML = `ANTRE BERURUTAN JALUR MASUK <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SAFE GAP</span>`;
+                }
+            } else {
+                job.progress = candP;
+                p = candP;
+                curX = candSample.x; curZ = candSample.z;
+                tRig.group.position.set(curX, 0, curZ);
+                tRig.group.rotation.y = Math.atan2(candSample.dx, candSample.dz);
+                const ds = Math.max(0, candSample.s - (tRig.group._prevDist || 0));
+                tRig.group._prevDist = candSample.s;
+                tRig.wheels.forEach(w => { w.rotation.x += ds / 0.50; });
+                steerAngle = THREE.MathUtils.clamp(-candSample.kappa * 6.5, -0.42, 0.42);
+                tRig.brakeMat.color.setHex(p > 0.60 ? 0xFF2222 : 0x991B1B);
+                if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+                tRig.revMat.color.setHex(0x334155);
+
+                if (isFocused) {
+                    const stEl = document.getElementById('hud-stage-name');
+                    if (stEl) stEl.innerHTML = `TAHAP 1: TRUK ${job.truckPlate} → BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">INBOUND LANE</span>`;
+                }
+
+                if (!job._gateOpenedLog && curZ >= -79.5) {
+                    job._gateOpenedLog = true;
+                    addSimLog(`🚧 [GATE ACCESS] Truk ${job.truckPlate} (${job.awb}) melintasi Jalur Kedatangan menuju ${job.dockSlot}.`);
+                }
+            }
+        } else if (p < 0.74) {
+            job.progress = candP;
+            p = candP;
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `TAHAP 1: PERSIAPAN MUNDUR BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SHIFT R</span>`;
+            }
+            const stopSample = evalTruckSpline(pathPlan.fwd, 1.0);
+            curX = stopSample.x; curZ = stopSample.z;
+            tRig.group.position.set(curX, 0, curZ);
+            tRig.group.rotation.y = Math.atan2(stopSample.dx, stopSample.dz);
+            tRig.group._prevDist = 0;
+            const revStartSample = evalTruckSpline(pathPlan.rev, 0.0);
+            steerAngle = THREE.MathUtils.clamp(revStartSample.kappa * 6.5, -0.42, 0.42);
+            tRig.brakeMat.color.setHex(0xFF2222);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = (p > 0.705) ? 2.4 : 0;
+            tRig.revMat.color.setHex((p > 0.705) ? 0xFFFFFF : 0x334155);
+
+            if (!job._reverseLog && p > 0.705) {
+                job._reverseLog = true;
+                addSimLog(`⏪ [REVERSING] ${job.truckPlate} mundur presisi masuk ke ${job.dockSlot}.`);
+            }
+        } else {
+            job.progress = candP;
+            p = candP;
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `TAHAP 1: TRUK ${job.truckPlate} KE BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">REVERSING</span>`;
+            }
+            const uRev = easeInOutQuad(Math.min(1.0, (p - 0.74) / 0.26));
             const sample = evalTruckSpline(pathPlan.rev, uRev);
-            curX = sample.x;
-            curZ = sample.z;
-            truckGroup.position.set(curX, 0, curZ);
-            // Mundur: bagian belakang mengikuti tangent (dx, dz), sehingga hidung kabin mengarah ke (-dx, -dz)
-            truckGroup.rotation.y = Math.atan2(-sample.dx, -sample.dz);
-
-            const ds = Math.max(0, sample.s - (truckGroup._prevDist || 0));
-            truckGroup._prevDist = sample.s;
-            truckWheels.forEach(w => { w.rotation.x -= ds / 0.50; });
+            curX = sample.x; curZ = sample.z;
+            tRig.group.position.set(curX, 0, curZ);
+            tRig.group.rotation.y = Math.atan2(-sample.dx, -sample.dz);
+            const ds = Math.max(0, sample.s - (tRig.group._prevDist || 0));
+            tRig.group._prevDist = sample.s;
+            tRig.wheels.forEach(w => { w.rotation.x -= ds / 0.50; });
             steerAngle = THREE.MathUtils.clamp(sample.kappa * 6.5, -0.42, 0.42);
-
-            if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) {
-                truckBrakeLightMat.color.setHex(p > 0.94 ? 0xFF2222 : 0x991B1B);
-            }
-            if (typeof reverseSpot !== 'undefined') reverseSpot.intensity = 2.8;
-            if (typeof reverseLightMat !== 'undefined') {
-                reverseLightMat.color.setHex((Math.sin(Date.now() * 0.015) > 0) ? 0xFFFFFF : 0xAAAAAA);
-            }
-            updateGateBoomByTruckZ(curZ, false);
+            tRig.brakeMat.color.setHex(p > 0.94 ? 0xFF2222 : 0x991B1B);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 2.8;
+            tRig.revMat.color.setHex((Math.sin(Date.now() * 0.015) > 0) ? 0xFFFFFF : 0xAAAAAA);
         }
 
-        if (typeof truckSteerPivots !== 'undefined') {
-            truckSteerPivots.forEach(pv => { pv.rotation.y = THREE.MathUtils.lerp(pv.rotation.y, steerAngle, Math.min(1, dt * 8)); });
-        }
+        tRig.steerPivots.forEach(pv => { pv.rotation.y = THREE.MathUtils.lerp(pv.rotation.y, steerAngle, Math.min(1, dt * 8)); });
 
-        if (simCameraMode === 'follow' && !isUserInteracting) {
+        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
             const camX = curX - 11.5;
             const camZ = Math.min(curZ - 13.5, -55.0);
             camera.position.lerp(new THREE.Vector3(camX, 11.2, camZ), dt * 2.8);
             controls.target.lerp(new THREE.Vector3(curX, 2.0, curZ + 2.5), dt * 2.8);
         }
 
-        if (simProgress >= 1.0) {
-            truckGroup.position.set(activeBayX, 0, -42.15);
-            truckGroup.rotation.y = Math.PI;
-            truckGroup._prevDist = 0;
-            updateGateBoomByTruckZ(-42.15, false);
-            if (typeof truckSteerPivots !== 'undefined') truckSteerPivots.forEach(pv => { pv.rotation.y = 0; });
-            if (typeof truckBrakeLightMat !== 'undefined' && truckBrakeLightMat) truckBrakeLightMat.color.setHex(0x991B1B);
-            if (typeof reverseSpot !== 'undefined') reverseSpot.intensity = 0;
-            if (typeof reverseLightMat !== 'undefined') reverseLightMat.color.setHex(0x334155);
-            simPhase = 2;
-            simProgress = 0;
-            updateStepperUI(2);
+        if (job.progress >= 1.0) {
+            tRig.group.position.set(bayX, 0, -42.15);
+            tRig.group.rotation.y = Math.PI;
+            tRig.group._prevDist = 0;
+            tRig.steerPivots.forEach(pv => { pv.rotation.y = 0; });
+            tRig.brakeMat.color.setHex(0x991B1B);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+            tRig.revMat.color.setHex(0x334155);
+
+            if (!job.stage1Synced) {
+                job.stage1Synced = true;
+                queueDbStageSync(job, 1);
+            }
+            job.truckState = 'DOCKED';
+            job.phase = 2;
+            job.progress = 0;
             playSound('beep');
-            addSimLog(`📡 [DOCKING BAY ${activeBayNum}] Truk ${activeBayNum} (${activeCargoData.truckPlate}) berhasil merapat di Bay ${activeBayNum}. Membaca Tag GS1 SSCC-18...`);
-            showMilestone(`DOCKING BAY ${activeBayNum}`, `Truk ${activeCargoData.truckPlate} merapat di Bay ${activeBayNum}. Membaca RFID Manifest.`);
+            addSimLog(`📡 [DOCKING BAY ${bayNum}] ${job.truckPlate} (${job.awb}) merapat di ${job.dockSlot}.`);
+            if (isFocused) {
+                updateStepperUI(2);
+                showMilestone(`DOCKING ${job.dockSlot}`, `Truk ${job.truckPlate} tiba. Sinkron DB Stage 2 (ARRIVED).`);
+            }
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 2: BONGKAR KARGO & VALIDASI SCAN AIDC RFID PORTAL
-    // ═════════════════════════════════════════════════════════════════════════
-    else if (simPhase === 2) {
-        document.getElementById('hud-stage-name').innerHTML = 'TAHAP 2: VALIDASI RFID &amp; UNLOAD KARGO <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold animate-pulse">SCANNING RFID</span>';
-        simProgress += dt * (activeBayNum === 2 ? 0.075 : 0.058);
-        truckGroup.position.set(activeBayX, 0, -42.15);
-        truckGroup.rotation.y = Math.PI;
+    // ─── FASE 2: BONGKAR KARGO & VALIDASI SCAN AIDC RFID PORTAL
+    else if (job.phase === 2) {
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = 'TAHAP 2: VALIDASI RFID &amp; UNLOAD KARGO <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold animate-pulse">SCANNING RFID</span>';
+        }
+        job.progress += dt * (bayNum === 2 ? 0.075 : 0.062);
+        tRig.group.position.set(bayX, 0, -42.15);
+        tRig.group.rotation.y = Math.PI;
 
-        // Pintu belakang trailer truk terbuka mulus ke samping luar
-        const doorT = easeOutQuad(Math.min(1.0, simProgress * 2.5));
-        tDoorL.rotation.y = THREE.MathUtils.lerp(0, -Math.PI * 0.65, doorT);
-        tDoorR.rotation.y = THREE.MathUtils.lerp(0, Math.PI * 0.65, doorT);
+        const doorT = easeOutQuad(Math.min(1.0, job.progress * 2.5));
+        tRig.tDoorL.rotation.y = THREE.MathUtils.lerp(0, -Math.PI * 0.65, doorT);
+        tRig.tDoorR.rotation.y = THREE.MathUtils.lerp(0, Math.PI * 0.65, doorT);
 
-        // Kargo dikeluarkan dari bak truk Bay terpilih & bergabung menuju gerbang RFID (-5.0, -27.0)
-        if (simProgress > 0.10) {
-            truckBedPallet.visible = false;
-            truckBedBox.visible = false;
-            activeCargoGroup.visible = true;
-            palWoodGroup.visible = true;
-            palUldGroup.visible = false;
+        if (job.progress > 0.10) {
+            tRig.bedPal.visible = false;
+            tRig.bedBox.visible = false;
+            cRig.group.visible = true;
+            cRig.palWoodGroup.visible = true;
+            cRig.palUldGroup.visible = false;
 
-            const cargoT = Math.min(1.0, (simProgress - 0.10) / 0.90);
-            let curX = -5.0;
-            let curZ = -27.5;
-            if (activeBayNum === 2) {
+            const cargoT = Math.min(1.0, (job.progress - 0.10) / 0.90);
+            let curX = -5.0, curZ = -27.5;
+            if (bayNum === 2) {
                 curX = -5.0;
                 curZ = THREE.MathUtils.lerp(-39.75, -27.5, easeInOutQuad(cargoT));
             } else if (cargoT < 0.30) {
-                curX = activeBayX;
+                curX = bayX;
                 curZ = THREE.MathUtils.lerp(-39.75, -31.0, easeInOutQuad(cargoT / 0.30));
             } else if (cargoT < 0.78) {
-                curX = THREE.MathUtils.lerp(activeBayX, -5.0, easeInOutQuad((cargoT - 0.30) / 0.48));
+                curX = THREE.MathUtils.lerp(bayX, -5.0, easeInOutQuad((cargoT - 0.30) / 0.48));
                 curZ = -31.0;
             } else {
                 curX = -5.0;
                 curZ = THREE.MathUtils.lerp(-31.0, -27.5, easeInOutQuad((cargoT - 0.78) / 0.22));
             }
-            activeCargoGroup.position.set(curX, 0.65, curZ);
+            cRig.group.position.set(curX, 0.65, curZ);
 
-            // Efek Pemindaian RFID saat kargo mendekati & berada di portal (-31.0 s.d. -27.5)
-            if (curZ >= -31.0) {
-                const scanIntensity = Math.sin(Date.now() * 0.02) * 0.3 + 0.7;
-                rfidWaveMesh.visible = true;
-                rfidWaveMesh.position.set(0, 0.05, 0); // Presisi di tengah gerbang
-                rfidWaveMesh.material.opacity = scanIntensity;
-                rfidWaveMesh.scale.setScalar(1 + ((Date.now() * 0.003) % 2.2));
-
-                if (rfidScanCurtain) {
-                    rfidScanCurtain.visible = true;
-                    rfidScanCurtain.material.opacity = 0.28 + Math.sin(Date.now() * 0.025) * 0.2;
-                }
-                if (rfidBeaconMat) rfidBeaconMat.color.setHex(0x00F5FF);
-                if (rfidPointLight) rfidPointLight.intensity = 3.5;
-
-                const telemR = document.getElementById('telemetry-rfid');
-                if (telemR) {
-                    telemR.textContent = 'SCANNING...';
-                    telemR.className = 'font-black text-amber-300 font-mono text-xs animate-pulse';
-                }
-
-                if (curZ >= -29.0 && !activeCargoGroup._rfidBeeped) {
-                    activeCargoGroup._rfidBeeped = true;
-                    playSound('beep');
-                    addSimLog(`📡 [RFID SCAN] Tag GS1 SSCC terdeteksi di Portal AIDC: e-AWB ${activeCargoData.awb} valid!`);
+            if (curZ >= -29.0 && !job._rfidBeeped) {
+                job._rfidBeeped = true;
+                playSound('beep');
+                addSimLog(`📡 [RFID SCAN] Tag GS1 SSCC ${job.awb} terbaca di Portal AIDC!`);
+                if (!job.stage2Synced) {
+                    job.stage2Synced = true;
+                    queueDbStageSync(job, 2);
                 }
             }
         }
 
-        // Kamera mengikuti pergerakan kargo dari feeder bay menuju Portal RFID (-5.0, -27.5)
-        if (simCameraMode === 'follow' && !isUserInteracting) {
-            const trackX = activeCargoGroup.visible ? activeCargoGroup.position.x : activeBayX;
-            const trackZ = activeCargoGroup.visible ? activeCargoGroup.position.z : -35.0;
+        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
+            const trackX = cRig.group.visible ? cRig.group.position.x : bayX;
+            const trackZ = cRig.group.visible ? cRig.group.position.z : -35.0;
             camera.position.lerp(new THREE.Vector3(trackX + 8.5, 6.5, trackZ + 7.5), dt * 2.8);
             controls.target.lerp(new THREE.Vector3(trackX, 1.8, trackZ), dt * 2.8);
         }
 
-        if (simProgress >= 1.0) {
-            activeCargoGroup._rfidBeeped = false;
-            activeCargoGroup.position.set(-5.0, 0.65, -27.5);
-            if (rfidBeaconMat) rfidBeaconMat.color.setHex(0x10B981); // Hijau sukses verifikasi
-            if (rfidScanCurtain) rfidScanCurtain.visible = false;
-            if (rfidWaveMesh) rfidWaveMesh.material.opacity = 0;
-            if (rfidPointLight) rfidPointLight.intensity = 0;
+        if (job.progress >= 1.0) {
+            cRig.group.position.set(-5.0, 0.65, -27.5);
+            if (!job.stage2Synced) { job.stage2Synced = true; queueDbStageSync(job, 2); }
+            if (!job.stage3Synced) { job.stage3Synced = true; queueDbStageSync(job, 3); }
 
-            const telemR = document.getElementById('telemetry-rfid');
-            if (telemR) {
-                telemR.textContent = 'VERIFIED';
-                telemR.className = 'font-black text-emerald-400 font-mono text-xs';
+            // Truk selesai bongkar → langsung berangkat keluar agar bay dapat menerima truk berikutnya
+            if (job.truckState === 'DOCKED' || job.truckState === 'APPROACH') {
+                job.truckState = 'DEPARTING';
+                job.departProgress = 0;
             }
 
-            simPhase = 3;
-            simProgress = 0;
-            updateStepperUI(3);
-            addSimLog(`✅ [RFID VERIFIED] Tag RFID e-AWB ${activeCargoData.awb} lolos verifikasi. Meluncur ke Terowongan X-Ray Line ${activeBayNum}.`);
-            showMilestone('VALIDASI RFID SELESAI', `e-AWB ${activeCargoData.awb} terverifikasi di CMS. Menuju X-Ray Line ${activeBayNum}.`, 'fa-wifi');
+            job.phase = 3;
+            job.progress = 0;
+            addSimLog(`✅ [CMS MATCHED] ${job.awb} masuk X-Ray Line ${bayNum}. Truk ${job.truckPlate} keluar dermaga.`);
+            if (isFocused) {
+                updateStepperUI(3);
+                showMilestone('RFID & CMS TERVERIFIKASI', `${job.awb} menuju X-Ray Line ${bayNum}. Truk ${job.truckPlate} selesai bongkar!`);
+                renderAgentPanelForJob(job);
+            }
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 3: PEMERIKSAAN DUAL-VIEW X-RAY SCREENING (LINE 1 / 2 / 3)
-    // ═════════════════════════════════════════════════════════════════════════
-    else if (simPhase === 3) {
-        const lineX = getActiveXrayX();
-        document.getElementById('hud-stage-name').innerHTML = `TAHAP 3: PEMERIKSAAN X-RAY LINE ${activeBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SCANNING</span>`;
-        simProgress += dt * (activeBayNum === 2 ? 0.082 : 0.068);
-        agentTickXray(); // AI Agent AVSEC: Perceive → Think → Act
+    // ─── FASE 3: PEMERIKSAAN DUAL-VIEW X-RAY SCREENING (LINE 1 / 2 / 3)
+    else if (job.phase === 3) {
+        const lineX = getActiveXrayX(bayNum);
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = `TAHAP 3: X-RAY LINE ${bayNum} (${job.awb}) <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">AI AVSEC</span>`;
+        }
 
-        const t = Math.min(1.0, simProgress);
-        let curX = -5.0;
-        let curZ = -27.5;
-        if (activeBayNum === 2) {
+        if (!job.stage4Started && job.progress >= 0.08) {
+            job.stage4Started = true;
+            job.avsecWaitStart = Date.now();
+            if (job.replayOnly) {
+                job.avsecApplied = true;
+            } else {
+                queueDbStageSync(job, 4, { avsec_decision: job.xrayResult });
+            }
+        }
+
+        job.progress += dt * (bayNum === 2 ? 0.082 : 0.072);
+        if (job.progress >= 0.50 && !job.avsecApplied) {
+            const timedOut = job.avsecWaitStart && (Date.now() - job.avsecWaitStart) > 14000;
+            if (timedOut) job.avsecApplied = true;
+            else job.progress = 0.50;
+        }
+
+        const t = Math.min(1.0, job.progress);
+        let curX = -5.0, curZ = -27.5;
+        if (bayNum === 2) {
             curX = -5.0;
-            curZ = (t < 0.50)
-                ? THREE.MathUtils.lerp(-27.5, -19.0, easeInOutQuad(t / 0.50))
-                : THREE.MathUtils.lerp(-19.0, -14.8, easeInOutQuad((t - 0.50) / 0.50));
+            curZ = (t < 0.50) ? THREE.MathUtils.lerp(-27.5, -19.0, easeInOutQuad(t / 0.50)) : THREE.MathUtils.lerp(-19.0, -14.8, easeInOutQuad((t - 0.50) / 0.50));
         } else if (t < 0.14) {
             curX = -5.0;
             curZ = THREE.MathUtils.lerp(-27.5, -24.5, easeInOutQuad(t / 0.14));
@@ -10347,70 +11207,48 @@ function updateSimulationPipeline(dt) {
             curX = lineX;
             curZ = THREE.MathUtils.lerp(-19.0, -14.8, easeInOutQuad((t - 0.50) / 0.50));
         }
-        activeCargoGroup.position.set(curX, 0.65, curZ);
+        cRig.group.position.set(curX, 0.65, curZ);
 
-        // Laser scan beam dan lampu terowongan pemindai X-Ray Line aktif
-        xrayScanLight.position.set(lineX, 2.5, -19.0);
-        if (curZ >= -21.6 && curZ <= -16.4 && Math.abs(curX - lineX) < 0.5) {
-            xrayScanLight.intensity = 3.6 + Math.sin(Date.now() * 0.035) * 2.2;
-            getActiveXrBeaconMat().color.setHex(activeCargoData.xrayResult === 'SUSPECT' ? 0xEF4444 : 0x10B981);
-        } else {
-            xrayScanLight.intensity = 0;
-        }
-
-        if (simCameraMode === 'follow' && !isUserInteracting) {
+        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
             camera.position.lerp(new THREE.Vector3(curX + 6.5, 6.5, curZ + 5.5), dt * 2.8);
             controls.target.lerp(new THREE.Vector3(curX, 1.6, curZ), dt * 2.8);
         }
 
-        if (simProgress >= 1.0) {
-            xrayScanLight.intensity = 0;
-            activeCargoGroup.position.set(lineX, 0.65, -14.8);
-            simPhase = 4;
-            simProgress = 0;
-            activeCargoGroup._divSoundPlayed = false;
-
-            if (activeCargoData.xrayResult === 'SUSPECT') {
-                updateStepperUI(4, 4);
-                redAlarmStrobe.intensity = 6.0;
-                addSimLog(`🚨 [X-RAY ALERT] Terdeteksi anomali berbahaya (${activeCargoData.name}) di Line ${activeBayNum}! Diverter mengalihkan kargo ke Ruang Karantina!`, true);
-                showMilestone('BAHAN BERBAHAYA TERDETEKSI', 'Anomali X-Ray! Diverter mendorong kargo ke Ruang Karantina (3B).', 'fa-triangle-exclamation', true);
+        if (job.progress >= 1.0) {
+            cRig.group.position.set(lineX, 0.65, -14.8);
+            job.phase = 4;
+            job.progress = 0;
+            job._divSoundPlayed = false;
+            if (job.xrayResult === 'SUSPECT') {
+                playSound('alert');
+                addSimLog(`🚨 [AVSEC ALERT] ${job.awb} SUSPECT di Line ${bayNum}! Dialihkan ke Ruang Karantina.`, true);
+                if (isFocused) {
+                    updateStepperUI(4, 4);
+                    showMilestone('KARANTINA AVSEC', `${job.awb} terdeteksi SUSPECT → Ruang Karantina (3B).`, 'fa-triangle-exclamation', true);
+                }
             } else {
-                updateStepperUI(4);
                 playSound('pass');
-                addSimLog(`✅ [X-RAY PASS] Kargo dinyatakan AMAN (CLEARED) di Line ${activeBayNum}. Menerbitkan sertifikat CSD. Mengalir ke Central Storage.`);
-                showMilestone('X-RAY CLEARED', 'Kargo aman dan diterbitkan CSD. Meluncur lurus ke Central Storage.');
+                addSimLog(`✅ [AVSEC PASS] ${job.awb} dinyatakan CLEARED di Line ${bayNum}.`);
+                if (isFocused) {
+                    updateStepperUI(4);
+                    showMilestone('X-RAY CLEARED', `${job.awb} aman → Central Storage & Build-Up ULD.`);
+                }
             }
+            if (isFocused) renderAgentPanelForJob(job);
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 4: PERCABANGAN (RUANG KARANTINA vs CENTRAL STORAGE)
-    // ═════════════════════════════════════════════════════════════════════════
-    else if (simPhase === 4) {
-        const lineX = getActiveXrayX();
-        if (activeCargoData.xrayResult === 'SUSPECT') {
-            // ─── CABANG BERBAHAYA: MANIFOLD -12.0 -> RUANG KARANTINA 3B ───
-            document.getElementById('hud-stage-name').innerHTML = 'TAHAP 3B: ISOLASI RUANG KARANTINA <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">HOLD</span>';
-            simProgress += dt * (activeBayNum === 1 ? 0.068 : 0.080);
-
-            const t = Math.min(1.0, simProgress);
-            const divStart = (activeBayNum === 1) ? 0.22 : 0.08;
-            const divEnd   = (activeBayNum === 1) ? 0.52 : 0.30;
-            if (t >= divStart && t <= divEnd) {
-                const pushT = Math.sin(((t - divStart) / (divEnd - divStart)) * Math.PI);
-                setDiverterPush(activeBayNum, pushT);
-                if (!activeCargoGroup._divSoundPlayed && pushT > 0.25) {
-                    activeCargoGroup._divSoundPlayed = true;
-                    playSound('hydraulic');
-                }
-            } else {
-                resetDiverters();
+    // ─── FASE 4: PERCABANGAN (RUANG KARANTINA vs CENTRAL STORAGE)
+    else if (job.phase === 4) {
+        const lineX = getActiveXrayX(bayNum);
+        if (job.xrayResult === 'SUSPECT') {
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = 'TAHAP 3B: ISOLASI KARANTINA <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">HOLD</span>';
             }
-
-            let curX = lineX;
-            let curY = 0.65;
-            let curZ = -12.0;
+            job.progress += dt * (bayNum === 1 ? 0.068 : 0.080);
+            const t = Math.min(1.0, job.progress);
+            let curX = lineX, curY = 0.65, curZ = -12.0;
             if (t < 0.14) {
                 curX = lineX;
                 curZ = THREE.MathUtils.lerp(-14.8, -12.0, easeInOutQuad(t / 0.14));
@@ -10423,253 +11261,288 @@ function updateSimulationPipeline(dt) {
                 curY = THREE.MathUtils.lerp(0.65, 1.05, u);
                 curZ = -12.0;
             }
-            activeCargoGroup.position.set(curX, curY, curZ);
+            cRig.group.position.set(curX, curY, curZ);
 
-            redAlarmStrobe.intensity = (Math.sin(Date.now() * 0.02) > 0) ? 6.5 : 0.8;
-
-            if (simCameraMode === 'follow' && !isUserInteracting) {
+            if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
                 camera.position.lerp(new THREE.Vector3(curX - 7.0, 7.5, -3.0), dt * 2.8);
                 controls.target.lerp(new THREE.Vector3(curX, 1.8, -12.0), dt * 2.8);
             }
 
-            if (simProgress >= 1.0) {
-                resetDiverters();
-                activeCargoGroup.position.copy(WAYPOINTS.cargoQuarantineTable);
-                simActive = false;
-                addSimLog(`🛑 [KARANTINA COMPLETE] Kargo ${activeCargoData.name} diisolasi di Ruang Karantina. DILARANG ke Pesawat!`, true);
-
-                const agentModalHtml = pendingAgent
-                    ? `<p><strong>🤖 Keputusan AI Agent:</strong> ${agentEsc(pendingAgent.headline)}</p>
-                       <p class="text-xs text-slate-300"><strong>Regulasi:</strong> ${agentEsc((pendingAgent.regulation_refs || []).join(' · '))}</p>`
-                    : `<p><strong>Hasil X-Ray:</strong> Terdeteksi bahan berbahaya / anomali kerapatan fisik.</p>`;
-
-                Swal.fire({
-                    title: 'BARANG DITAHAN DI RUANG KARANTINA!',
-                    html: `<div class="text-left text-sm space-y-2">
-                        <p class="text-rose-500 font-bold">⚠️ STATUS: SUSPECT &amp; HOLD (LOCATION 3B)</p>
-                        <p><strong>Nama Barang:</strong> ${agentEsc(activeCargoData.name)}</p>
-                        ${agentModalHtml}
-                        <p><strong>Protokol Lapangan:</strong> Kargo telah dialihkan oleh diverter arm ke Ruang Karantina untuk pemeriksaan sekunder ETD &amp; investigasi kepolisian. <em>Kargo dilarang keras dimuat ke pesawat!</em></p>
-                    </div>`,
-                    icon: 'error',
-                    background: '#0D1C42',
-                    color: '#FFFFFF',
-                    confirmButtonColor: '#EF4444',
-                    confirmButtonText: 'Tutup &amp; Evaluasi'
-                });
+            if (job.progress >= 1.0) {
+                cRig.group.position.copy(WAYPOINTS.cargoQuarantineTable);
+                job.quarantined = true;
+                job.finished = true;
+                addSimLog(`🛑 [KARANTINA] ${job.awb} dikunci di Ruang Karantina. Antrean lain tetap berjalan!`, true);
+                showMilestone('DITAHAN DI KARANTINA', `${job.awb} dikarantina (AVSEC HOLD).`, 'fa-shield-halved', true);
+                renderLiveQueueHud();
+                tryDispatchFromQueue();
             }
         } else {
-            // ─── CABANG AMAN: MERGE KE CENTRAL STORAGE & PERAKITAN ULD ───
-            document.getElementById('hud-stage-name').innerHTML = 'TAHAP 4: STORAGE &amp; PERAKITAN ULD <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">BUILD-UP</span>';
-            simProgress += dt * (activeBayNum === 2 ? 0.075 : 0.068);
-            const t = Math.min(1.0, simProgress);
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = 'TAHAP 4: STORAGE &amp; PERAKITAN ULD <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">BUILD-UP</span>';
+            }
+            const prevP = job.progress;
+            job.progress = Math.min(1.0, prevP + dt * (bayNum === 2 ? 0.075 : 0.068));
+            const t = job.progress;
 
-            if (activeBayNum === 2) {
-                if (t < 0.55) {
-                    const subT = easeInOutQuad(t / 0.55);
-                    activeCargoGroup.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-14.8, 8.0, subT));
-                } else if (t < 0.78) {
-                    const subT = easeInOutQuad((t - 0.55) / 0.23);
-                    activeCargoGroup.position.set(THREE.MathUtils.lerp(-5.0, 0.0, subT), 0.65, 8.0);
-                } else {
-                    activeCargoGroup.position.set(0.0, 0.65, 8.0);
-                    const buildT = (t - 0.78) / 0.22;
-                    if (buildT > 0.4) {
-                        palWoodGroup.visible = false;
-                        palUldGroup.visible = true;
-                    }
+            if (bayNum === 2) {
+                if (t < 0.55) cRig.group.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-14.8, 8.0, easeInOutQuad(t / 0.55)));
+                else if (t < 0.78) cRig.group.position.set(THREE.MathUtils.lerp(-5.0, 0.0, easeInOutQuad((t - 0.55) / 0.23)), 0.65, 8.0);
+                else {
+                    cRig.group.position.set(0.0, 0.65, 8.0);
+                    if ((t - 0.78) / 0.22 > 0.4) { cRig.palWoodGroup.visible = false; cRig.palUldGroup.visible = true; }
                 }
             } else {
-                if (t < 0.10) {
-                    activeCargoGroup.position.set(lineX, 0.65, THREE.MathUtils.lerp(-14.8, -12.0, easeInOutQuad(t / 0.10)));
-                } else if (t < 0.28) {
-                    activeCargoGroup.position.set(THREE.MathUtils.lerp(lineX, -5.0, easeInOutQuad((t - 0.10) / 0.18)), 0.65, -12.0);
-                } else if (t < 0.62) {
-                    activeCargoGroup.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-12.0, 8.0, easeInOutQuad((t - 0.28) / 0.34)));
-                } else if (t < 0.80) {
-                    activeCargoGroup.position.set(THREE.MathUtils.lerp(-5.0, 0.0, easeInOutQuad((t - 0.62) / 0.18)), 0.65, 8.0);
-                } else {
-                    activeCargoGroup.position.set(0.0, 0.65, 8.0);
-                    const buildT = (t - 0.80) / 0.20;
-                    if (buildT > 0.4) {
-                        palWoodGroup.visible = false;
-                        palUldGroup.visible = true;
-                    }
+                if (t < 0.10) cRig.group.position.set(lineX, 0.65, THREE.MathUtils.lerp(-14.8, -12.0, easeInOutQuad(t / 0.10)));
+                else if (t < 0.28) cRig.group.position.set(THREE.MathUtils.lerp(lineX, -5.0, easeInOutQuad((t - 0.10) / 0.18)), 0.65, -12.0);
+                else if (t < 0.62) cRig.group.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-12.0, 8.0, easeInOutQuad((t - 0.28) / 0.34)));
+                else if (t < 0.80) cRig.group.position.set(THREE.MathUtils.lerp(-5.0, 0.0, easeInOutQuad((t - 0.62) / 0.18)), 0.65, 8.0);
+                else {
+                    cRig.group.position.set(0.0, 0.65, 8.0);
+                    if ((t - 0.80) / 0.20 > 0.4) { cRig.palWoodGroup.visible = false; cRig.palUldGroup.visible = true; }
                 }
             }
 
-            if (simCameraMode === 'follow' && !isUserInteracting) {
-                camera.position.lerp(new THREE.Vector3(activeCargoGroup.position.x + 8.5, 8.5, activeCargoGroup.position.z + 9.5), dt * 2.8);
-                controls.target.lerp(new THREE.Vector3(activeCargoGroup.position.x, 1.6, activeCargoGroup.position.z), dt * 2.8);
+            if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
+                camera.position.lerp(new THREE.Vector3(cRig.group.position.x + 8.5, 8.5, cRig.group.position.z + 9.5), dt * 2.8);
+                controls.target.lerp(new THREE.Vector3(cRig.group.position.x, 1.6, cRig.group.position.z), dt * 2.8);
             }
 
-            if (simProgress >= 1.0) {
-                palWoodGroup.visible = false;
-                palUldGroup.visible = true;
-                simPhase = 5;
-                simProgress = 0;
-                updateStepperUI(5);
-                addSimLog(`📦 [BUILD-UP] Kargo dirakit ke Kontainer ULD AKE sesuai Center of Gravity (CoG). Siap ditimbang.`);
-                showMilestone('PERAKITAN ULD SELESAI', 'Kontainer ULD AKE siap meluncur ke Smart Scale 15T.');
+            if (t >= 1.0) {
+                cRig.palWoodGroup.visible = false;
+                cRig.palUldGroup.visible = true;
+                const scaleBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 5);
+                if (!scaleBusy) {
+                    job.phase = 5;
+                    job.progress = 0;
+                    addSimLog(`📦 [BUILD-UP] ${job.awb} dirakit ke ULD AKE. Menuju Smart Scale 15T.`);
+                    if (isFocused) {
+                        updateStepperUI(5);
+                        renderAgentPanelForJob(job);
+                        showMilestone('PERAKITAN ULD SELESAI', `${job.awb} masuk Smart Scale 15T.`);
+                    }
+                }
             }
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 5: PENIMBANGAN ULD LANTAI 15 TON (SMART FLOOR SCALE)
-    // ═════════════════════════════════════════════════════════════════════════
-    else if (simPhase === 5) {
-        document.getElementById('hud-stage-name').innerHTML = 'TAHAP 5: PENIMBANGAN ULD 15T <span class="text-[8px] px-1.5 py-0.5 rounded bg-purple-500/30 text-purple-200 font-extrabold">AI LOADMASTER</span>';
-        simProgress += dt * 0.080;
-        agentTickWeighing();
+    // ─── FASE 5: PENIMBANGAN ULD LANTAI 15 TON (SMART FLOOR SCALE)
+    else if (job.phase === 5) {
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = 'TAHAP 5: PENIMBANGAN ULD 15T <span class="text-[8px] px-1.5 py-0.5 rounded bg-purple-500/30 text-purple-200 font-extrabold">AI LOADMASTER</span>';
+        }
 
-        const targetWt = liveActualWeightKg || activeCargoData.weight;
-        const curX = THREE.MathUtils.lerp(0.0, 35.0, easeInOutQuad(Math.min(1.0, simProgress)));
-        activeCargoGroup.position.x = curX;
-        activeCargoGroup.position.z = 8.0;
+        if (!job.stage5Started && job.progress >= 0.30) {
+            job.stage5Started = true;
+            job.scaleWaitStart = Date.now();
+            if (job.replayOnly) {
+                job.loadmasterApplied = true;
+            } else {
+                queueDbStageSync(job, 5);
+            }
+        }
+        if (!job.stage6Started && job.progress >= 0.80 && (job.loadmasterApplied || job.replayOnly)) {
+            job.stage6Started = true;
+            if (!job.replayOnly) {
+                queueDbStageSync(job, 6);
+            }
+        }
 
-        // Penghitung berat aktif pada display digital timbangan (termasuk tare kontainer AKE 75 kg di gross)
+        job.progress = Math.min(1.0, job.progress + dt * 0.080);
+        if (job.progress >= 0.94 && !job.replayOnly) {
+            const ready = (job.loadmasterApplied && job.stage6Started && (job.dbStage >= 7 || job.overloadRejected));
+            const timedOut = job.scaleWaitStart && (Date.now() - job.scaleWaitStart) > 14000;
+            if (!ready && !timedOut) {
+                job.progress = 0.94;
+            }
+        }
+
+        const targetWt = job.actualWeightKg || job.weight;
+        const curX = THREE.MathUtils.lerp(0.0, 35.0, easeInOutQuad(Math.min(1.0, job.progress)));
+        cRig.group.position.set(curX, 0.65, 8.0);
+
         if (curX > 18.0) {
             const countT = (curX - 18.0) / 17.0;
             const dynamicKg = THREE.MathUtils.lerp(0, targetWt, Math.min(1.0, countT * 1.25));
-            updateScaleDisplayTexture(dynamicKg, activeCargoData.maxWeight, 'WEIGHING');
-            document.getElementById('telemetry-scale').textContent = dynamicKg.toFixed(1) + ' kg';
+            updateScaleDisplayTexture(dynamicKg, job.maxWeight, 'WEIGHING');
+            if (isFocused) {
+                const tScale = document.getElementById('telemetry-scale');
+                if (tScale) tScale.textContent = dynamicKg.toFixed(1) + ' kg';
+            }
         }
 
-        if (simCameraMode === 'follow' && !isUserInteracting) {
+        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
             camera.position.lerp(new THREE.Vector3(curX - 7.5, 7.5, 17.5), dt * 2.8);
             controls.target.lerp(new THREE.Vector3(curX, 1.8, 8.0), dt * 2.8);
         }
 
-        if (simProgress >= 1.0) {
-            if (!loadmasterRevealed) applyLoadmasterDecision();
-            const grossUld = Number(pendingLoadmaster?.gross_uld_kg ?? (targetWt + 75.0));
-            const isOverweight = !!(pendingLoadmaster?.uld_overload) || (grossUld > activeCargoData.maxWeight);
+        if (job.progress >= 0.999) {
+            const grossUld = targetWt + 75.0;
+            const isOverweight = !!job.overloadRejected || (grossUld > job.maxWeight);
 
             if (isOverweight) {
-                updateScaleDisplayTexture(targetWt, activeCargoData.maxWeight, 'OVERWEIGHT');
-                updateStepperUI(5, 5);
+                job.overloadRejected = true;
+                job.finished = true;
+                updateScaleDisplayTexture(targetWt, job.maxWeight, 'OVERWEIGHT');
                 playSound('alert');
-                simActive = false;
-                addSimLog(`⛔ [AI LOADMASTER REJECT] Gross ULD ${grossUld.toFixed(1)} kg (kargo ${targetWt} kg + tare 75 kg) melebihi kapasitas maksimum AKE (${activeCargoData.maxWeight} kg)! TOLAK MUAT!`, true);
-
-                const lmHeadline = pendingLoadmaster?.headline || `Gross ${grossUld.toFixed(1)} kg melebihi batas kontainer AKE (${activeCargoData.maxWeight} kg).`;
-                Swal.fire({
-                    title: 'AI LOADMASTER: TOLAK MUAT (OVERLOAD)!',
-                    html: `<div class="text-left text-sm space-y-2">
-                        <p class="text-rose-500 font-bold">⚠️ STATUS: OVERLOAD REJECTED (SMART SCALE 15T)</p>
-                        <p><strong>Berat Terukur IoT:</strong> <span class="text-rose-400 font-bold">${targetWt} kg</span> (+ Tare AKE 75 kg = <strong>${grossUld.toFixed(1)} kg</strong>)</p>
-                        <p><strong>Batas Maksimum ULD AKE:</strong> ${activeCargoData.maxWeight} kg</p>
-                        <p class="text-xs text-slate-300"><strong>🤖 Keputusan AI Agent:</strong> ${agentEsc(lmHeadline)}</p>
-                    </div>`,
-                    icon: 'warning',
-                    background: '#0D1C42',
-                    color: '#FFFFFF',
-                    confirmButtonColor: '#EF4444',
-                    confirmButtonText: 'Tutup'
-                });
+                addSimLog(`⛔ [AI LOADMASTER REJECT] ${job.awb}: Gross ${grossUld.toFixed(1)} kg melampaui batas ULD ${job.maxWeight} kg!`, true);
+                if (isFocused) updateStepperUI(5, 5);
+                showMilestone('OVERLOAD REJECTED', `${job.awb} ditolak ULD AKE (${grossUld.toFixed(1)} kg).`, 'fa-weight-scale', true);
+                renderLiveQueueHud();
+                tryDispatchFromQueue();
             } else {
-                updateScaleDisplayTexture(targetWt, activeCargoData.maxWeight, 'PASS');
-                playSound('pass');
-                airsideShutter.position.y = 5.2; // Buka pintu airside
+                const loaderBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 6);
+                if (!loaderBusy) {
+                    updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
+                    playSound('pass');
+                    airsideShutter.position.y = 5.2;
+                    if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
+                    if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
 
-                simPhase = 6;
-                simProgress = 0;
-                updateStepperUI(6);
-                const cgStr = pendingLoadmaster?.cg_mac ?? 28.4;
-                addSimLog(`✅ [AI LOADMASTER PASS] Aktual ${targetWt} kg (Gross ULD ${grossUld.toFixed(1)} kg, CoG ${cgStr}% MAC) aman. Gerbang Airside dibuka!`);
-                showMilestone('AI LOADMASTER PASS', `Aktual ${targetWt} kg OK (CoG ${cgStr}% MAC). Gerbang Airside terbuka!`);
+                    job.phase = 6;
+                    job.progress = 0;
+                    const heaAmtStr = job.isHea ? ('Rp ' + Number(job.heavySurchargeIdr || 250000).toLocaleString('id-ID')) : '';
+                    if (job.isHea && !job._heaPaymentAlerted) {
+                        job._heaPaymentAlerted = true;
+                        addSimLog(`💳 [NOTIFIKASI PEMBAYARAN HEA] ${job.awb} (${job.truckPlate}): Heavy Cargo (${Number(job.volumeCbm || 0).toFixed(2)} m³ / ${targetWt.toFixed(1)} kg) — Tambahan biaya ${heaAmtStr}.`, true);
+                    }
+                    addSimLog(`✅ [AI LOADMASTER PASS] ${job.awb}: ${targetWt} kg OK${job.isHea ? ` · HEA Surcharge ${heaAmtStr}` : ''}. Memasuki High-Loader ke Boeing 777F!`);
+                    if (isFocused) {
+                        updateStepperUI(6);
+                        renderAgentPanelForJob(job);
+                        if (job.isHea) {
+                            showMilestone('LOADMASTER PASS · TAMBAHAN PEMBAYARAN HEA', `${job.awb} berstatus Heavy Cargo (Vol ${Number(job.volumeCbm || 0).toFixed(2)} m³) → Tambahan biaya ${heaAmtStr}`, 'fa-credit-card', true);
+                        } else {
+                            showMilestone('AI LOADMASTER PASS', `${job.awb} siap dimuat via High-Loader!`);
+                        }
+                    }
+                }
             }
         }
     }
 
-    // ═════════════════════════════════════════════════════════════════════════
-    // FASE 6: ELEVASI HIGH-LOADER & PEMUATAN KE BOEING 777F
-    // ═════════════════════════════════════════════════════════════════════════
-    else if (simPhase === 6) {
-        document.getElementById('hud-stage-name').innerHTML = 'TAHAP 6: ELEVASI HIGH-LOADER &amp; MUAT 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">LOADING</span>';
-        simProgress += dt * 0.065;
+    // ─── FASE 6: ELEVASI HIGH-LOADER & PEMUATAN KE BOEING 777F
+    else if (job.phase === 6) {
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = 'TAHAP 6: HIGH-LOADER &amp; MUAT BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">LOADING</span>';
+        }
+        airsideShutter.position.y = 5.2;
+        job.progress += dt * 0.068;
 
-        if (simProgress < 0.28) {
-            // Sub-tahap 6A: Meluncur dari timbangan (35.0) ke platform High-Loader (63.0)
-            const subT = simProgress / 0.28;
-            activeCargoGroup.position.x = THREE.MathUtils.lerp(35.0, 63.0, easeInOutQuad(subT));
+        const tDoor = document.getElementById('telemetry-door');
+        const tElev = document.getElementById('telemetry-elevator');
+
+        if (job.progress < 0.28) {
+            const subT = job.progress / 0.28;
+            cRig.group.position.x = THREE.MathUtils.lerp(35.0, 63.0, easeInOutQuad(subT));
             if (planeCargoDoorHatch) {
-                const hatchAngle = THREE.MathUtils.lerp(0, -Math.PI * 0.44, easeOutQuad(subT));
-                planeCargoDoorHatch.rotation.z = hatchAngle;
-                document.getElementById('telemetry-door').textContent = 'OPENING (' + Math.round(subT * 100) + '%)';
-                document.getElementById('telemetry-door').className = 'font-black text-amber-300 font-mono';
+                planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(0, -Math.PI * 0.44, easeOutQuad(subT));
+                if (tDoor) {
+                    tDoor.textContent = 'OPENING (' + Math.round(subT * 100) + '%)';
+                    tDoor.className = 'font-black text-amber-300 font-mono';
+                }
             }
-        } else if (simProgress < 0.68) {
-            // Sub-tahap 6B: Platform High-Loader naik hidrolik dari 0.55m ke 3.85m
-            const subT = (simProgress - 0.28) / 0.40;
+        } else if (job.progress < 0.68) {
+            const subT = (job.progress - 0.28) / 0.40;
             const curY = THREE.MathUtils.lerp(0.55, 3.85, easeInOutCubic(subT));
             if (hlElevatorGroup) hlElevatorGroup.position.y = curY;
             if (updateHighLoaderScissors) updateHighLoaderScissors(curY);
-            activeCargoGroup.position.y = curY + 0.1;
-            document.getElementById('telemetry-elevator').textContent = curY.toFixed(2) + ' m';
-            document.getElementById('telemetry-door').textContent = 'HOLD OPEN (3.85m)';
-            document.getElementById('telemetry-door').className = 'font-black text-emerald-400 font-mono';
-
+            cRig.group.position.y = curY + 0.1;
+            if (tElev) tElev.textContent = curY.toFixed(2) + ' m';
+            if (tDoor) {
+                tDoor.textContent = 'HOLD OPEN (3.85m)';
+                tDoor.className = 'font-black text-emerald-400 font-mono';
+            }
             if (hlStrobeMeshes && hlStrobeMeshes.length) {
                 const flashOn = (Math.sin(Date.now() * 0.025) > 0);
                 hlStrobeMeshes.forEach(s => s.material.color.setHex(flashOn ? 0xFBBF24 : 0x78350F));
             }
-
             if (subT > 0.05 && subT < 0.12) playSound('hydraulic');
         } else {
-            // Sub-tahap 6C: Kontainer meluncur dari High-Loader (63.0) masuk ke palka Boeing 777F (74.0)
-            const subT = (simProgress - 0.68) / 0.32;
-            activeCargoGroup.position.x = THREE.MathUtils.lerp(63.0, 74.0, easeInOutQuad(subT));
-            activeCargoGroup.position.y = 3.95;
-            document.getElementById('telemetry-door').textContent = 'HOLD TRANSFER (' + Math.round(subT * 100) + '%)';
+            const subT = (job.progress - 0.68) / 0.32;
+            cRig.group.position.x = THREE.MathUtils.lerp(63.0, 74.0, easeInOutQuad(subT));
+            cRig.group.position.y = 3.95;
+            if (tDoor) tDoor.textContent = 'HOLD TRANSFER (' + Math.round(subT * 100) + '%)';
         }
 
-        if (simCameraMode === 'follow' && !isUserInteracting) {
+        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
             camera.position.lerp(new THREE.Vector3(50.0, 9.5, -4.0), dt * 2.8);
             controls.target.lerp(new THREE.Vector3(68.0, 3.85, 8.0), dt * 2.8);
         }
 
-        if (simProgress >= 1.0) {
-            simActive = false;
-            if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0; // Pintu palka menutup rapat
-            document.getElementById('hud-stage-name').innerHTML = 'SELESAI: TERKIRIM KE BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">LOADED &amp; SENT</span>';
-            document.getElementById('telemetry-door').textContent = 'LOCKED & DEPARTED';
-            document.getElementById('telemetry-door').className = 'font-black text-emerald-400 font-mono';
-            updateStepperUI(7);
-            const pFin = document.getElementById('sim-progress-pct');
-            if (pFin) pFin.textContent = '100%';
-            const scrubStage = document.getElementById('scrub-stage-label');
-            if (scrubStage) scrubStage.textContent = 'Selesai · Terkirim ke Pesawat (100%)';
-            const scrubPct = document.getElementById('scrub-pct-label');
-            if (scrubPct) scrubPct.textContent = '100%';
-            const scrubFill = document.getElementById('timeline-progress-fill');
-            if (scrubFill) scrubFill.style.width = '100%';
+        if (job.progress >= 1.0) {
+            job.finished = true;
+            cRig.group.visible = false;
+            if (!job.stage7Synced) {
+                job.stage7Synced = true;
+                queueDbStageSync(job, 7);
+            }
+            if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0;
+            if (tDoor) {
+                tDoor.textContent = 'LOADED TO 777F';
+                tDoor.className = 'font-black text-emerald-400 font-mono';
+            }
             playSound('pass');
+            addSimLog(`🎉 [LOADED] Kargo ${job.awb} (${job.truckPlate}) resmi dimuat ke palka Boeing 777F!`);
+            showMilestone('PEMUATAN SELESAI!', `${job.awb} masuk Boeing 777F (LOADED).`);
 
-            addSimLog(`🎉 [SUCCESS] Kargo "${activeCargoData.name}" sukses dimuat ke palka Boeing 777F (PK-ACF). Siap terbang!`);
-            showMilestone('PEMUATAN SELESAI!', `Kargo berhasil masuk palka Boeing 777F. Status: READY FOR FLIGHT!`);
-
-            Swal.fire({
-                title: 'PEMUATAN KE PESAWAT SUKSES!',
-                html: `<div class="text-left text-sm space-y-2">
-                    <p class="text-emerald-400 font-bold">✈️ STATUS PENERBANGAN: LOADED &amp; DEPARTED</p>
-                    <p><strong>Kargo:</strong> ${activeCargoData.name}</p>
-                    <p><strong>Berat Aktual:</strong> ${activeCargoData.weight} kg (Batas ULD: ${activeCargoData.maxWeight} kg)</p>
-                    <p><strong>Pesawat:</strong> Boeing 777F Freighter (PK-ACF)</p>
-                    <p><strong>Kompartemen:</strong> Main Freight Deck - Posisi 12R</p>
-                    <div class="p-2.5 rounded-lg bg-teal-950/60 border border-teal-500/30 text-xs text-teal-200 mt-2">
-                        Alur simulasi 6 tahap telah berhasil dilalui secara penuh mulai dari kedatangan truk, scan RFID, lolos inspeksi X-Ray, Central Storage, timbangan cerdas, hingga elevasi High-Loader ke pesawat.
-                    </div>
-                </div>`,
-                icon: 'success',
-                background: '#0D1C42',
-                color: '#FFFFFF',
-                confirmButtonColor: '#087F8A',
-                confirmButtonText: 'Selesai &amp; Tutup'
-            });
+            if (isFocused) {
+                updateStepperUI(7);
+                const nextActive = liveJobs.find(o => o.id !== job.id && !o.finished);
+                if (nextActive) focusJobById(nextActive.id);
+            }
+            renderLiveQueueHud();
+            tryDispatchFromQueue();
         }
     }
+}
+
+let hudRefreshTick = 0;
+let dispatchCheckTick = 0;
+function updateSimulationPipeline(dt) {
+    if (isSimPaused) {
+        if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+        return;
+    }
+
+    const fj = getFocusedJob();
+    const focusedId = fj ? fj.id : null;
+    simPhase = fj ? fj.phase : 0;
+    simProgress = fj ? fj.progress : 0;
+    simActive = liveJobs.some(j => !j.finished);
+
+    // Lepaskan antrean truk baru begitu ruang masuk (-5.5, -118) aman berjarak >= 18.5m
+    dispatchCheckTick += dt;
+    if (dispatchCheckTick > 0.45) {
+        dispatchCheckTick = 0;
+        if (pendingDbQueue.length > 0) tryDispatchFromQueue();
+    }
+
+    // Jalankan semua truk departing yang kargonya masih atau sudah jalan
+    liveJobs.forEach(j => {
+        if (j.finished && j.truckState === 'DEPARTING') {
+            updateTruckDeparture(j, dt);
+        }
+    });
+
+    // Jalankan seluruh pekerjaan kargo & truk aktif secara paralel
+    liveJobs.forEach(job => {
+        updateSingleJobTick(job, dt, focusedId);
+    });
+
+    updateGateAndTerminalSignals();
+
+    hudRefreshTick += dt;
+    if (hudRefreshTick > 0.35) {
+        hudRefreshTick = 0;
+        renderLiveQueueHud();
+        if (fj) syncFocusedCargoData(fj);
+    }
+
+    if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
 }
 
 // Window Resize Handler
@@ -10679,17 +11552,38 @@ window.addEventListener('resize', () => {
     renderer.setSize(container.clientWidth, container.clientHeight);
 });
 
-// Auto-start check from URL parameter
+// Sinkronisasi real-time antar tab dari halaman Input Kargo (BroadcastChannel + localStorage event)
+try {
+    liveChannel = new BroadcastChannel('aircargo_live_sim');
+    liveChannel.onmessage = (evt) => {
+        const payload = evt?.data || {};
+        if (payload.type === 'NEW_CARGO') {
+            addSimLog(`⚡ [LIVE INPUT MASUK] Kargo baru diterima (${payload.awb || payload.cargo_id || 'BARU'}) — segera di-dispatch ke simulasi!`);
+            refreshLiveQueueFromServer(true, payload.cargo_id || '');
+        }
+    };
+} catch (e) {}
+
+window.addEventListener('storage', (evt) => {
+    if (evt.key === 'aircargo_live_signal') {
+        refreshLiveQueueFromServer(true);
+    }
+});
+
+// Auto-start Live Terminal Stream begitu dashboard dibuka + polling otomatis setiap 3 detik
 window.addEventListener('DOMContentLoaded', () => {
     setActiveDockBay(activeBayNum);
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1') {
-        setTimeout(() => {
-            if (typeof startLiveSimulation === 'function') {
-                startLiveSimulation();
-            }
-        }, 800);
-    }
+    setTimeout(() => {
+        if (typeof startLiveSimulation === 'function') {
+            startLiveSimulation();
+        }
+    }, 350);
+
+    livePollingTimer = setInterval(() => {
+        if (!isSimPaused) {
+            refreshLiveQueueFromServer(true);
+        }
+    }, 3000);
 });
 </script>
 

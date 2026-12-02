@@ -21,8 +21,15 @@ if (!in_array($activeSystem, ['all', 'tms', 'cms', 'avsec', 'load_balance'])) {
 }
 
 // Data pendukung untuk Dashboard Fitur Spesifik
-$trucks = $db->query("SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status FROM truck_arrivals ORDER BY arrival_time DESC, created_at DESC LIMIT 20")->fetchAll();
+$trucks = $db->query("SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status FROM truck_arrivals ORDER BY arrival_time DESC, created_at DESC LIMIT 15")->fetchAll();
 $totalTrucksCount = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
+$tmsStatusCounts = ['SCHEDULED' => 0, 'ARRIVED' => 0, 'UNLOADING' => 0, 'COMPLETED' => 0];
+foreach ($db->query("SELECT status, COUNT(*) as cnt FROM truck_arrivals GROUP BY status")->fetchAll() as $stRow) {
+    $stKey = (string)$stRow['status'];
+    if (array_key_exists($stKey, $tmsStatusCounts)) {
+        $tmsStatusCounts[$stKey] = (int)$stRow['cnt'];
+    }
+}
 $ulds = $db->query("SELECT u.*, f.flight_number, f.destination FROM uld_containers u LEFT JOIN flight_manifests f ON u.flight_id = f.id ORDER BY u.uld_code ASC")->fetchAll();
 $flights = $db->query("SELECT * FROM flight_manifests ORDER BY departure_time ASC")->fetchAll();
 $secChecks = $db->query("SELECT s.*, c.awb_number, c.commodity_type, c.sscc FROM security_checks s JOIN cargo_shipments c ON s.cargo_id = c.id ORDER BY s.check_time DESC LIMIT 6")->fetchAll();
@@ -712,8 +719,8 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Inbound Trucks Feed Table -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                             <div>
                                 <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
                                     <i class="fa-solid fa-list-check text-[#087F8A] mr-2 text-sm"></i>
@@ -721,8 +728,45 @@ include __DIR__ . '/includes/header.php';
                                 </h3>
                                 <p class="text-[10px] text-slate-500 mt-0.5">Terisi otomatis saat data dimasukkan pada halaman Input Kargo (Zero Re-entry)</p>
                             </div>
-                            <span id="tms-truck-count-badge" class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-gray-200 font-bold"><?= $totalTrucksCount ?> Armada</span>
+                            <span id="tms-truck-count-badge" class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200 font-bold self-start sm:self-auto">
+                                Menampilkan <?= count($trucks) ?> dari <?= $totalTrucksCount ?> Armada
+                            </span>
                         </div>
+
+                        <!-- Filter Status, Pencarian & Batas Baris -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-1" id="tmsStatusFilterBar">
+                                <button type="button" onclick="setTmsStatusFilter('ALL')" data-tms-filter="ALL" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-[#087F8A] text-white border border-transparent transition-all cursor-pointer">
+                                    Semua <span class="font-mono opacity-85" id="tms-cnt-ALL">(<?= $totalTrucksCount ?>)</span>
+                                </button>
+                                <button type="button" onclick="setTmsStatusFilter('SCHEDULED')" data-tms-filter="SCHEDULED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-700 border border-gray-200 transition-all cursor-pointer">
+                                    SCHEDULED <span class="font-mono opacity-80" id="tms-cnt-SCHEDULED">(<?= $tmsStatusCounts['SCHEDULED'] ?>)</span>
+                                </button>
+                                <button type="button" onclick="setTmsStatusFilter('ARRIVED')" data-tms-filter="ARRIVED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200 transition-all cursor-pointer">
+                                    ARRIVED <span class="font-mono opacity-80" id="tms-cnt-ARRIVED">(<?= $tmsStatusCounts['ARRIVED'] ?>)</span>
+                                </button>
+                                <button type="button" onclick="setTmsStatusFilter('UNLOADING')" data-tms-filter="UNLOADING" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700 border border-gray-200 transition-all cursor-pointer">
+                                    UNLOADING <span class="font-mono opacity-80" id="tms-cnt-UNLOADING">(<?= $tmsStatusCounts['UNLOADING'] ?>)</span>
+                                </button>
+                                <button type="button" onclick="setTmsStatusFilter('COMPLETED')" data-tms-filter="COMPLETED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 transition-all cursor-pointer">
+                                    COMPLETED <span class="font-mono opacity-80" id="tms-cnt-COMPLETED">(<?= $tmsStatusCounts['COMPLETED'] ?>)</span>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1 sm:w-44">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <input type="text" id="tmsQueueSearchInput" oninput="handleTmsSearchInput(this.value)" placeholder="Cari plat / supir / booking..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-gray-200 bg-slate-50 text-[11px] text-[#0D1C42] focus:outline-none focus:ring-1 focus:ring-[#087F8A]">
+                                </div>
+                                <select id="tmsQueueLimitSelect" onchange="changeTmsQueueLimit(this.value)" class="px-2 py-1.5 rounded-lg border border-gray-200 bg-slate-50 text-[11px] font-bold text-slate-700 focus:outline-none cursor-pointer" title="Jumlah baris per halaman">
+                                    <option value="10">10 / hal</option>
+                                    <option value="15" selected>15 / hal</option>
+                                    <option value="25">25 / hal</option>
+                                    <option value="all">Semua</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
                                 <thead>
@@ -736,7 +780,15 @@ include __DIR__ . '/includes/header.php';
                                     </tr>
                                 </thead>
                                 <tbody id="tmsTruckArrivalsTbody" class="divide-y divide-gray-100 text-slate-700">
-                                    <?php foreach ($trucks as $trk): ?>
+                                    <?php foreach ($trucks as $trk):
+                                        $stUpper = strtoupper((string)$trk['status']);
+                                        $stBadgeCls = match ($stUpper) {
+                                            'ARRIVED' => 'bg-teal-50 text-[#087F8A] border-teal-200',
+                                            'UNLOADING' => 'bg-blue-50 text-blue-700 border-blue-200',
+                                            'COMPLETED' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                            default => 'bg-amber-50 text-amber-700 border-amber-200',
+                                        };
+                                    ?>
                                         <tr class="hover:bg-slate-50/70 transition-colors">
                                             <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($trk['truck_plate']) ?></td>
                                             <td class="py-2 px-3"><?= htmlspecialchars($trk['driver_name']) ?></td>
@@ -744,7 +796,7 @@ include __DIR__ . '/includes/header.php';
                                             <td class="py-2 px-3 font-mono font-bold text-[#087F8A]"><?= htmlspecialchars($trk['dock_slot']) ?></td>
                                             <td class="py-2 px-3 font-mono text-[11px] text-slate-500"><?= htmlspecialchars($trk['booking_code']) ?></td>
                                             <td class="py-2 px-3">
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border <?= $stBadgeCls ?>">
                                                     <?= htmlspecialchars($trk['status']) ?>
                                                 </span>
                                             </td>
@@ -752,6 +804,20 @@ include __DIR__ . '/includes/header.php';
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Pagination Footer -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-gray-100 text-[11px] text-slate-500">
+                            <span id="tms-queue-range-info">Menampilkan 1–<?= count($trucks) ?> dari <?= $totalTrucksCount ?> armada</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="tms-page-prev" onclick="loadTmsQueuePage(tmsQueueState.page - 1)" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                                    <i class="fa-solid fa-chevron-left text-[10px]"></i> Prev
+                                </button>
+                                <span id="tms-page-indicator" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#0D1C42] font-mono font-bold">Hal 1 / 1</span>
+                                <button type="button" id="tms-page-next" onclick="loadTmsQueuePage(tmsQueueState.page + 1)" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                                    Next <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1555,6 +1621,10 @@ include __DIR__ . '/includes/header.php';
                                         <span class="text-slate-500">Deklarasi e-AWB:</span>
                                         <strong id="lb-scale-declared" class="text-[#0D1C42] font-mono">-</strong>
                                     </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Volume / Batas HEA:</span>
+                                        <strong id="lb-scale-volume" class="text-[#0D1C42] font-mono">- / 0.90 m&sup3;</strong>
+                                    </div>
                                     <div class="flex justify-between text-[9px] text-slate-400">
                                         <span>Standar Akurasi:</span>
                                         <span class="font-mono text-slate-600">OIML R76 Class III</span>
@@ -1635,6 +1705,30 @@ include __DIR__ . '/includes/header.php';
                                 </div>
                             </div>
 
+                        </div>
+
+                        <!-- Notifikasi Tambahan Pembayaran Heavy Cargo (HEA) oleh Volume / Berat -->
+                        <div id="lb-heavy-payment-alert" class="hidden mb-4 p-4 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-2.5 text-xs">
+                                    <span class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0">
+                                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                                    </span>
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <strong class="text-amber-900">NOTIFIKASI TAMBAHAN PEMBAYARAN: HEAVY CARGO (HEA)</strong>
+                                            <span id="lb-heavy-billing-code" class="px-2 py-0.5 rounded bg-white text-amber-800 border border-amber-300 font-mono text-[10px] font-bold">HEA-PAY</span>
+                                        </div>
+                                        <p id="lb-heavy-payment-desc" class="text-[11px] text-amber-900/90 mt-1">
+                                            Kargo melebihi ambang volume (&ge; 0.90 m&sup3;) atau berat (&ge; 150 kg). Biaya tambahan handling forklift &amp; ULD diterbitkan otomatis ke ERP.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="text-left sm:text-right flex-shrink-0 pl-10 sm:pl-0">
+                                    <span class="block text-[9px] uppercase font-bold text-amber-700 tracking-wider">Tambahan Biaya HEA</span>
+                                    <span id="lb-heavy-payment-amount" class="text-base font-black font-mono text-rose-700">Rp 250.000</span>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Banner Status Selesai & Terkirim (Ditampilkan saat Tahap 7 LOADED) -->

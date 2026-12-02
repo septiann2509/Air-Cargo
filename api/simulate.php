@@ -408,10 +408,14 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     $csdNum = 'CSD-ID-' . date('Ymd') . '-SEC-' . rand(1000, 9999);
                 } else {
                     $preAlertXray = 'CLEARED';
+                    $volCbm4 = function_exists('extractCargoVolumeCbm') ? extractCargoVolumeCbm($cargo) : null;
                     if (!empty($cargo['cargo_payload'])) {
                         $decodedCargoPayload = json_decode($cargo['cargo_payload'], true);
                         if (is_array($decodedCargoPayload) && !empty($decodedCargoPayload['system_metadata']['pre_alert_xray_scenario'])) {
                             $preAlertXray = (string)$decodedCargoPayload['system_metadata']['pre_alert_xray_scenario'];
+                        }
+                        if ($volCbm4 === null && is_array($decodedCargoPayload) && isset($decodedCargoPayload['system_metadata']['volume_cbm'])) {
+                            $volCbm4 = (float)$decodedCargoPayload['system_metadata']['volume_cbm'];
                         }
                     }
                     $scenarioParam = ($avsecDecision === 'SUSPECT' || $preAlertXray === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
@@ -422,6 +426,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         'commodity_type' => $cargo['commodity_type'] ?? 'GENERAL_CARGO',
                         'quantity' => (int)($cargo['quantity'] ?? 1),
                         'declared_weight_kg' => (float)($cargo['declared_weight_kg'] ?? 0),
+                        'volume_cbm' => $volCbm4,
                         'shipper' => $cargo['shipper'] ?? '',
                         'consignee' => $cargo['consignee'] ?? '',
                     ], $scenarioParam);
@@ -542,7 +547,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     }
                 }
 
-                // Evaluasi Otonom AI Agent Loadmaster (LangGraph.js / Fallback IATA)
+                // Evaluasi Otonom AI Agent Loadmaster (LangGraph.js / Fallback IATA + Volume Heavy Cargo)
+                $cargoVolCbm = extractCargoVolumeCbm($cargo)
+                    ?? (isset($input['volume_cbm']) && is_numeric($input['volume_cbm']) ? round((float)$input['volume_cbm'], 2) : null);
                 $loadmasterResult = loadmasterAgentEvaluate([
                     'cargo_id'           => $cargoId,
                     'awb'                => $cargo['awb_number'] ?? '',
@@ -550,6 +557,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     'commodity_type'     => $cargo['commodity_type'] ?? 'GENERAL_CARGO',
                     'quantity'           => (int)($cargo['quantity'] ?? 1),
                     'declared_weight_kg' => $declared,
+                    'volume_cbm'         => $cargoVolCbm,
                 ], $actual, [
                     'uld_code'       => $cargo['uld_code'] ?? 'AKE-12345-GA',
                     'uld_type'       => $cargo['uld_type'] ?? 'AKE',
@@ -563,7 +571,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $maxToleranceAllowedKg = (float)($loadmasterResult['max_tolerance_kg'] ?? round($declared * 0.05, 2));
                 $isWithinTolerance = (bool)($loadmasterResult['is_within_tolerance'] ?? (abs($diffPercent) <= 5.0));
                 $tolerance = $loadmasterResult['tolerance_status'] ?? ($isWithinTolerance ? 'WITHIN_TOLERANCE' : 'DISCREPANCY_WARNING');
-                $isHea = (bool)($loadmasterResult['is_hea'] ?? ($declared >= 150.0 || $actual >= 150.0));
+                $isHea = (bool)($loadmasterResult['is_hea'] ?? false);
+                $heavyCargoSummary = evaluateHeavyCargoByVolumeAndWeight($actual, max(1, (int)($cargo['quantity'] ?? 1)), $cargoVolCbm, (string)($cargo['awb_number'] ?? ''));
+                $paymentNotification = $loadmasterResult['payment_notification'] ?? $heavyCargoSummary['payment_notification'];
 
                 $maxUldCapacity = 1588.0;
                 $maxAircraftCapacity = 18500.0;
@@ -614,13 +624,18 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "truck_plate" => $cargo['truck_plate'] ?? 'B 8888 KGO',
                         "declared_gross_weight_kg" => $declared,
                         "actual_scale_weight_kg" => $actual,
+                        "volume_cbm" => $heavyCargoSummary['volume_cbm'],
+                        "volumetric_weight_kg" => $heavyCargoSummary['volumetric_weight_kg'],
+                        "chargeable_weight_kg" => $heavyCargoSummary['chargeable_weight_kg'],
                         "discrepancy_kg" => $discrepancy,
                         "discrepancy_percent" => $diffPercent . "%",
                         "iata_tolerance_limit" => "±5.00% (Maks ±" . $maxToleranceAllowedKg . " kg)",
                         "tolerance_range_kg" => [round($declared - $maxToleranceAllowedKg, 2), round($declared + $maxToleranceAllowedKg, 2)],
                         "tolerance_status" => $tolerance,
-                        "iata_special_handling" => $isHea ? "HEA (Heavy Cargo >=150kg)" : "GEN (General Cargo)",
+                        "iata_special_handling" => $isHea ? "HEA (Heavy Cargo: {$heavyCargoSummary['hea_trigger_reason']})" : "GEN (General Cargo)",
                         "handling_instruction" => $isHea ? "HEAVY_CARGO_FORKLIFT_ONLY" : "STANDARD_MANUAL",
+                        "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
+                        "payment_notification" => $paymentNotification,
                         "billing_reconciliation" => $isWithinTolerance ? "STANDARD_INVOICE_CLEARED" : "ISSUE_CCA_CHARGE_CORRECTION"
                     ],
                     "flight_loading_criteria" => [
@@ -637,6 +652,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "risk_score" => $loadmasterResult['risk_score'] ?? null,
                         "cca_required" => $loadmasterResult['cca_required'] ?? false,
                         "is_hea" => $isHea,
+                        "volume_cbm" => $heavyCargoSummary['volume_cbm'],
+                        "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
                         "headline" => $loadmasterResult['headline'] ?? null,
                         "actions" => $loadmasterResult['actions'] ?? []
                     ],
@@ -649,7 +666,10 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "allow_uld_buildup" => true,
                     "criteria_result" => $isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "DISCREPANCY_FLAGGED_PASSED_PHYSICAL",
                     "document_amendment_required" => !$isWithinTolerance,
-                    "is_heavy_cargo" => $isHea
+                    "is_heavy_cargo" => $isHea,
+                    "volume_cbm" => $heavyCargoSummary['volume_cbm'],
+                    "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
+                    "payment_notification" => $paymentNotification
                 ];
 
                 logTransaction($db, $cargoId, 5, "Penimbangan Kargo", "Smart ULD Floor Weighing Station", "CMS & AI Loadmaster Agent (" . ($loadmasterResult['engine'] ?? 'langgraph-js') . ")", "Pembacaan Sensor Load Cell & Evaluasi Otonom Toleransi IATA ±5%", $jsonPayload, $responsePayload);
@@ -725,6 +745,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $maxCapacity = (float)$targetUld['max_weight_kg'];
 
                 // Evaluasi Otonom AI Agent Loadmaster untuk Build-Up ULD & Center of Gravity (CoG)
+                $cargoVolCbm6 = extractCargoVolumeCbm($cargo)
+                    ?? (isset($input['volume_cbm']) && is_numeric($input['volume_cbm']) ? round((float)$input['volume_cbm'], 2) : null);
                 $loadmasterResult = loadmasterAgentEvaluate([
                     'cargo_id'           => $cargoId,
                     'awb'                => $cargo['awb_number'] ?? '',
@@ -732,6 +754,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     'commodity_type'     => $cargo['commodity_type'] ?? 'GENERAL_CARGO',
                     'quantity'           => (int)($cargo['quantity'] ?? 1),
                     'declared_weight_kg' => (float)$cargo['declared_weight_kg'],
+                    'volume_cbm'         => $cargoVolCbm6,
                 ], $cargoWeight, [
                     'uld_code'       => $targetUld['uld_code'],
                     'uld_type'       => $targetUld['uld_type'],
@@ -742,6 +765,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
                 $isOverload = !empty($loadmasterResult['uld_overload']) || ($newUldWeight > $maxCapacity);
                 $cgMac = (float)($loadmasterResult['cg_mac'] ?? 28.4);
+                $heavyCargoSummary = evaluateHeavyCargoByVolumeAndWeight($cargoWeight, max(1, (int)($cargo['quantity'] ?? 1)), $cargoVolCbm6, (string)($cargo['awb_number'] ?? ''));
+                $paymentNotification = $loadmasterResult['payment_notification'] ?? $heavyCargoSummary['payment_notification'];
 
                 saveLoadmasterDecision($db, $cargoId, 6, $loadmasterResult);
 
@@ -845,6 +870,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "decision" => $loadmasterResult['decision'] ?? null,
                         "confidence" => $loadmasterResult['confidence'] ?? null,
                         "risk_score" => $loadmasterResult['risk_score'] ?? null,
+                        "is_hea" => $loadmasterResult['is_hea'] ?? false,
+                        "volume_cbm" => $heavyCargoSummary['volume_cbm'],
+                        "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
                         "headline" => $loadmasterResult['headline'] ?? null,
                         "actions" => $loadmasterResult['actions'] ?? []
                     ],
@@ -854,7 +882,11 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $responsePayload = [
                     "status" => "200_OK",
                     "message" => "Kargo berhasil dikonsolidasikan ke dalam kontainer ULD " . $targetUld['uld_code'] . " (Gross: " . $newUldWeight . " kg). Titik CoG terkunci {$cgMac}% MAC.",
-                    "load_position_locked" => true
+                    "load_position_locked" => true,
+                    "is_heavy_cargo" => $heavyCargoSummary['is_hea'],
+                    "volume_cbm" => $heavyCargoSummary['volume_cbm'],
+                    "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
+                    "payment_notification" => $paymentNotification
                 ];
 
                 logTransaction($db, $cargoId, 6, "Build-Up ULD & Kalkulasi Weight & Balance", "Automated Cargo Handling & ULD Dock", "Weight & Balance / AI Loadmaster Agent (" . ($loadmasterResult['engine'] ?? 'langgraph-js') . ")", "Konsolidasi Kargo ke ULD & Optimasi Titik Keseimbangan Pesawat", $jsonPayload, $responsePayload);
@@ -899,11 +931,16 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $loadsheetId = 'LS-' . ($flightInfo['flight_number'] ?? 'GA707') . '-' . date('YmdHi');
                 $billedWeightKg = (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
                 $declaredWtKg = (float)$cargo['declared_weight_kg'];
+                $heaInfo7 = evaluateHeavyCargoByVolumeAndWeight($billedWeightKg, max(1, (int)($cargo['quantity'] ?? 1)), extractCargoVolumeCbm($cargo), (string)($cargo['awb_number'] ?? ''));
                 $devRatio = $declaredWtKg > 0 ? abs($billedWeightKg - $declaredWtKg) / $declaredWtKg : 0.0;
-                $needsCca = ($devRatio > 0.05);
+                $needsCca = ($devRatio > 0.05) || $heaInfo7['is_hea'];
                 $tariffPerKgIdr = 1850;
                 $coldChainFeeIdr = ($cargo['commodity_type'] === 'PHARMA') ? 350000 : 0;
-                $handlingFeeIdr = (int)round(($billedWeightKg * $tariffPerKgIdr) + $coldChainFeeIdr);
+                $heavyCargoFeeIdr = (int)$heaInfo7['heavy_cargo_surcharge_idr'];
+                $chargeableWeight7 = (float)$heaInfo7['chargeable_weight_kg'];
+                $handlingFeeIdr = (int)round(($chargeableWeight7 * $tariffPerKgIdr) + $coldChainFeeIdr + $heavyCargoFeeIdr);
+                $heavyCargoSummary = $heaInfo7;
+                $paymentNotification = $heaInfo7['payment_notification'];
                 $destStr = (string)($flightInfo['destination'] ?? 'DPS');
                 $isInternational = (stripos($destStr, 'SIN') !== false || stripos($flightInfo['flight_number'] ?? '', 'SQ-801') !== false);
                 $ceisaDocNo = ($isInternational ? 'NPE-CEISA4-' : 'REL-DOM-') . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
@@ -938,9 +975,12 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "erp_finance_settlement" => [
                         "erp_system" => "Enterprise ERP AR Billing Webhook",
                         "invoice_number" => $erpInvoiceNo,
-                        "chargeable_weight_kg" => $billedWeightKg,
+                        "chargeable_weight_kg" => $chargeableWeight7,
+                        "volume_cbm" => $heaInfo7['volume_cbm'],
                         "base_tariff_idr_per_kg" => $tariffPerKgIdr,
                         "cold_chain_surcharge_idr" => $coldChainFeeIdr,
+                        "heavy_cargo_surcharge_idr" => $heavyCargoFeeIdr,
+                        "is_heavy_cargo" => $heaInfo7['is_hea'],
                         "total_amount_idr" => $handlingFeeIdr,
                         "e_cca_adjustment_required" => $needsCca,
                         "posting_status" => $needsCca ? "AUTO_POSTED_WITH_CCA_AMENDMENT" : "AUTO_POSTED_NO_REENTRY"
@@ -1002,12 +1042,26 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
             FROM truck_arrivals
             ORDER BY arrival_time DESC, created_at DESC
-            LIMIT 20
+            LIMIT 15
         ")->fetchAll();
         $tmsTotalTrucks = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
+        $tmsActiveDocks = $db->query("
+            SELECT id, truck_plate, driver_name, transporter_company, dock_slot, booking_code, arrival_time, status
+            FROM truck_arrivals
+            WHERE status IN ('ARRIVED', 'UNLOADING')
+            ORDER BY arrival_time DESC, created_at DESC
+        ")->fetchAll();
+        $tmsStatusCounts = ['ALL' => $tmsTotalTrucks, 'SCHEDULED' => 0, 'ARRIVED' => 0, 'UNLOADING' => 0, 'COMPLETED' => 0];
+        foreach ($db->query("SELECT status, COUNT(*) as cnt FROM truck_arrivals GROUP BY status")->fetchAll() as $scRow) {
+            $tmsStatusCounts[strtoupper((string)$scRow['status'])] = (int)$scRow['cnt'];
+        }
 
         // Sinkronkan Master JSON Payload terbaru ke database
         $masterPayload = syncCargoPayload($db, $cargoId);
+        $updatedCargo['volume_cbm'] = $masterPayload['cargo_identity']['volume_cbm'] ?? extractCargoVolumeCbm($updatedCargo);
+        $updatedCargo['volumetric_weight_kg'] = $masterPayload['cargo_identity']['volumetric_weight_kg'] ?? null;
+        $updatedCargo['is_heavy_cargo'] = $masterPayload['cargo_identity']['is_heavy_cargo'] ?? false;
+        $updatedCargo['heavy_cargo_surcharge_idr'] = $masterPayload['cargo_identity']['heavy_cargo_surcharge_idr'] ?? 0;
         $uldsList = $db->query("
             SELECT u.*, f.flight_number
             FROM uld_containers u
@@ -1033,6 +1087,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             'tms_data' => $tmsData,
             'tms_trucks' => $tmsTrucks,
             'tms_total_trucks' => $tmsTotalTrucks,
+            'tms_active_docks' => $tmsActiveDocks,
+            'tms_status_counts' => $tmsStatusCounts,
             'ulds' => $uldsList,
             'payload' => $masterPayload
         ];
@@ -1041,6 +1097,12 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
         }
         if (isset($loadmasterResult)) {
             $res['loadmaster_agent'] = $loadmasterResult;
+        }
+        if (isset($heavyCargoSummary)) {
+            $res['heavy_cargo'] = $heavyCargoSummary;
+        }
+        if (isset($paymentNotification)) {
+            $res['payment_notification'] = $paymentNotification;
         }
         if (isset($newTruckRecord)) {
             $res['truck'] = $newTruckRecord;

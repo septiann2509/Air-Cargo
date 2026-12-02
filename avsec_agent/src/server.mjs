@@ -31,7 +31,7 @@ const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 const options = {
   llm: {
     apiKey: apiKey && apiKey !== 'ISI_API_KEY_ANDA' ? apiKey : '',
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 9000),
   },
 };
