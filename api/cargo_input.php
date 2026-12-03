@@ -23,6 +23,57 @@ $db = getDb();
 ensureAvsecDecisionTable($db); // DDL harus sebelum transaksi dimulai
 ensureCargoPayloadColumn($db);
 
+function buildCargoInputIdempLogId(string $idempKey): string {
+    return 'LOG-INP-' . substr(hash('sha256', $idempKey), 0, 20);
+}
+
+function findIdempotentCargoReplay(PDO $db, string $idempKey): ?array {
+    if ($idempKey === '') return null;
+    $idempLogId = buildCargoInputIdempLogId($idempKey);
+    $st = $db->prepare("SELECT id, cargo_id, response_payload, timestamp FROM scan_logs WHERE id = ? LIMIT 1");
+    $st->execute([$idempLogId]);
+    $cached = $st->fetch();
+    if (!$cached) return null;
+
+    $decodedResp = json_decode((string)$cached['response_payload'], true);
+    if (!is_array($decodedResp)) $decodedResp = [];
+
+    $stRow = $db->prepare("
+        SELECT c.*, t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.status AS truck_status
+        FROM cargo_shipments c
+        LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
+        WHERE c.id = ?
+        LIMIT 1
+    ");
+    $stRow->execute([$cached['cargo_id']]);
+    $row = $stRow->fetch() ?: [];
+
+    $awb = $row['awb_number'] ?? ($decodedResp['awb_number'] ?? '-');
+    $plate = $row['truck_plate'] ?? ($decodedResp['truck_plate'] ?? '-');
+
+    return array_merge($decodedResp, [
+        'success'           => true,
+        'idempotent_replay' => true,
+        'duplicate_blocked' => true,
+        'idempotency_key'   => $idempKey,
+        'log_id'            => $idempLogId,
+        'cached_at'         => $cached['timestamp'],
+        'cargo_id'          => $row['id'] ?? $cached['cargo_id'],
+        'awb_number'        => $awb,
+        'sscc'              => $row['sscc'] ?? ($decodedResp['sscc'] ?? '-'),
+        'description'       => $row['description'] ?? ($decodedResp['description'] ?? ''),
+        'commodity_type'    => $row['commodity_type'] ?? ($decodedResp['commodity_type'] ?? 'GENERAL_CARGO'),
+        'declared_weight_kg'=> isset($row['declared_weight_kg']) ? (float)$row['declared_weight_kg'] : ($decodedResp['declared_weight_kg'] ?? 0),
+        'truck_plate'       => $plate,
+        'dock_slot'         => $row['dock_slot'] ?? ($decodedResp['dock_slot'] ?? '-'),
+        'driver_name'       => $row['driver_name'] ?? ($decodedResp['driver_name'] ?? '-'),
+        'transporter_company'=> $row['transporter_company'] ?? ($decodedResp['transporter_company'] ?? '-'),
+        'booking_code'      => $row['booking_code'] ?? ($decodedResp['booking_code'] ?? '-'),
+        'xray_result'       => $decodedResp['xray_result'] ?? 'CLEARED',
+        'message'           => "ANTI-DUPLIKAT AKTIF: Data dengan Idempotency-Key ini sudah tersimpan pada {$cached['timestamp']} ({$awb} · {$plate}). Request ganda diabaikan — database tetap 1 data!",
+    ]);
+}
+
 function buildGs1Sscc(int $seqHint = 0): string {
     $serialNum = (((int)date('His') * 13) + ($seqHint * 7919) + random_int(1, 5000)) % 999999;
     $serial = str_pad((string)$serialNum, 6, '0', STR_PAD_LEFT);
@@ -141,6 +192,43 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
            ->execute(['Pre-Gate TAS Booking (' . $preGateProfile . ')', $truckId]);
     }
 
+    $idempKey = trim((string)($opts['idempotency_key'] ?? ''));
+    if ($idempKey !== '') {
+        $idempLogId = buildCargoInputIdempLogId($idempKey);
+        $bcpAuditReq = [
+            'event_type'        => 'BCP_PREGATE_IDEMPOTENT_CREATE',
+            'idempotency_key'   => $idempKey,
+            'offline_buffered'  => !empty($input['offline_buffered']),
+            'offline_queued_at' => $input['offline_queued_at'] ?? null,
+            'cargo_id'          => $cargoId,
+            'awb_number'        => $awbNumber,
+            'truck_plate'       => $truckPlate,
+        ];
+        $bcpAuditResp = [
+            'status'       => '200_OK_CREATED_ONCE',
+            'cargo_id'     => $cargoId,
+            'awb_number'   => $awbNumber,
+            'sscc'         => $sscc,
+            'truck_plate'  => $truckPlate,
+            'dock_slot'    => $dock,
+            'booking_code' => $bookingCode,
+            'xray_result'  => $xrayScenario,
+        ];
+        $stmtIdempLog = $db->prepare("
+            INSERT INTO scan_logs (
+                id, cargo_id, stage, stage_name, hardware_device,
+                software_system, action, json_payload, response_payload,
+                http_status, timestamp
+            ) VALUES (?, ?, 1, 'Input Kargo Pre-Gate (BCP Idempotent)', 'Single-Entry Form / Edge Buffer', 'TMS & CMS Pre-Gate API', 'Anti-Duplicate Idempotent Create', ?, ?, 200, NOW())
+        ");
+        $stmtIdempLog->execute([
+            $idempLogId,
+            $cargoId,
+            json_encode($bcpAuditReq, JSON_UNESCAPED_UNICODE),
+            json_encode($bcpAuditResp, JSON_UNESCAPED_UNICODE),
+        ]);
+    }
+
     $db->commit();
 
     $masterPayload = syncCargoPayload($db, $cargoId, $xrayScenario, [
@@ -153,6 +241,9 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
 
     return [
         'success' => true,
+        'idempotency_key' => $idempKey !== '' ? $idempKey : null,
+        'idempotent_replay' => false,
+        'duplicate_blocked' => false,
         'cargo_id' => $cargoId,
         'cargo_payload_id' => 'CMP-' . $cargoId,
         'payload' => $masterPayload,
@@ -337,6 +428,21 @@ function buildPreGateBatchTemplates(int $count): array {
 try {
     $actionMode = (string)($input['action'] ?? 'single');
 
+    if ($actionMode !== 'generate_batch' && !empty($input['simulate_server_error'])) {
+        jsonResponse([
+            'success'                => false,
+            'simulated_error'        => true,
+            'bcp_fallback_recommended'=> true,
+            'error_code'             => 'HTTP_503_BCP_SIMULATION',
+            'message'                => 'SIMULASI WEB ERROR (HTTP 503): Server CMS/TMS pusat tidak dapat dijangkau. Data dialihkan ke Antrean Offline Browser (RPO=0).'
+        ], 503);
+    }
+
+    $idempKey = trim((string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ($input['idempotency_key'] ?? '')));
+    if (strlen($idempKey) > 100) {
+        $idempKey = substr($idempKey, 0, 100);
+    }
+
     if ($actionMode === 'generate_batch') {
         $count = max(2, min(10, (int)($input['count'] ?? 5)));
         $batchId = 'BATCH-PG-' . date('YmdHis');
@@ -374,7 +480,32 @@ try {
         ]);
     }
 
-    $createdSingle = createSinglePreGateCargo($db, $input, ['seq_index' => 0, 'is_batch' => false]);
+    if ($idempKey !== '') {
+        $replay = findIdempotentCargoReplay($db, $idempKey);
+        if ($replay !== null) {
+            jsonResponse($replay, 200);
+        }
+    }
+
+    try {
+        $createdSingle = createSinglePreGateCargo($db, $input, [
+            'seq_index' => 0,
+            'is_batch' => false,
+            'idempotency_key' => $idempKey
+        ]);
+    } catch (PDOException $pdoEx) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        if ($idempKey !== '' && ($pdoEx->getCode() === '23000' || strpos($pdoEx->getMessage(), 'Duplicate entry') !== false)) {
+            $replayAfterRace = findIdempotentCargoReplay($db, $idempKey);
+            if ($replayAfterRace !== null) {
+                jsonResponse($replayAfterRace, 200);
+            }
+        }
+        throw $pdoEx;
+    }
+
     $createdSingle['message'] = ($createdSingle['xray_result'] === 'SUSPECT')
         ? 'PERINGATAN AI AGENT: Terindikasi data buruk / ketidaksesuaian / barang berbahaya (SUSPECT). Kargo ditandai untuk Ruang Karantina Zone 3B.'
         : 'Data kargo terverifikasi aman (CLEARED) oleh AI Agent Hybrid dan otomatis tersinkronisasi ke Dashboard TMS tanpa re-entry.';

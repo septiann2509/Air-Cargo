@@ -252,6 +252,79 @@ Tolong bantu saya untuk:
             </div>
         </div>
 
+        <!-- Section 5: Matriks Mitigasi Risiko & Business Continuity Plan (BCP) -->
+        <div id="bcp-risk-matrix" class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-gray-100">
+                <h2 class="text-base font-bold text-[#0D1C42] flex items-center">
+                    <i class="fa-solid fa-shield-halved text-[#087F8A] mr-2"></i>
+                    Matriks Mitigasi Risiko &amp; Business Continuity Plan (BCP)
+                </h2>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    6 Skenario Mitigasi &middot; RPO = 0 (Anti-Duplikat)
+                </span>
+            </div>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                Ringkasan kontrol teknis agar operasional terminal kargo tetap berjalan saat terjadi gangguan sistem, jaringan, hardware, maupun kesalahan/penyembunyian data input tanpa menimbulkan duplikasi data di database.
+            </p>
+            <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                <table class="w-full text-left text-xs divide-y divide-gray-200">
+                    <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10.5px]">
+                        <tr>
+                            <th class="py-3 px-3">#</th>
+                            <th class="py-3 px-3">Risiko / Gangguan</th>
+                            <th class="py-3 px-3">Dampak Jika Tidak Dimigasi</th>
+                            <th class="py-3 px-3">Mekanisme Mitigasi di Sistem</th>
+                            <th class="py-3 px-3">Lokasi Uji / Demo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-[11.5px] bg-white">
+                        <tr class="bg-teal-50/30">
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">1</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Web / Server Input Kargo Error (HTTP 503 / Offline)</td>
+                            <td class="py-3 px-3 text-slate-600">Antrean truk macet di gerbang &amp; risiko klik ulang memicu data ganda di database.</td>
+                            <td class="py-3 px-3 text-slate-700"><strong>Edge Offline Buffer (<code class="font-mono text-[10px]">localStorage</code>) + <code class="font-mono text-[10px]">Idempotency-Key</code>:</strong> Data disimpan lokal saat error; saat normal disinkronkan dan kiriman ganda diblokir sehingga DB tetap masuk 1 baris.</td>
+                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#087F8A] font-bold hover:underline">Input Kargo &rarr;</a></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">2</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Hardware Scanner Gagal Baca (<em>Barcode No-Read</em>)</td>
+                            <td class="py-3 px-3 text-slate-600">Konveyor utama 2.5 m/s berhenti &amp; barang tersumbat.</td>
+                            <td class="py-3 px-3 text-slate-700">WCS Pneumatic Diverter membelokkan kargo ke <em>Reject Spur 01</em> + pemulihan scan ulang via PDA Handheld (RTO &lt; 90 detik).</td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">3</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Jaringan ke Sistem Eksternal (DCS / CEISA) Putus</td>
+                            <td class="py-3 px-3 text-slate-600">Payload manifes hilang saat timeout jaringan.</td>
+                            <td class="py-3 px-3 text-slate-700">4x <em>Exponential Backoff + Jitter</em>, isolasi ke <em>Dead Letter Queue (DLQ)</em>, lalu auto-rekonsiliasi idempoten saat koneksi pulih.</td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">4</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Retry / Klik Ganda Saat Proses Tahap 1&ndash;7</td>
+                            <td class="py-3 px-3 text-slate-600">Berat ULD bertambah dua kali atau log transaksi ganda.</td>
+                            <td class="py-3 px-3 text-slate-700">Penjaga <code class="font-mono text-[10px]">Idempotency-Key</code> pada <code class="font-mono text-[10px]">api/simulate.php</code> mengembalikan respons cache (<code class="font-mono text-[10px]">idempotent_replay</code>) tanpa menulis ulang.</td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Uji Anti-Duplikat &rarr;</a></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">5</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Server AI (LangGraph / Cloud Gemini) Offline</td>
+                            <td class="py-3 px-3 text-slate-600">Screening keamanan AVSEC &amp; Loadmaster terhenti.</td>
+                            <td class="py-3 px-3 text-slate-700"><strong>Hybrid Auto-Fallback:</strong> PHP otomatis mengambil alih dengan aturan deterministik IATA + pengecekan kepadatan fisik tanpa menunggu server eksternal.</td>
+                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#087F8A] font-bold hover:underline">Hybrid AI Status &rarr;</a></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-3 font-bold text-[#087F8A]">6</td>
+                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Data Buruk, DG Tersembunyi, &amp; Overload Pesawat</td>
+                            <td class="py-3 px-3 text-slate-600">Risiko kebakaran/kerusakan kabin &amp; ketidakseimbangan CoG.</td>
+                            <td class="py-3 px-3 text-slate-700">Deteksi AI langsung mengarahkan <code class="font-mono text-[10px]">SUSPECT</code> ke Karantina Zone 3B; Loadmaster memblokir AKE &gt; 1.588 kg &amp; menagih surcharge HEA &ge; 0.90 m&sup3;.</td>
+                            <td class="py-3 px-3"><a href="simulation_live.php" class="text-[#087F8A] font-bold hover:underline">Simulasi Live 3D &rarr;</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
     </div>
 
 </div>

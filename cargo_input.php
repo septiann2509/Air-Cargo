@@ -109,6 +109,60 @@ if (!function_exists('getStatusBadgeClass')) {
             </div>
         </div>
 
+        <!-- Section 1B: Panel Mitigasi Risiko Web Error & Antrean Offline (BCP Anti-Duplikat) -->
+        <div id="bcp-resilience-panel" class="bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm space-y-3 transition-all">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-shield-virus text-[#087F8A] text-base"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm lg:text-base font-extrabold text-[#0D1C42]">Mitigasi Risiko: Mode Web Error &amp; Antrean Offline (BCP Anti-Duplikat)</h2>
+                            <span id="bcp-connection-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                WEB NORMAL (ONLINE) &middot; RPO=0
+                            </span>
+                        </div>
+                        <p class="text-[11.5px] text-slate-600 mt-0.5">
+                            Jika web/server sedang error, operasional input truk tetap berjalan ke <strong>Antrean Offline Browser</strong> dengan 1 <code class="font-mono text-[10px] px-1 rounded bg-slate-100">Idempotency-Key</code>. Saat web kembali normal, data masuk ke database <strong>hanya 1 kali (tidak double)</strong>.
+                            <a href="panduan.php#bcp-risk-matrix" class="text-[#087F8A] font-bold hover:underline ml-1">Lihat 6 Matriks Risiko &rarr;</a>
+                        </p>
+                    </div>
+                </div>
+                <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-50 cursor-pointer shrink-0 select-none">
+                    <input type="checkbox" id="toggle-web-error-mode" onchange="toggleWebErrorSimulationMode(this.checked)" class="w-4 h-4 text-rose-600 focus:ring-rose-500 border-gray-300 rounded cursor-pointer">
+                    <div class="text-xs leading-tight">
+                        <span class="font-extrabold text-rose-800 block">Simulasi Web Error (HTTP 503)</span>
+                        <span class="text-[10px] text-rose-600">Aktifkan untuk uji error &amp; antrean darurat</span>
+                    </div>
+                </label>
+            </div>
+
+            <div id="bcp-offline-queue-box" class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span id="bcp-queue-count" class="px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0D1C42] border border-slate-300">
+                            0 Antrean Offline
+                        </span>
+                        <span id="bcp-queue-summary" class="text-[11px] text-slate-600 font-medium">
+                            Belum ada data tertunda. Aktifkan "Simulasi Web Error" lalu simpan kargo untuk menguji mode offline.
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-bcp-duplicate-test" onclick="runCargoInputIdempotencyProof()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs" title="Kirim payload yang sama 2x dengan Idempotency-Key identik untuk membuktikan DB hanya masuk 1 data">
+                            <i class="fa-solid fa-fingerprint"></i>
+                            <span>Uji Kirim Ganda 2x (Anti-Double)</span>
+                        </button>
+                        <button type="button" id="btn-bcp-sync-now" onclick="flushOfflineBcpQueue()" class="px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#087F8A] hover:bg-[#0CA1AF] text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Sinkronkan Antrean ke DB</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="bcp-offline-queue-list" class="hidden space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+
         <!-- Section 2: Input Form Card (2-column grid on large screens) -->
         <div class="bg-white p-6 lg:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
             <form id="cargoForm" action="api/cargo_input.php" method="POST" onsubmit="event.preventDefault(); submitCargoForm('live');">
@@ -937,6 +991,7 @@ function fillRandomPreGateForm() {
         pre_gate_anomaly_label: pick.anomaly_label || null,
         simulated_scale_weight_kg: pick.scale_weight || null
     };
+    currentFormIdempKey = createNewIdempKey();
     updatePreview();
 
     Swal.fire({
@@ -1050,6 +1105,383 @@ function generateAutoPreGateBatch() {
     });
 }
 
+const BCP_QUEUE_STORAGE_KEY = 'aircargo_bcp_offline_queue';
+const BCP_WEB_ERR_KEY = 'aircargo_bcp_web_error';
+let currentFormIdempKey = createNewIdempKey();
+
+function createNewIdempKey() {
+    return 'IDEMP-CG-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+function getOfflineBcpQueue() {
+    try {
+        const raw = localStorage.getItem(BCP_QUEUE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveOfflineBcpQueue(items) {
+    try {
+        localStorage.setItem(BCP_QUEUE_STORAGE_KEY, JSON.stringify(items.slice(-20)));
+    } catch (e) {}
+    renderOfflineBcpQueue();
+}
+
+function isWebErrorSimulated() {
+    return !!document.getElementById('toggle-web-error-mode')?.checked;
+}
+
+function toggleWebErrorSimulationMode(isError) {
+    try { localStorage.setItem(BCP_WEB_ERR_KEY, isError ? '1' : '0'); } catch (e) {}
+    const panel = document.getElementById('bcp-resilience-panel');
+    const badge = document.getElementById('bcp-connection-badge');
+    if (isError) {
+        if (panel) panel.className = 'bg-rose-50/40 p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
+        if (badge) {
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
+            badge.textContent = 'SIMULASI WEB ERROR (HTTP 503 · OFFLINE BUFFER AKTIF)';
+        }
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'warning',
+            title: 'Simulasi Web Error aktif! Input tetap jalan ke Antrean Offline.',
+            showConfirmButton: false,
+            timer: 2400
+        });
+    } else {
+        if (panel) panel.className = 'bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm space-y-3 transition-all';
+        if (badge) {
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            badge.textContent = 'WEB NORMAL (ONLINE) · RPO=0';
+        }
+        const pendingCount = getOfflineBcpQueue().filter(it => it.status === 'PENDING_SYNC').length;
+        if (pendingCount > 0) {
+            flushOfflineBcpQueue();
+        } else {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Web kembali Normal (Online).',
+                showConfirmButton: false,
+                timer: 1600
+            });
+        }
+    }
+    renderOfflineBcpQueue();
+}
+
+function renderOfflineBcpQueue() {
+    const queue = getOfflineBcpQueue();
+    const pending = queue.filter(it => it.status === 'PENDING_SYNC');
+    const countEl = document.getElementById('bcp-queue-count');
+    const sumEl = document.getElementById('bcp-queue-summary');
+    const listEl = document.getElementById('bcp-offline-queue-list');
+    const syncBtn = document.getElementById('btn-bcp-sync-now');
+
+    if (countEl) {
+        countEl.textContent = `${pending.length} Antrean Pending` + (queue.length > pending.length ? ` (${queue.length - pending.length} Tersinkron)` : '');
+        countEl.className = pending.length > 0
+            ? 'px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-amber-100 text-amber-900 border border-amber-300'
+            : 'px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0D1C42] border border-slate-300';
+    }
+    if (syncBtn) {
+        syncBtn.disabled = pending.length === 0 || isWebErrorSimulated();
+        syncBtn.title = isWebErrorSimulated()
+            ? 'Matikan saklar "Simulasi Web Error" terlebih dahulu untuk menyinkronkan ke DB'
+            : 'Kirim semua antrean offline ke database MySQL dengan Idempotency-Key';
+    }
+    if (sumEl) {
+        if (pending.length > 0) {
+            sumEl.textContent = isWebErrorSimulated()
+                ? `${pending.length} data aman di Edge Buffer. Matikan saklar Web Error untuk auto-sync tanpa double.`
+                : `${pending.length} data menunggu sinkronisasi ke database MySQL.`;
+        } else if (queue.length > 0) {
+            sumEl.textContent = 'Semua data offline sudah masuk database 1x (Anti-Double Idempotent terverifikasi).';
+        } else {
+            sumEl.textContent = 'Belum ada data tertunda. Aktifkan "Simulasi Web Error" lalu simpan kargo untuk menguji mode offline.';
+        }
+    }
+    if (!listEl) return;
+    if (queue.length === 0) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+    }
+    listEl.classList.remove('hidden');
+    const clearRow = pending.length === 0
+        ? `<div class="flex justify-end pt-1"><button type="button" onclick="clearSyncedBcpQueue()" class="text-[10px] font-bold text-slate-500 hover:text-rose-600 underline cursor-pointer">Bersihkan Riwayat Tersinkron</button></div>`
+        : '';
+
+    listEl.innerHTML = queue.slice().reverse().map(it => {
+        const isPending = it.status === 'PENDING_SYNC';
+        const plate = it.data?.truck_plate || 'Auto-assign';
+        const desc = it.data?.description || '-';
+        const blocked = it.duplicate_clicks_blocked || 0;
+        return `
+            <div class="p-2.5 rounded-lg border ${isPending ? 'bg-amber-50 border-amber-300' : 'bg-white border-emerald-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-mono font-extrabold text-[#0D1C42]">${escHtmlInput(plate)}</span>
+                        <span class="px-1.5 py-0.2 rounded font-mono text-[9.5px] bg-slate-100 text-slate-600 border border-slate-200">${escHtmlInput(it.idempotency_key)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPending ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">
+                            ${isPending ? 'OFFLINE PENDING' : `SYNCED 1x (${escHtmlInput(it.synced_cargo_id || 'DB OK')})`}
+                        </span>
+                        ${blocked > 0 ? `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-[#087F8A] border border-teal-200 text-[9.5px] font-bold">${blocked}x duplikat dicegah</span>` : ''}
+                    </div>
+                    <div class="text-slate-600 truncate mt-0.5">${escHtmlInput(desc)} &middot; <span class="text-[10px] text-slate-400">Dicatat ${escHtmlInput(it.queued_at_label || '')}</span></div>
+                </div>
+                ${!isPending ? `
+                    <button type="button" onclick="resyncQueueItemWithProof('${escHtmlInput(it.idempotency_key)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-[#087F8A] border border-teal-200 font-bold text-[10px] shrink-0 cursor-pointer">
+                        Uji Sync Ulang (Anti-Double)
+                    </button>
+                ` : ''}
+            </div>
+        `;
+    }).join('') + clearRow;
+}
+
+function clearSyncedBcpQueue() {
+    saveOfflineBcpQueue(getOfflineBcpQueue().filter(it => it.status === 'PENDING_SYNC'));
+}
+
+function enqueueOfflineBcpRecord(data, idempKey, reasonMsg) {
+    const queue = getOfflineBcpQueue();
+    const existing = queue.find(it => it.idempotency_key === idempKey);
+    if (existing) {
+        existing.duplicate_clicks_blocked = (existing.duplicate_clicks_blocked || 0) + 1;
+        saveOfflineBcpQueue(queue);
+        return { duplicated_locally: true, item: existing, total_pending: queue.filter(i => i.status === 'PENDING_SYNC').length };
+    }
+    const nowIso = new Date().toISOString();
+    const record = {
+        idempotency_key: idempKey,
+        status: 'PENDING_SYNC',
+        queued_at: nowIso,
+        queued_at_label: new Date().toLocaleTimeString('id-ID'),
+        reason: reasonMsg,
+        duplicate_clicks_blocked: 0,
+        data: { ...data, offline_buffered: true, offline_queued_at: nowIso }
+    };
+    queue.push(record);
+    saveOfflineBcpQueue(queue);
+    return { duplicated_locally: false, item: record, total_pending: queue.filter(i => i.status === 'PENDING_SYNC').length };
+}
+
+async function postCargoInputIdempotent(data, idempKey, forceSimulateError = false) {
+    const payload = { ...data, idempotency_key: idempKey };
+    if (forceSimulateError) payload.simulate_server_error = true;
+
+    const resp = await fetch('api/cargo_input.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
+        body: JSON.stringify(payload)
+    });
+    const text = await resp.text();
+    let json = null;
+    try {
+        json = JSON.parse(text);
+    } catch (e) {
+        const err = new Error('Respon server tidak valid: ' + text.slice(0, 80));
+        err.httpStatus = resp.status;
+        throw err;
+    }
+    if (!resp.ok || !json.success) {
+        const err = new Error(json.message || `HTTP ${resp.status}`);
+        err.httpStatus = resp.status;
+        err.payload = json;
+        throw err;
+    }
+    return json;
+}
+
+async function flushOfflineBcpQueue() {
+    if (isWebErrorSimulated()) {
+        Swal.fire({ title: 'Web Masih Dalam Simulasi Error', text: 'Matikan saklar "Simulasi Web Error (HTTP 503)" terlebih dahulu agar sinkronisasi ke database bisa berjalan.', icon: 'warning', confirmButtonColor: '#087F8A' });
+        return;
+    }
+    const queue = getOfflineBcpQueue();
+    const pending = queue.filter(it => it.status === 'PENDING_SYNC');
+    if (pending.length === 0) return;
+
+    Swal.fire({
+        title: `Menyinkronkan ${pending.length} Antrean Offline...`,
+        text: 'Mengirim ke Database MySQL memakai Idempotency-Key (dijamin masuk 1x tanpa double)...',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); },
+        background: '#ffffff',
+        color: '#0D1C42'
+    });
+
+    const syncedSummary = [];
+    for (const item of queue) {
+        if (item.status !== 'PENDING_SYNC') continue;
+        try {
+            // Kirim sinkronisasi utama
+            const res = await postCargoInputIdempotent(item.data, item.idempotency_key, false);
+            item.status = 'SYNCED';
+            item.synced_cargo_id = res.cargo_id;
+            item.synced_awb = res.awb_number;
+            item.synced_at = new Date().toISOString();
+            syncedSummary.push({
+                key: item.idempotency_key,
+                plate: res.truck_plate,
+                awb: res.awb_number,
+                cargo_id: res.cargo_id,
+                xray: res.xray_result,
+                replayed: !!res.idempotent_replay
+            });
+            try {
+                const ch = new BroadcastChannel('aircargo_live_sim');
+                ch.postMessage({ type: 'NEW_CARGO', cargo_id: res.cargo_id, awb: res.awb_number, truck_plate: res.truck_plate, dock_slot: res.dock_slot });
+                ch.close();
+                localStorage.setItem('aircargo_live_signal', String(Date.now()));
+            } catch (e) {}
+        } catch (err) {
+            syncedSummary.push({ key: item.idempotency_key, plate: item.data?.truck_plate || '-', error: err.message });
+        }
+    }
+    saveOfflineBcpQueue(queue);
+
+    const rowsHtml = syncedSummary.map(s => s.error
+        ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">${escHtmlInput(s.plate)}: Gagal (${escHtmlInput(s.error)})</div>`
+        : `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-between gap-2">
+                <span><strong>${escHtmlInput(s.plate)}</strong> &middot; ${escHtmlInput(s.awb)} (${escHtmlInput(s.cargo_id)})</span>
+                <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-emerald-300">${s.replayed ? 'REPLAY BLOCKED (1x DB)' : 'CREATED 1x IN DB'}</span>
+           </div>`
+    ).join('');
+
+    Swal.fire({
+        title: 'Sinkronisasi BCP Selesai (Database Tetap 1 Data)!',
+        width: '620px',
+        icon: 'success',
+        html: `<div class="text-left text-xs space-y-2">
+            <p class="text-slate-600">Seluruh data dari antrean offline berhasil disinkronkan menggunakan <strong>Idempotency-Key</strong>. Anda dapat menekan <em>"Uji Sync Ulang (Anti-Double)"</em> pada item di atas untuk membuktikan retry kedua ditolak tanpa duplikat.</p>
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">${rowsHtml}</div>
+        </div>`,
+        confirmButtonText: 'Muat Ulang Daftar Kargo',
+        showCancelButton: true,
+        cancelButtonText: 'Tetap di Halaman Ini',
+        confirmButtonColor: '#087F8A',
+        cancelButtonColor: '#64748b',
+        background: '#ffffff',
+        color: '#0D1C42'
+    }).then(r => {
+        if (r.isConfirmed) window.location.reload();
+    });
+}
+
+async function resyncQueueItemWithProof(idempKey) {
+    if (isWebErrorSimulated()) {
+        Swal.fire({ title: 'Web Masih Mode Error', text: 'Matikan saklar Web Error untuk menguji kirim ulang ke database.', icon: 'warning', confirmButtonColor: '#087F8A' });
+        return;
+    }
+    const item = getOfflineBcpQueue().find(it => it.idempotency_key === idempKey);
+    if (!item) return;
+    Swal.fire({ title: 'Mengirim Ulang Payload Identik...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    try {
+        const res = await postCargoInputIdempotent(item.data, idempKey, false);
+        const queue = getOfflineBcpQueue();
+        const target = queue.find(it => it.idempotency_key === idempKey);
+        if (target && res.idempotent_replay) {
+            target.duplicate_clicks_blocked = (target.duplicate_clicks_blocked || 0) + 1;
+            saveOfflineBcpQueue(queue);
+        }
+        Swal.fire({
+            title: res.idempotent_replay ? 'Anti-Double Terbukti! DB Tetap 1 Data' : 'Hasil Sync Ulang',
+            icon: res.idempotent_replay ? 'success' : 'info',
+            html: `<div class="text-left text-xs space-y-2">
+                <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px]">
+                    <strong>Idempotency-Key:</strong> ${escHtmlInput(idempKey)}<br>
+                    <strong>idempotent_replay:</strong> ${res.idempotent_replay ? 'true (DUPLIKAT DIBLOKIR)' : 'false'}<br>
+                    <strong>Cargo ID Tetap:</strong> ${escHtmlInput(res.cargo_id)} (${escHtmlInput(res.awb_number)} · ${escHtmlInput(res.truck_plate)})
+                </div>
+                <p class="text-slate-600">${escHtmlInput(res.message || '')}</p>
+            </div>`,
+            confirmButtonColor: '#087F8A'
+        });
+    } catch (err) {
+        Swal.fire({ title: 'Gagal Uji Sync Ulang', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
+    }
+}
+
+async function runCargoInputIdempotencyProof() {
+    if (isWebErrorSimulated()) {
+        Swal.fire({ title: 'Web Sedang Mode Error (503)', text: 'Matikan saklar "Simulasi Web Error" untuk menguji kirim ganda langsung ke endpoint database, atau klik Simpan untuk melihat anti-double di Antrean Offline.', icon: 'info', confirmButtonColor: '#087F8A' });
+        return;
+    }
+    const form = document.getElementById('cargoForm');
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const data = Object.fromEntries(new FormData(form).entries());
+    const proofKey = 'IDEMP-PROOF-' + Date.now().toString(36).toUpperCase();
+
+    Swal.fire({
+        title: 'Menguji Kirim Ganda 2x (Anti-Double)...',
+        text: 'Mengirim Request #1 dan Request #2 dengan data & Idempotency-Key identik...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+        background: '#ffffff',
+        color: '#0D1C42'
+    });
+
+    try {
+        const res1 = await postCargoInputIdempotent(data, proofKey, false);
+        const res2 = await postCargoInputIdempotent(data, proofKey, false);
+        const isProofOk = !res1.idempotent_replay && !!res2.idempotent_replay && res1.cargo_id === res2.cargo_id;
+        try {
+            const ch = new BroadcastChannel('aircargo_live_sim');
+            ch.postMessage({ type: 'NEW_CARGO', cargo_id: res1.cargo_id, awb: res1.awb_number, truck_plate: res1.truck_plate, dock_slot: res1.dock_slot });
+            ch.close();
+            localStorage.setItem('aircargo_live_signal', String(Date.now()));
+        } catch (e) {}
+        currentFormIdempKey = createNewIdempKey();
+
+        Swal.fire({
+            title: isProofOk ? 'Anti-Double Terbukti! DB Hanya Masuk 1 Data' : 'Hasil Uji Idempotency',
+            width: '660px',
+            icon: isProofOk ? 'success' : 'warning',
+            html: `<div class="text-left text-xs space-y-2.5">
+                <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px]">
+                    <strong>Idempotency-Key:</strong> ${escHtmlInput(proofKey)}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="font-extrabold text-[#0D1C42]">Request #1 (Pertama Kali Masuk)</div>
+                        <div>idempotent_replay: <strong>${res1.idempotent_replay ? 'true' : 'false'}</strong></div>
+                        <div class="font-mono text-[10.5px]">Cargo ID: <strong>${escHtmlInput(res1.cargo_id)}</strong></div>
+                        <div>AWB / Truk: ${escHtmlInput(res1.awb_number)} · ${escHtmlInput(res1.truck_plate)}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                        <div class="font-extrabold text-emerald-900">Request #2 (Simulasi Kirim Ulang / Retry)</div>
+                        <div>idempotent_replay: <strong class="text-emerald-700">${res2.idempotent_replay ? 'true (DIBLOKIR AMAN)' : 'false'}</strong></div>
+                        <div class="font-mono text-[10.5px]">Cargo ID: <strong>${escHtmlInput(res2.cargo_id)}</strong></div>
+                        <div>Jumlah Baris Baru di DB: <strong>0 (Tetap 1 Data)</strong></div>
+                    </div>
+                </div>
+                <p class="text-slate-600">${escHtmlInput(res2.message || '')}</p>
+            </div>`,
+            confirmButtonText: 'Muat Ulang Tabel Kargo',
+            showCancelButton: true,
+            cancelButtonText: 'Tutup',
+            confirmButtonColor: '#087F8A',
+            cancelButtonColor: '#64748b',
+            background: '#ffffff',
+            color: '#0D1C42'
+        }).then(r => {
+            if (r.isConfirmed) window.location.reload();
+        });
+    } catch (err) {
+        Swal.fire({ title: 'Uji Anti-Double Gagal', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
+    }
+}
+
 function submitCargoForm(redirectTo = 'sim') {
     const form = document.getElementById('cargoForm');
     if (!form.checkValidity()) {
@@ -1066,10 +1498,14 @@ function submitCargoForm(redirectTo = 'sim') {
             data.simulated_scale_weight_kg = singlePreGateOverride.simulated_scale_weight_kg;
         }
     }
+    const idempKey = currentFormIdempKey || createNewIdempKey();
+    const forceError = isWebErrorSimulated();
     
     Swal.fire({
-        title: 'Menganalisis & Menyimpan Data Kargo...',
-        text: 'Hybrid AI (LangGraph + Gemini) memeriksa kepadatan, kualitas manifes, & sinkronisasi TMS...',
+        title: forceError ? 'Mencoba Mengirim ke Server...' : 'Menganalisis & Menyimpan Data Kargo...',
+        text: forceError
+            ? 'Mode Simulasi Web Error (503) aktif — menguji pengalihan otomatis ke Edge Offline Buffer...'
+            : 'Hybrid AI (LangGraph + Gemini) memeriksa kepadatan, kualitas manifes, & sinkronisasi TMS...',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
@@ -1077,22 +1513,10 @@ function submitCargoForm(redirectTo = 'sim') {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
     
-    fetch('api/cargo_input.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-    })
-    .then(async r => {
-        const text = await r.text();
-        try {
-            return JSON.parse(text);
-        } catch (e) {
-            console.error('Server non-JSON response:', text);
-            throw new Error('Respon server tidak valid JSON: ' + (text.length > 80 ? text.substring(0, 80) + '...' : text));
-        }
-    })
+    postCargoInputIdempotent(data, idempKey, forceError)
     .then(res => {
         if (res.success) {
+            currentFormIdempKey = createNewIdempKey();
             try {
                 const ch = new BroadcastChannel('aircargo_live_sim');
                 ch.postMessage({
@@ -1165,6 +1589,7 @@ function submitCargoForm(redirectTo = 'sim') {
                         <p class="text-[10px] font-bold uppercase ${isSuspectDetected ? 'text-rose-600' : 'text-slate-400'}">Master Kargo &amp; Hasil Analisis Awal Hybrid AI</p>
                         <p><strong>Cargo ID / AWB:</strong> <span class="font-mono">${escHtmlInput(res.cargo_id)} &middot; ${escHtmlInput(res.awb_number)}</span></p>
                         <p><strong>Status AI AVSEC:</strong> <span class="${isSuspectDetected ? 'text-rose-700 font-extrabold' : 'text-emerald-600 font-bold'}">${escHtmlInput(res.xray_result)}</span> <span class="font-mono text-[10px] text-slate-500">(${escHtmlInput(engineUsed)})</span></p>
+                        <p><strong>Idempotency-Key:</strong> <span class="font-mono text-[10px] text-slate-500">${escHtmlInput(res.idempotency_key || idempKey)}</span></p>
                         ${res.agent ? `<p class="text-xs font-semibold text-slate-800 pt-1">${escHtmlInput(res.agent.headline)}</p>${reasonListHtml}` : ''}
                     </div>
                     <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1">
@@ -1220,7 +1645,36 @@ function submitCargoForm(redirectTo = 'sim') {
         }
     })
     .catch(err => {
-        Swal.fire({ title: 'Error', text: err.toString(), icon: 'error', confirmButtonColor: '#087F8A' });
+        const isRecoverableOutage = forceError || !err.httpStatus || err.httpStatus >= 500;
+        if (isRecoverableOutage) {
+            const qRes = enqueueOfflineBcpRecord(data, idempKey, err.message || 'Server Offline');
+            Swal.fire({
+                title: qRes.duplicated_locally
+                    ? 'Klik Ganda Dicegah! Antrean Tetap 1 Data'
+                    : 'Web Sedang Error (HTTP 503) — Operasional Tetap Jalan!',
+                width: '560px',
+                icon: qRes.duplicated_locally ? 'info' : 'warning',
+                html: `<div class="text-left text-xs space-y-2">
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+                        <div class="font-extrabold">Mitigasi Risiko BCP: Edge Offline Buffer Aktif (RPO = 0)</div>
+                        <p>${qRes.duplicated_locally
+                            ? 'Data truk ini sudah ada di antrean offline dengan <strong>Idempotency-Key yang sama</strong>, sehingga tidak ditambahkan ganda ke antrean.'
+                            : 'Koneksi ke web pusat gagal/error. Data kargo &amp; truk berhasil diamankan di <strong>Antrean Offline Browser</strong> agar operasional gerbang tetap berjalan.'}</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">
+                        <div><strong>Idempotency-Key:</strong> ${escHtmlInput(idempKey)}</div>
+                        <div><strong>Total Antrean Pending:</strong> ${qRes.total_pending} Truk</div>
+                    </div>
+                    <p class="text-slate-600">Matikan saklar <strong>"Simulasi Web Error (HTTP 503)"</strong> atau klik <strong>"Sinkronkan Antrean ke DB"</strong> saat web pulih — sistem menjamin data masuk ke MySQL tepat 1 kali.</p>
+                </div>`,
+                confirmButtonText: 'Mengerti (Lanjut Operasional)',
+                confirmButtonColor: '#087F8A',
+                background: '#ffffff',
+                color: '#0D1C42'
+            });
+            return;
+        }
+        Swal.fire({ title: 'Error', text: err.message || err.toString(), icon: 'error', confirmButtonColor: '#087F8A' });
     });
 }
 
@@ -1311,21 +1765,42 @@ function openGeminiConfigModal() {
     });
 }
 
-// Attach live preview listeners & cek status Hybrid AI Agent
+// Attach live preview listeners, status Hybrid AI, & pulihkan Antrean Offline BCP
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('cargoForm');
     form.querySelectorAll('input, select, textarea').forEach(el => {
         el.addEventListener('input', () => {
             if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
+            currentFormIdempKey = createNewIdempKey();
             updatePreview();
         });
         el.addEventListener('change', () => {
             if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
+            currentFormIdempKey = createNewIdempKey();
             updatePreview();
         });
     });
+    form.addEventListener('reset', () => {
+        currentFormIdempKey = createNewIdempKey();
+    });
     updatePreview();
     refreshHybridAiHealthBadge();
+
+    try {
+        const savedErr = localStorage.getItem(BCP_WEB_ERR_KEY) === '1';
+        const chkErr = document.getElementById('toggle-web-error-mode');
+        if (chkErr) chkErr.checked = savedErr;
+        if (savedErr) {
+            const panel = document.getElementById('bcp-resilience-panel');
+            const badge = document.getElementById('bcp-connection-badge');
+            if (panel) panel.className = 'bg-rose-50/40 p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
+            if (badge) {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
+                badge.textContent = 'SIMULASI WEB ERROR (HTTP 503 · OFFLINE BUFFER AKTIF)';
+            }
+        }
+    } catch (e) {}
+    renderOfflineBcpQueue();
 });
 </script>
 

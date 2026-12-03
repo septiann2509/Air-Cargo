@@ -143,6 +143,30 @@ try {
 }
 
 /**
+ * Pastikan kolom ENUM status & xray_result mencakup 'RETURNED_TO_TRUCK' dan 'ARRIVED'
+ * agar DB lama yang dibuat sebelum pembaruan skema tidak memotong status menjadi string kosong.
+ */
+function ensureReturnedToTruckEnumSchema(PDO $db): void {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+    try {
+        $colCargo = $db->query("SHOW COLUMNS FROM cargo_shipments LIKE 'status'")->fetch();
+        $typeCargo = $colCargo['Type'] ?? '';
+        if ($typeCargo !== '' && stripos($typeCargo, 'RETURNED_TO_TRUCK') === false) {
+            $db->exec("ALTER TABLE cargo_shipments MODIFY COLUMN status ENUM('REGISTERED','ARRIVED','SCANNED','SECURITY_CHECK','CLEARED','SUSPECT','RETURNED_TO_TRUCK','WEIGHED','ALLOCATED','LOADED') NOT NULL DEFAULT 'REGISTERED'");
+        }
+        $colSec = $db->query("SHOW COLUMNS FROM security_checks LIKE 'xray_result'")->fetch();
+        $typeSec = $colSec['Type'] ?? '';
+        if ($typeSec !== '' && stripos($typeSec, 'RETURNED_TO_TRUCK') === false) {
+            $db->exec("ALTER TABLE security_checks MODIFY COLUMN xray_result ENUM('CLEARED','SUSPECT','RETURNED_TO_TRUCK') NOT NULL DEFAULT 'CLEARED'");
+        }
+    } catch (Throwable $e) {
+        // Biarkan lanjut bila hak DDL dibatasi; schema.sql sudah mendukung nilai lengkap.
+    }
+}
+
+/**
  * Eksekutor Tiap Tahapan Simulasi (Zero Re-entry Architecture)
  */
 function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $options = []) {
@@ -181,6 +205,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
     }
 
     if ((int)$stage === 4) {
+        ensureReturnedToTruckEnumSchema($db); // DDL sebelum transaksi dimulai
         ensureAvsecDecisionTable($db); // DDL sebelum transaksi dimulai
     }
     if ((int)$stage === 5 || (int)$stage === 6) {
@@ -512,7 +537,13 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "alert_triggered" => $isSuspect
                 ];
 
-                logTransaction($db, $cargoId, 4, "Pemeriksaan Keamanan X-Ray", "Dual-View X-Ray Scanner (AVSEC)", "Aviation Security Management System", "Screening Sinar-X & Status CSD", $jsonPayload, $responsePayload, $httpCode);
+                $stageLabel = $isReturn
+                    ? "Pengembalian Karantina 3B ke Truk"
+                    : ($isRelease ? "Rilis Pemeriksaan Sekunder Karantina 3B" : "Pemeriksaan Keamanan X-Ray");
+                $actionLabel = $isReturn
+                    ? "RETURN_CARGO_TO_TRUCK"
+                    : ($isRelease ? "RELEASE_SECONDARY_CLEARED" : "Screening Sinar-X & Status CSD");
+                logTransaction($db, $cargoId, 4, $stageLabel, "Dual-View X-Ray Scanner (AVSEC)", "Aviation Security Management System", $actionLabel, $jsonPayload, $responsePayload, $httpCode);
                 break;
 
             case 5: // TAHAP 5: Penimbangan Kargo (Smart ULD Weighing Station + AI Agent Loadmaster)

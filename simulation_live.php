@@ -3313,7 +3313,8 @@ const dockWallSlices = [
     { x: -39.1, w: 21.8 }, // Sisi Barat ke Bay 1 (-50 s.d. -28.2)
     { x: -15.5, w: 16.6 }, // Antara Bay 1 dan Bay 2 (-23.8 s.d. -7.2)
     { x: 8.5,   w: 22.6 }, // Antara Bay 2 dan Bay 3 (-2.8 s.d. 19.8)
-    { x: 31.1,  w: 13.8 }  // Sisi Timur setelah Bay 3 (24.2 s.d. 38.0)
+    { x: 24.75, w: 1.1 },  // Pilaster Pemisah antara Bay 3 dan Bay 4 Reject (24.2 s.d. 25.3)
+    { x: 33.85, w: 8.3 }   // Sisi Timur setelah Bay 4 Reject (29.7 s.d. 38.0)
 ];
 
 dockWallSlices.forEach(slice => {
@@ -3349,15 +3350,17 @@ const topCornice = new THREE.Mesh(new THREE.BoxGeometry(88.4, 0.14, 0.52), MAT.i
 topCornice.position.set(-6.0, 7.62, 0);
 northDockGroup.add(headerWall, topFascia, topCornice);
 
-// 3. Pintu Sectional Industri Overhead & Bantalan Karet Dock Seals
-[-26, -5, 22].forEach((dx, idx) => {
+// 3. Pintu Sectional Industri Overhead & Bantalan Karet Dock Seals (Bay 1-3 + Bay 4 Reject Return)
+[-26, -5, 22, 27.5].forEach((dx, idx) => {
     const isBay2Active = (dx === -5);
+    const isRejectBay = (dx === 27.5);
+    const flapStripeMat = isRejectBay ? MAT.redHazard : MAT.yellowSafety;
 
     // Karet Bantalan Dermaga Samping (Rubber Inflatable Dock Flaps)
     [-2.25, 2.25].forEach(px => {
         const flap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 4.3, 0.38), MAT.hazardBlack);
         flap.position.set(dx + px, 2.2, -0.22);
-        const flapStripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.2, 0.4), MAT.yellowSafety);
+        const flapStripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.2, 0.4), flapStripeMat);
         flapStripe.position.set(dx + px, 2.2, -0.23);
         northDockGroup.add(flap, flapStripe);
     });
@@ -3367,7 +3370,7 @@ northDockGroup.add(headerWall, topFascia, topCornice);
     topDrape.position.set(dx, 4.15, -0.22);
     northDockGroup.add(topDrape);
 
-    // Pintu Sectional Industri Roll-Up (Dinamis per Bay 1-3: buka otomatis pada truk aktif):
+    // Pintu Sectional Industri Roll-Up (Dinamis per Bay 1-4: buka otomatis pada truk aktif):
     const bayNum = idx + 1;
     const rollDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 4.3, 16), MAT.metalSilver);
     rollDrum.rotateZ(Math.PI / 2);
@@ -3378,7 +3381,7 @@ northDockGroup.add(headerWall, topFascia, topCornice);
     const closedDoorGroup = new THREE.Group();
     const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(4.3, 3.8, 0.08), MAT.metalSilver);
     doorLeaf.position.set(dx, 2.0, 0);
-    const botStripe = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.3, 0.09), MAT.yellowSafety);
+    const botStripe = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.3, 0.09), flapStripeMat);
     botStripe.position.set(dx, 0.25, 0);
     const viewSlat = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 0.1), MAT.wallGlass);
     viewSlat.position.set(dx, 2.6, 0);
@@ -3393,12 +3396,22 @@ northDockGroup.add(headerWall, topFascia, topCornice);
     const bayLabels = [
         { title: "DOCK BAY 01", sub: "PHARMA & COLD CHAIN", color: "#38BDF8" },
         { title: "DOCK BAY 02", sub: "INBOUND CARGO [ACTIVE]", color: "#10B981" },
-        { title: "DOCK BAY 03", sub: "GENERAL EXPORT LOGISTICS", color: "#F59E0B" }
+        { title: "DOCK BAY 03", sub: "GENERAL EXPORT LOGISTICS", color: "#F59E0B" },
+        { title: "REJECT RETURN BAY", sub: "PENGEMBALIAN KARANTINA 3B", color: "#EF4444" }
     ];
     const bInfo = bayLabels[idx];
-    const baySign = makeMountedSignboard(bInfo.title, bInfo.sub, 5.2, 0.95, bInfo.color);
-    baySign.position.set(dx, 5.2, -0.25);
-    signsGroup.add(baySign);
+    const baySign = makeMountedSignboard(bInfo.title, bInfo.sub, isRejectBay ? 4.8 : 5.2, 0.95, bInfo.color);
+    if (isRejectBay) {
+        // Sisi utara menghadap yard truk & sisi selatan menghadap dalam gudang
+        baySign.position.set(dx, 5.2, -36.02);
+        baySign.rotation.y = Math.PI;
+        const baySignInner = makeMountedSignboard(bInfo.title, bInfo.sub, 4.8, 0.95, bInfo.color);
+        baySignInner.position.set(dx, 5.2, -35.48);
+        signsGroup.add(baySign, baySignInner);
+    } else {
+        baySign.position.set(dx, 5.2, -0.25);
+        signsGroup.add(baySign);
+    }
 });
 
 layoutGroup.add(northDockGroup);
@@ -3602,9 +3615,9 @@ function createPerimeterSecurityFence() {
     // Area Apron Sisi Udara (Airside Apron & Taxiway) DIBIARKAN 100% TERBUKA LEPAS
     // Tanpa pagar/tembok penghalang agar pesawat Boeing 777F bebas bermanuver, pushback, dan terbang!
 
-    // Garis Dermaga Utara & Bantalan Karet Penahan Truk
+    // Garis Dermaga Utara & Bantalan Karet Penahan Truk (Bay 1-3 + Bay 4 Reject Return)
     const rubberMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.95 });
-    [-26, -5, 22].forEach(dx => {
+    [-26, -5, 22, 27.5].forEach(dx => {
         [-1.85, 1.85].forEach(px => {
             const sidePad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.8, 0.45), rubberMat);
             sidePad.position.set(dx + px, 2.3, -36.0);
@@ -6113,6 +6126,14 @@ function setDiverterPush(bayNum, pushFactor) {
 // Membentang lurus & bersih ke timur (+X) dari X = 3.8 sampai tepi meja ETD Ruang Karantina di X = 22.2
 conveyorGroup.add(createConveyorSegment(13.0, -12.0, 18.4, 2.2, { axis: 'x' }));
 
+// 8B. Jalur Konveyor Pengembalian Barang Suspect (Reject Return Lane: Zona 3B -> Dock Bay 4 di X = 27.5)
+// Menghubungkan ujung timur meja pemeriksaan sekunder (X=26.7, Z=-12.0) ke Roll-Up Reject Bay 4 (X=27.5, Z=-35.75)
+conveyorGroup.add(createJunctionTransferBed(27.5, -12.0, 2.4));
+conveyorGroup.add(createConveyorSegment(27.5, -24.4, 2.2, 22.4, { axis: 'z' }));
+const rejectLaneDecal = makeFloorDecal("REJECT RETURN LANE", "KARANTINA 3B -> DOCK BAY 04", 3.6, 1.4, "#EF4444");
+rejectLaneDecal.position.set(27.5, 0.035, -27.2);
+signsGroup.add(rejectLaneDecal);
+
 // 9. Jalur Utama Kargo Aman (CLEARED) Keluar Manifold LURUS Menuju Central Storage (Z = -10.7 s.d. Z = 6.6)
 conveyorGroup.add(createConveyorSegment(-5.0, -2.05, 2.4, 17.3, { axis: 'z' }));
 
@@ -6322,6 +6343,8 @@ function createRealisticQuarantineRoom() {
         [-roomW / 2, roomD / 2],
         [-roomW / 2, -1.8], // Tiang sisi portal konveyor masuk
         [-roomW / 2, 1.8],  // Tiang sisi portal konveyor masuk
+        [4.1, -roomD / 2],  // Tiang sisi barat portal konveyor keluar (Reject Return X=27.5)
+        [6.9, -roomD / 2],  // Tiang sisi timur portal konveyor keluar (Reject Return X=27.5)
         [3.6, roomD / 2],   // Tiang kusen pintu akses
         [5.8, roomD / 2]    // Tiang kusen pintu akses
     ].forEach(([cx, cz]) => {
@@ -6330,12 +6353,15 @@ function createRealisticQuarantineRoom() {
         q.add(col);
     });
 
-    // 3. Base Plinth Beton Gelap Tahan Benturan di Seluruh Keliling Lantai
+    // 3. Base Plinth Beton Gelap Tahan Benturan di Seluruh Keliling Lantai (plus Bukaan Portal Reject Return)
     const plinthH = 0.6;
     const plinthMat = MAT.wallBasePlinth;
 
-    const plinthBack = new THREE.Mesh(new THREE.BoxGeometry(roomW, plinthH, 0.36), plinthMat);
-    plinthBack.position.set(0, plinthH / 2, -roomD / 2);
+    const plinthBackW = new THREE.Mesh(new THREE.BoxGeometry(12.1, plinthH, 0.36), plinthMat);
+    plinthBackW.position.set(-1.95, plinthH / 2, -roomD / 2);
+
+    const plinthBackE = new THREE.Mesh(new THREE.BoxGeometry(1.1, plinthH, 0.36), plinthMat);
+    plinthBackE.position.set(7.45, plinthH / 2, -roomD / 2);
 
     const plinthRight = new THREE.Mesh(new THREE.BoxGeometry(0.36, plinthH, roomD), plinthMat);
     plinthRight.position.set(roomW / 2, plinthH / 2, 0);
@@ -6349,7 +6375,7 @@ function createRealisticQuarantineRoom() {
     const plinthFront = new THREE.Mesh(new THREE.BoxGeometry(11.6, plinthH, 0.36), plinthMat);
     plinthFront.position.set(-2.2, plinthH / 2, roomD / 2);
 
-    q.add(plinthBack, plinthRight, plinthLeftBack, plinthLeftFront, plinthFront);
+    q.add(plinthBackW, plinthBackE, plinthRight, plinthLeftBack, plinthLeftFront, plinthFront);
 
     // 4. Panel Dinding Komposit Industri Modular (#1E293B) — Rapih & Modern
     const wallMat = new THREE.MeshStandardMaterial({
@@ -6358,12 +6384,27 @@ function createRealisticQuarantineRoom() {
         roughness: 0.4
     });
 
-    // A. Dinding Belakang / Utara
-    const wallBack = new THREE.Mesh(new THREE.BoxGeometry(roomW, wallH - plinthH, 0.3), wallMat);
-    wallBack.position.set(0, plinthH + (wallH - plinthH) / 2, -roomD / 2);
+    // A. Dinding Belakang / Utara dengan Bukaan Portal Konveyor Reject Return (local X = +5.5 -> World X = 27.5)
+    const wallBackW = new THREE.Mesh(new THREE.BoxGeometry(12.1, wallH - plinthH, 0.3), wallMat);
+    wallBackW.position.set(-1.95, plinthH + (wallH - plinthH) / 2, -roomD / 2);
 
-    const winBack = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.4, 0.32), MAT.wallGlass);
-    winBack.position.set(0, 2.3, -roomD / 2);
+    const wallBackE = new THREE.Mesh(new THREE.BoxGeometry(1.1, wallH - plinthH, 0.3), wallMat);
+    wallBackE.position.set(7.45, plinthH + (wallH - plinthH) / 2, -roomD / 2);
+
+    const winBack = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.4, 0.32), MAT.wallGlass);
+    winBack.position.set(-2.4, 2.3, -roomD / 2);
+
+    const wallBackLintel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.7, 0.32), MAT.metalDark);
+    wallBackLintel.position.set(5.5, wallH - 0.85, -roomD / 2);
+
+    const rejShutterBox = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.38, 0.46), MAT.redHazard);
+    rejShutterBox.position.set(5.5, 2.42, -roomD / 2);
+
+    const rejPvcCurtain = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 1.9),
+        new THREE.MeshStandardMaterial({ color: 0xFCA5A5, transparent: true, opacity: 0.38, roughness: 0.15, side: THREE.DoubleSide })
+    );
+    rejPvcCurtain.position.set(5.5, 1.35, -roomD / 2);
 
     // B. Dinding Kanan / Timur (Sisi Airside)
     const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.3, wallH - plinthH, roomD), wallMat);
@@ -6444,7 +6485,8 @@ function createRealisticQuarantineRoom() {
     });
 
     q.add(
-        wallBack, winBack, wallRight, winRight,
+        wallBackW, wallBackE, winBack, wallBackLintel, rejShutterBox, rejPvcCurtain,
+        wallRight, winRight,
         wallLeftBack, wallLeftFront, wallLeftLintel, shutterBox, shutterRoll, pvcCurtain,
         glassFront, doorFrame, doorLeaf, doorWin, doorWallFill,
         topCapBack, topCapFront, topCapLeft, topCapRight, hazardStripe, ceil
@@ -9222,7 +9264,7 @@ if (typeof parkedTrucksByBay !== 'undefined') {
 // ─────────────────────────────────────────────────────────────────────────────
 // WAYPOINTS KOORDINAT PROSES
 // ─────────────────────────────────────────────────────────────────────────────
-const BAY_X_COORDS = { 1: -26.0, 2: -5.0, 3: 22.0 };
+const BAY_X_COORDS = { 1: -26.0, 2: -5.0, 3: 22.0, 4: 27.5 };
 function parseDockNum(slot) {
     const m = String(slot || '').match(/([1-3])/);
     return m ? parseInt(m[1], 10) : 2;
@@ -9260,10 +9302,10 @@ function setActiveDockBay(bayNum) {
     }
 
     if (window._simBayDoors) {
-        [1, 2, 3].forEach(idx => {
+        [1, 2, 3, 4].forEach(idx => {
             const d = window._simBayDoors[idx];
             if (!d) return;
-            const hasActiveBayJob = (typeof bayTruckBusy !== 'undefined' && bayTruckBusy[idx] !== null) || (idx === b);
+            const hasActiveBayJob = (typeof bayTruckBusy !== 'undefined' && bayTruckBusy[idx] !== null) || (idx <= 3 && idx === b);
             if (d.openDrum) d.openDrum.visible = hasActiveBayJob;
             if (d.closedDoorGroup) d.closedDoorGroup.visible = !hasActiveBayJob;
         });
@@ -9317,7 +9359,7 @@ const WAYPOINTS = {
 // ─────────────────────────────────────────────────────────────────────────────
 let liveJobs = [];
 let pendingDbQueue = [];
-const bayTruckBusy = { 1: null, 2: null, 3: null };
+const bayTruckBusy = { 1: null, 2: null, 3: null, 4: null };
 let focusedJobId = null;
 let livePollingTimer = null;
 let liveQueueFetching = false;
@@ -9397,6 +9439,7 @@ function syncFocusedCargoData(job) {
 function dbStageToInitialSim(dbStage, status) {
     const s = Number(dbStage || 1);
     if (status === 'LOADED') return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: true };
+    if (status === 'SUSPECT') return { phase: 4, progress: 1, truckState: 'DEPARTED', replayOnly: false };
     if (s <= 1) return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: false };
     if (s === 2) return { phase: 2, progress: 0, truckState: 'DOCKED', replayOnly: false };
     if (s === 3) return { phase: 2, progress: 0.72, truckState: 'DOCKED', replayOnly: false };
@@ -9437,6 +9480,8 @@ function buildJobFromDbRow(row, forceReplay = false) {
     const estVolCbm = rowVolCbm || +(Math.max(0.15, (Number(row.quantity || 1) * 0.012) + (Number(row.declared_weight_kg || 350) / 450))).toFixed(2);
     const initialPayNotif = row.payment_notification || null;
     const initIsHea = !!(row.is_hea || estVolCbm >= 0.90 || Number(row.declared_weight_kg || 0) >= 150);
+    const isSusHold = (!forceReplay && row.status === 'SUSPECT');
+    const isRetTruck = (!forceReplay && row.status === 'RETURNED_TO_TRUCK');
 
     return {
         id: row.id,
@@ -9453,11 +9498,12 @@ function buildJobFromDbRow(row, forceReplay = false) {
         heavySurchargeIdr: Number(row.heavy_cargo_surcharge_idr || (initialPayNotif?.amount_idr || 0)),
         paymentNotification: initialPayNotif,
         _heaPaymentAlerted: false,
-        xrayResult: (String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED',
+        xrayResult: (isSusHold || isRetTruck || String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED',
         truckPlate: row.truck_plate || 'B 9482 KXA',
         driver: row.driver_name || 'Pengemudi',
         dockSlot: 'DOCK-0' + bay,
         bay,
+        originalBay: bay,
         dbStage,
         dbStatus: row.status || 'REGISTERED',
         replayOnly: init.replayOnly,
@@ -9465,9 +9511,14 @@ function buildJobFromDbRow(row, forceReplay = false) {
         progress: init.progress,
         truckState: init.truckState,
         departProgress: 0,
-        finished: false,
-        quarantined: false,
+        finished: isSusHold || isRetTruck,
+        quarantined: isSusHold,
         overloadRejected: false,
+        returnStep: null,
+        truckReturnProgress: 0,
+        returnInProgress: false,
+        returnedToTruck: isRetTruck,
+        releasingFromQuarantine: false,
         stage1Synced: dbStage >= 2,
         stage2Synced: dbStage >= 3,
         stage3Synced: dbStage >= 4,
@@ -9475,9 +9526,9 @@ function buildJobFromDbRow(row, forceReplay = false) {
         stage5Started: dbStage >= 6,
         stage6Started: dbStage >= 7,
         stage7Synced: row.status === 'LOADED',
-        avsecApplied: dbStage >= 5,
+        avsecApplied: dbStage >= 5 || isSusHold || isRetTruck,
         loadmasterApplied: dbStage >= 6,
-        avsecAgentResult: null,
+        avsecAgentResult: row.agent || null,
         loadmasterResult: null,
         avsecWaitStart: 0,
         scaleWaitStart: 0,
@@ -9519,7 +9570,13 @@ function attachRigsToJob(job) {
         if (job.phase === 3) {
             job.cargoRig.group.position.set(-5.0, 0.65, -27.5);
         } else if (job.phase === 4) {
-            job.cargoRig.group.position.set(getActiveXrayX(job.bay), 0.65, -14.8);
+            if (job.quarantined) {
+                const holdIdx = liveJobs.filter(j => j.quarantined).length;
+                const holdOffZ = ((holdIdx % 3) - 1) * 0.72;
+                job.cargoRig.group.position.set(WAYPOINTS.cargoQuarantineTable.x, WAYPOINTS.cargoQuarantineTable.y, WAYPOINTS.cargoQuarantineTable.z + holdOffZ);
+            } else {
+                job.cargoRig.group.position.set(getActiveXrayX(job.bay), 0.65, -14.8);
+            }
         } else {
             job.cargoRig.group.position.set(22.0, 0.65, 8.0);
             job.cargoRig.palWoodGroup.visible = false;
@@ -9527,7 +9584,7 @@ function attachRigsToJob(job) {
         }
     }
 
-    if (job.dbStage >= 5 && job.xrayResult === 'SUSPECT') {
+    if ((job.dbStage >= 4 || job.quarantined) && job.xrayResult === 'SUSPECT') {
         job.cargoRig.cBox1.material = MAT.cardboardBoxSuspect;
         job.cargoRig.cTag.material.color.setHex(0xEF4444);
     }
@@ -9729,6 +9786,25 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         });
 
+        // Muat kargo SUSPECT yang sedang ditahan di Ruang Karantina 3B (agar tombol Retur/Rilis muncul walau halaman di-refresh)
+        const holdsList = Array.isArray(res.quarantined_holds) ? [...res.quarantined_holds] : [];
+        if (res.priority_item && res.priority_item.status === 'SUSPECT' && !holdsList.some(h => h.id === res.priority_item.id)) {
+            holdsList.unshift(res.priority_item);
+        }
+        let addedHoldJob = null;
+        holdsList.forEach(hRow => {
+            if (!liveJobs.some(j => j.cargoId === hRow.id) && !pendingDbQueue.some(q => q.id === hRow.id)) {
+                const holdJob = buildJobFromDbRow(hRow, false);
+                attachRigsToJob(holdJob);
+                liveJobs.push(holdJob);
+                if (!addedHoldJob || (prio && holdJob.cargoId === prio)) addedHoldJob = holdJob;
+                addSimLog(`⛔ [KARANTINA 3B HOLD] ${holdJob.awb} (${holdJob.truckPlate}) tertahan di Ruang 3B — Menunggu keputusan AVSEC.`, true);
+            }
+        });
+        if (addedHoldJob && (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && (!j.finished || j.quarantined)))) {
+            focusJobById(addedHoldJob.id);
+        }
+
         // Jika cargo_id dari URL sudah LOADED dan tidak masuk queue pending, putar replay visual tanpa merubah DB
         if (res.priority_item && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !pendingDbQueue.some(q => q.id === res.priority_item.id)) {
             const bay = parseDockNum(res.priority_item.dock_slot || 'DOCK-02');
@@ -9754,20 +9830,32 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
     }
 }
 
+function getReturnPhasePct(job) {
+    if (!job || job.phase !== 7) return 0;
+    if (job.returnStep === 'WAIT_GATE_AND_BAY') return 5;
+    if (job.returnStep === 'TRUCK_APPROACH') return 10 + Math.round(Math.min(1, job.truckReturnProgress || 0) * 40);
+    if (job.returnStep === 'CARGO_RETURN') return 50 + Math.round(Math.min(1, job.progress || 0) * 45);
+    if (job.returnStep === 'TRUCK_DEPART') return 98;
+    return 100;
+}
+
 function renderLiveQueueHud() {
     const listEl = document.getElementById('live-active-trucks-list');
     const sumEl = document.getElementById('live-queue-summary');
     if (!listEl || !sumEl) return;
 
     const runningJobs = liveJobs.filter(j => !j.finished);
-    const recentDone = liveJobs.filter(j => j.finished).slice(-2);
+    const holdJobs = liveJobs.filter(j => j.quarantined && !j.returnInProgress && !j.returnedToTruck);
+    const recentDone = liveJobs.filter(j => j.finished && !j.quarantined).slice(-2);
     const totalWaiting = pendingDbQueue.length;
 
-    sumEl.textContent = runningJobs.length > 0
-        ? `${runningJobs.length} Berjalan · ${totalWaiting} Antre`
-        : (totalWaiting > 0 ? `${totalWaiting} Antre` : 'Standby');
+    const parts = [];
+    if (runningJobs.length > 0) parts.push(`${runningJobs.length} Berjalan`);
+    if (holdJobs.length > 0) parts.push(`${holdJobs.length} Hold 3B`);
+    if (totalWaiting > 0) parts.push(`${totalWaiting} Antre`);
+    sumEl.textContent = parts.length > 0 ? parts.join(' · ') : 'Standby';
 
-    if (runningJobs.length === 0 && pendingDbQueue.length === 0 && recentDone.length === 0) {
+    if (runningJobs.length === 0 && pendingDbQueue.length === 0 && holdJobs.length === 0 && recentDone.length === 0) {
         listEl.innerHTML = `
             <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
                 <div class="text-slate-300 font-semibold text-[10.5px]">Semua armada DB selesai dimuat ke pesawat / karantina.</div>
@@ -9786,7 +9874,8 @@ function renderLiveQueueHud() {
         3: 'X-Ray Screening',
         4: 'Storage / Karantina',
         5: 'Timbangan Smart Scale',
-        6: 'High-Loader → 777F'
+        6: 'High-Loader → 777F',
+        7: 'Retur Karantina → Truk'
     };
 
     const focusedId = getFocusedJob()?.id;
@@ -9794,24 +9883,50 @@ function renderLiveQueueHud() {
 
     runningJobs.forEach(j => {
         const isFoc = j.id === focusedId;
-        const pct = Math.min(100, Math.round((((j.phase - 1) + Math.min(1, j.progress)) / 6) * 100));
+        const pct = (j.phase === 7)
+            ? getReturnPhasePct(j)
+            : Math.min(100, Math.round((((j.phase - 1) + Math.min(1, j.progress)) / 6) * 100));
+        const isRet = (j.phase === 7);
+        const cardStyle = isRet
+            ? (isFoc ? 'bg-rose-950/90 border-rose-400 shadow-lg' : 'bg-rose-950/55 border-rose-500/40 hover:border-rose-400')
+            : (isFoc ? 'bg-teal-950/90 border-teal-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-teal-400/50');
+        const barStyle = isRet ? 'from-rose-500 to-amber-400' : 'from-teal-400 to-sky-400';
         html += `
-            <div onclick="focusJobById('${agentEsc(j.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${isFoc ? 'bg-teal-950/90 border-teal-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-teal-400/50'}">
+            <div onclick="focusJobById('${agentEsc(j.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${cardStyle}">
                 <div class="flex items-center justify-between gap-1.5">
-                    <span class="font-extrabold text-white truncate">${isFoc ? '🎯 ' : '🚛 '}${agentEsc(j.truckPlate)} <span class="text-teal-300 font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
-                    <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${j.replayOnly ? 'bg-purple-500/25 text-purple-200' : 'bg-emerald-500/25 text-emerald-300'}">${j.replayOnly ? 'REPLAY' : ('STG ' + j.dbStage + '/7')}</span>
+                    <span class="font-extrabold text-white truncate">${isRet ? '🚨 ' : (isFoc ? '🎯 ' : '🚛 ')}${agentEsc(j.truckPlate)} <span class="${isRet ? 'text-rose-300' : 'text-teal-300'} font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
+                    <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${isRet ? 'bg-rose-500/30 text-rose-200' : (j.replayOnly ? 'bg-purple-500/25 text-purple-200' : 'bg-emerald-500/25 text-emerald-300')}">${isRet ? 'RETUR BAY 4' : (j.replayOnly ? 'REPLAY' : ('STG ' + j.dbStage + '/7'))}</span>
                 </div>
                 <div class="text-[9.5px] text-slate-300 truncate mt-0.5">${agentEsc(j.awb)} · ${agentEsc(j.name)}</div>
                 ${j.isHea ? `<div class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[8.5px] font-mono font-bold flex items-center justify-between gap-1"><span>⚠ HEA (${Number(j.volumeCbm || 0).toFixed(2)} m³)</span><span>+Rp ${Number(j.heavySurchargeIdr || 250000).toLocaleString('id-ID')}</span></div>` : ''}
-                <div class="flex items-center justify-between text-[9px] text-teal-200/90 mt-1">
+                <div class="flex items-center justify-between text-[9px] ${isRet ? 'text-rose-200' : 'text-teal-200/90'} mt-1">
                     <span>${phaseLabel[j.phase] || 'Proses'}</span>
                     <span class="font-mono font-bold">${pct}%</span>
                 </div>
                 <div class="h-1 rounded-full bg-slate-700 overflow-hidden mt-1">
-                    <div class="h-full bg-gradient-to-r from-teal-400 to-sky-400 transition-all" style="width:${pct}%"></div>
+                    <div class="h-full bg-gradient-to-r ${barStyle} transition-all" style="width:${pct}%"></div>
                 </div>
             </div>`;
     });
+
+    if (holdJobs.length > 0) {
+        html += `<div class="text-[9px] uppercase font-bold text-rose-300 pt-1">Karantina 3B — Keputusan AVSEC (${holdJobs.length})</div>`;
+        holdJobs.forEach(h => {
+            const isFoc = h.id === focusedId;
+            html += `
+                <div onclick="focusJobById('${agentEsc(h.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${isFoc ? 'bg-rose-950/90 border-rose-400 shadow-lg' : 'bg-rose-950/45 border-rose-500/35 hover:border-rose-400'}">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="font-extrabold text-white truncate">⛔ ${agentEsc(h.truckPlate)} · ${agentEsc(h.awb)}</span>
+                        <span class="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold bg-rose-500/30 text-rose-200 border border-rose-400/40 flex-shrink-0">HOLD 3B</span>
+                    </div>
+                    <div class="text-[9px] text-rose-100/80 truncate mt-0.5">${agentEsc(h.name)} · Menunggu otorisasi pengembalian / rilis</div>
+                    <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                        <button type="button" onclick="event.stopPropagation(); triggerQuarantineAction('${agentEsc(h.id)}', 'RETURN_TO_TRUCK')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">🚛 Kembalikan ke Truk</button>
+                        <button type="button" onclick="event.stopPropagation(); triggerQuarantineAction('${agentEsc(h.id)}', 'RELEASE')" class="px-2 py-1 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">✓ Rilis Sekunder</button>
+                    </div>
+                </div>`;
+        });
+    }
 
     if (pendingDbQueue.length > 0) {
         html += `<div class="text-[9px] uppercase font-bold text-amber-300/90 pt-1">Menunggu Giliran Bay (${pendingDbQueue.length})</div>`;
@@ -9825,11 +9940,16 @@ function renderLiveQueueHud() {
     }
 
     recentDone.forEach(j => {
+        const isRet = !!j.returnedToTruck;
         const isErr = j.quarantined || j.overloadRejected;
+        const cls = isRet
+            ? 'border-orange-500/35 text-orange-300'
+            : (isErr ? 'border-rose-500/30 text-rose-300' : 'border-emerald-500/30 text-emerald-300');
+        const iconLabel = isRet ? '🚛 RETURNED' : (isErr ? '⛔ HOLD' : '✈️ LOADED');
         html += `
-            <div class="rounded-lg px-2 py-1 bg-slate-800/40 border ${isErr ? 'border-rose-500/30 text-rose-300' : 'border-emerald-500/30 text-emerald-300'} flex items-center justify-between text-[9px]">
-                <span class="truncate">${isErr ? '⛔ HOLD' : '✈️ LOADED'}: ${agentEsc(j.truckPlate)} (${agentEsc(j.awb)})</span>
-                <span class="font-mono text-[8.5px]">${j.dbStatus}</span>
+            <div class="rounded-lg px-2 py-1 bg-slate-800/40 border ${cls} flex items-center justify-between text-[9px]">
+                <span class="truncate">${iconLabel}: ${agentEsc(j.truckPlate)} (${agentEsc(j.awb)})</span>
+                <span class="font-mono text-[8.5px]">${agentEsc(j.dbStatus)}</span>
             </div>`;
     });
 
@@ -9875,20 +9995,63 @@ function renderAgentPanelForJob(job) {
         }
     }
 
+    if (job.phase === 7) {
+        setAgentPanelTheme('avsec');
+        const p = document.getElementById('ai-agent-panel');
+        if (p) p.classList.remove('hidden');
+        const stepDesc = {
+            WAIT_GATE_AND_BAY: 'Menunggu gate masuk &amp; Reject Return Bay 04 kosong…',
+            TRUCK_APPROACH: `Truk <b>${agentEsc(job.truckPlate)}</b> menuju Dock Bay 04 (Reject Return)…`,
+            CARGO_RETURN: 'Menyalurkan kargo SUSPECT melalui Konveyor Reject Zona 3B ke bak truk…',
+            TRUCK_DEPART: `Kargo termuat ke truk — armada <b>${agentEsc(job.truckPlate)}</b> keluar gate terminal.`
+        }[job.returnStep] || 'Proses pengembalian kargo ke armada pengirim…';
+        setAgentStep('perceive', 'alert', `AWB <b>${agentEsc(job.awb)}</b> (${agentEsc(job.name)}) dinyatakan <b>TIDAK LAYAK ANGKUT</b>.`);
+        setAgentStep('think', 'alert', 'Otorisasi AVSEC Sekunder: Penolakan muat Boeing 777F &amp; pengembalian paksa ke pengirim (ICAO Annex 17).');
+        setAgentStep('act', job.returnStep === 'TRUCK_DEPART' ? 'done' : 'active', stepDesc);
+        const dec = document.getElementById('ai-decision-block');
+        if (dec) {
+            dec.classList.remove('hidden');
+            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border bg-rose-500/20 border-rose-400/60 text-rose-200"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono"><span>⛔ PROTOKOL REJECT RETURN</span><span>DOCK BAY 04</span></div><div class="text-[11px] font-black leading-snug">Dikembalikan ke Truk Pengirim (${agentEsc(job.truckPlate)})</div></div>`;
+        }
+        return;
+    }
+
     if (job.phase === 3 || job.phase === 4) {
         setAgentPanelTheme('avsec');
         const p = document.getElementById('ai-agent-panel');
         if (p) p.classList.remove('hidden');
         const a = job.avsecAgentResult;
+        const canQuarantineDecide = (job.phase === 4 && (job.quarantined || job.dbStatus === 'SUSPECT') && !job.returnInProgress && !job.returnedToTruck && !job.releasingFromQuarantine);
+        const actionButtonsHtml = canQuarantineDecide
+            ? `<div class="mt-2.5 pt-2 border-t border-rose-400/30 space-y-1.5">
+                <div class="text-[9.5px] font-bold text-rose-200 uppercase tracking-wider">Keputusan Pemeriksaan Sekunder (Zona 3B):</div>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" onclick="triggerQuarantineAction('${agentEsc(job.id)}', 'RETURN_TO_TRUCK')" class="w-full px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10.5px] shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>🚛</span><span>Tolak &amp; Kembalikan ke Truk (Bay 04)</span></button>
+                    <button type="button" onclick="triggerQuarantineAction('${agentEsc(job.id)}', 'RELEASE')" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-[10px] shadow transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>✓</span><span>Rilis Sekunder (CLEARED → Timbangan)</span></button>
+                </div>
+               </div>`
+            : '';
+
         if (!a) {
-            setAgentStep('perceive', 'active', `Memindai manifes <b>"${agentEsc(job.name)}"</b> &amp; X-Ray Line ${job.bay}…`);
-            setAgentStep('think', 'idle', 'Mencocokkan IATA DGR &amp; ICAO Annex 17…');
-            setAgentStep('act', 'idle', 'Menunggu keputusan diverter arm…');
-            const dec = document.getElementById('ai-decision-block');
-            if (dec) dec.classList.add('hidden');
+            if (canQuarantineDecide) {
+                setAgentStep('perceive', 'alert', `Kargo <b>"${agentEsc(job.name)}"</b> di Meja ETD Zona 3B.`);
+                setAgentStep('think', 'alert', 'Status DB: <b>SUSPECT</b> — memerlukan keputusan fisik inspektur AVSEC.');
+                setAgentStep('act', 'active', 'Menunggu instruksi: kembalikan ke truk atau rilis sekunder.');
+                const dec = document.getElementById('ai-decision-block');
+                if (dec) {
+                    dec.classList.remove('hidden');
+                    dec.innerHTML = `<div class="rounded-xl px-3 py-2 border bg-rose-500/15 border-rose-400/50 text-rose-300"><div class="text-[11px] font-black leading-snug">Karantina 3B Aktif — Tidak Layak Muat Sebelum Diperiksa</div>${actionButtonsHtml}</div>`;
+                }
+            } else {
+                setAgentStep('perceive', 'active', `Memindai manifes <b>"${agentEsc(job.name)}"</b> &amp; X-Ray Line ${job.bay}…`);
+                setAgentStep('think', 'idle', 'Mencocokkan IATA DGR &amp; ICAO Annex 17…');
+                setAgentStep('act', 'idle', 'Menunggu keputusan diverter arm…');
+                const dec = document.getElementById('ai-decision-block');
+                if (dec) dec.classList.add('hidden');
+            }
             return;
         }
-        const isSus = a.decision === 'SUSPECT';
+        const isSus = a.decision === 'SUSPECT' || job.quarantined;
         const s = a.perception?.xray?.summary || {};
         const densVal = a.perception?.manifest?.density_kg_m3;
         setAgentStep('perceive', 'done', `Manifes: <b>${agentEsc(job.name)}</b>${densVal != null ? ` (${agentEsc(densVal)} kg/m³)` : ''} · Z-eff ${agentEsc(s.mean_z_eff ?? '-')}`);
@@ -9900,11 +10063,96 @@ function renderAgentPanelForJob(job) {
         if (dec) {
             dec.classList.remove('hidden');
             const engineTag = agentEsc(a.llm?.used ? `${a.engine || 'hybrid'} · ${a.llm.model}` : (a.engine || 'langgraph'));
-            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isSus ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'}"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono opacity-85"><span>${isSus ? '⚠ HASIL ANALISIS AVSEC' : '✓ TERVERIFIKASI AVSEC'}</span><span>${engineTag}</span></div><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div></div>`;
+            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isSus ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'}"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono opacity-85"><span>${isSus ? '⚠ HASIL ANALISIS AVSEC' : '✓ TERVERIFIKASI AVSEC'}</span><span>${engineTag}</span></div><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div>${actionButtonsHtml}</div>`;
         }
     } else {
         const p = document.getElementById('ai-agent-panel');
         if (p) p.classList.add('hidden');
+    }
+}
+
+async function triggerQuarantineAction(jobId, decision) {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job || job.returnInProgress || job.returnedToTruck || job._actionLock) return;
+    const isReturn = (decision === 'RETURN_TO_TRUCK');
+    job._actionLock = true;
+    try {
+        focusJobById(job.id);
+        if (!job.replayOnly && job.cargoId && !String(job.cargoId).startsWith('CRG-DEMO')) {
+            try { await job._syncPromise; } catch (e) {}
+            const resp = await fetch('api/simulate.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    cargo_id: job.cargoId,
+                    stage: 4,
+                    action: 'advance',
+                    avsec_decision: decision
+                })
+            });
+            const res = await resp.json();
+            if (res.cargo) {
+                job.dbStage = Number(res.cargo.current_stage || job.dbStage);
+                job.dbStatus = res.cargo.status || job.dbStatus;
+            }
+            if (!res.success && !res.cargo) {
+                addSimLog(`⚠ [AVSEC API] ${res.message || 'Gagal memperbarui keputusan karantina di server.'}`, true);
+            }
+            try {
+                if (liveChannel) {
+                    liveChannel.postMessage({ type: 'DB_STAGE_UPDATED', cargo_id: job.cargoId, stage: job.dbStage, status: job.dbStatus });
+                }
+                localStorage.setItem('aircargo_db_updated', String(Date.now()));
+            } catch (e) {}
+        }
+
+        if (isReturn) {
+            job.quarantined = false;
+            job.finished = false;
+            job.returnInProgress = true;
+            job.returnStep = 'WAIT_GATE_AND_BAY';
+            job.truckReturnProgress = 0;
+            job.progress = 0;
+            job.phase = 7;
+            job.bay = 4;
+            job.dockSlot = 'BAY-04 (REJECT)';
+            job.xrayResult = 'SUSPECT';
+            job.dbStatus = 'RETURNED_TO_TRUCK';
+            job.truckState = 'DOCKED';
+            if (job.truckRig) {
+                job.truckRig.group.visible = false;
+                job.truckRig.tDoorL.rotation.y = 0;
+                job.truckRig.tDoorR.rotation.y = 0;
+            }
+            if (typeof setCameraView === 'function') setCameraView('quarantine');
+            addSimLog(`🚨 [REJECT RETURN] Kargo ${job.awb} (${job.truckPlate}) ditolak AVSEC — memanggil armada ke Reject Return Bay 04!`, true);
+            showMilestone('PENGEMBALIAN KE TRUK', `${job.awb} tidak layak angkut — jalur Reject Bay 04 aktif`, 'fa-truck-ramp-box', true);
+        } else {
+            job.quarantined = false;
+            job.finished = false;
+            job.releasingFromQuarantine = true;
+            job.xrayResult = 'CLEARED';
+            job.dbStatus = 'CLEARED';
+            job.phase = 4;
+            job.progress = 0;
+            if (job.cargoRig) {
+                job.cargoRig.cBox1.material = MAT.cardboardBox;
+                job.cargoRig.cTag.material.color.setHex(0x0CA1AF);
+            }
+            if (typeof setCameraView === 'function') setCameraView('quarantine');
+            addSimLog(`✅ [RILIS SEKUNDER] Kargo ${job.awb} dinyatakan CLEARED di Zona 3B — dialirkan menuju Timbangan & Boeing 777F.`);
+            showMilestone('RILIS SEKUNDER CLEARED', `${job.awb} lolos pemeriksaan ETD Zona 3B → Storage & Smart Scale`, 'fa-shield-check', false);
+        }
+
+        syncFocusedCargoData(job);
+        renderAgentPanelForJob(job);
+        renderLiveQueueHud();
+        if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+    } catch (err) {
+        console.warn('Quarantine decision err:', err);
+        addSimLog(`⚠ [AVSEC ERROR] Gagal memproses keputusan karantina: ${err.message}`, true);
+    } finally {
+        job._actionLock = false;
     }
 }
 
@@ -10656,6 +10904,7 @@ const TRUCK_MANEUVER_PATHS = (() => {
     const pB2In  = [pB2Mid[0] - 3.8 * dB2Mid[0], pB2Mid[1] - 3.8 * dB2Mid[1]];
     const pB2Out = [pB2Mid[0] + 3.8 * dB2Mid[0], pB2Mid[1] + 3.8 * dB2Mid[1]];
     const d3 = nrm(0.45, -0.893),  pStop3 = [25.2, -53.2],  p2_3 = [pStop3[0] - 4.5 * d3[0], pStop3[1] - 4.5 * d3[1]];
+    const d4 = nrm(0.45, -0.893),  pStop4 = [30.7, -53.2],  p2_4 = [pStop4[0] - 4.5 * d4[0], pStop4[1] - 4.5 * d4[1]];
 
     return {
         1: {
@@ -10688,11 +10937,22 @@ const TRUCK_MANEUVER_PATHS = (() => {
             rev: buildTruckBezierSpline([
                 [pStop3, p2_3, [22.0, -47.2], [22.0, -42.15]]
             ])
+        },
+        4: {
+            fwd: buildTruckBezierSpline([
+                [[-5.5, -118], [-5.5, -96], [-5.5, -78], [-5.5, -62]],
+                [[-5.5, -62], [-5.5, -54.5], [4.5, -49.2], [17.0, -49.2]],
+                [[17.0, -49.2], [24.0, -49.5], p2_4, pStop4]
+            ]),
+            rev: buildTruckBezierSpline([
+                [pStop4, p2_4, [27.5, -47.2], [27.5, -42.15]]
+            ])
         }
     };
 })();
 
 function checkTruckYield(job, candX, candZ, dirX, dirZ, isDeparting) {
+    const myP = (job.truckState === 'RETURN_APPROACH') ? (job.truckReturnProgress || 0) : (job.progress || 0);
     for (const o of liveJobs) {
         if (!o || o.id === job.id || !o.truckRig || !o.truckRig.group.visible) continue;
         const oPos = o.truckRig.group.position;
@@ -10700,8 +10960,9 @@ function checkTruckYield(job, candX, candZ, dirX, dirZ, isDeparting) {
         const dz = oPos.z - candZ;
         const dist = Math.hypot(dx, dz);
 
-        const oIsDocked = (o.phase === 2 && o.truckState === 'DOCKED');
-        const oIsActive = (o.phase === 1 || o.truckState === 'DEPARTING');
+        const oIsDocked = (o.phase === 2 && o.truckState === 'DOCKED') || (o.phase === 7 && o.returnStep === 'CARGO_RETURN');
+        const oIsApproaching = (o.phase === 1 || o.truckState === 'RETURN_APPROACH');
+        const oIsActive = (oIsApproaching || o.truckState === 'DEPARTING');
 
         // 1. Jaga jarak konvoi berurutan di jalur yang sama / searah (16.5m center-to-center = ~4.7m gap aman)
         if (oIsActive) {
@@ -10721,7 +10982,8 @@ function checkTruckYield(job, candX, candZ, dirX, dirZ, isDeparting) {
             if (!isDeparting && o.truckState === 'DEPARTING') {
                 return true;
             }
-            if (!isDeparting && o.phase === 1 && (o.progress > job.progress + 0.001 || (Math.abs(o.progress - job.progress) <= 0.001 && o.id < job.id))) {
+            const oP = (o.truckState === 'RETURN_APPROACH') ? (o.truckReturnProgress || 0) : (o.progress || 0);
+            if (!isDeparting && oIsApproaching && (oP > myP + 0.001 || (Math.abs(oP - myP) <= 0.001 && o.id < job.id))) {
                 return true;
             }
             if (isDeparting && o.truckState === 'DEPARTING' && (o.departProgress > job.departProgress + 0.001 || (Math.abs(o.departProgress - job.departProgress) <= 0.001 && o.id < job.id))) {
@@ -10826,7 +11088,8 @@ function updateGateAndTerminalSignals() {
     let maxInLift = 0;
     liveJobs.forEach(j => {
         if (!j.truckRig || !j.truckRig.group.visible) return;
-        if (j.phase === 1 && j.progress < 0.72) {
+        const isInApproach = (j.phase === 1 && j.progress < 0.72) || (j.truckState === 'RETURN_APPROACH' && (j.truckReturnProgress || 0) < 0.72);
+        if (isInApproach) {
             const zPos = j.truckRig.group.position.z;
             const xPos = j.truckRig.group.position.x;
             if (xPos < -1.0 && zPos >= -82.0 && zPos <= -58.5) {
@@ -10914,7 +11177,7 @@ function updateGateAndTerminalSignals() {
         xrayScanLight.intensity = 0;
     }
 
-    const anySuspectAlarm = liveJobs.some(j => j.xrayResult === 'SUSPECT' && ((j.phase === 3 && j.avsecApplied) || (j.phase === 4 && !j.finished)));
+    const anySuspectAlarm = liveJobs.some(j => j.xrayResult === 'SUSPECT' && ((j.phase === 3 && j.avsecApplied) || (j.phase === 4 && !j.finished) || (j.phase === 7 && !j.finished)));
     redAlarmStrobe.intensity = anySuspectAlarm ? ((Math.sin(Date.now() * 0.02) > 0) ? 6.5 : 0.8) : 0;
 
     // 5. Diverter Arm & Pintu Palka / High-Loader saat idle
@@ -10953,6 +11216,121 @@ function updateGateAndTerminalSignals() {
     }
 }
 
+/**
+ * Menggerakkan truk pada jalur inbound spline -> persiapan mundur -> mundur ke bay (dipakai oleh Phase 1 & Phase 7 Reject Return).
+ */
+function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 'progress', stageTag = 'TAHAP 1', speedRate = 0.048) {
+    const tRig = job.truckRig;
+    if (!tRig) return false;
+    const bayX = BAY_X_COORDS[targetBayNum] ?? -5.0;
+    const pathPlan = TRUCK_MANEUVER_PATHS[targetBayNum] || TRUCK_MANEUVER_PATHS[2];
+    const pCur = job[progressKey] || 0;
+    const candP = Math.min(1.0, pCur + dt * speedRate);
+    let p = pCur;
+    let curX = tRig.group.position.x, curZ = tRig.group.position.z, steerAngle = 0;
+
+    if (p < 0.68) {
+        const uCandFwd = easeInOutQuad(Math.min(1.0, candP / 0.68));
+        const candSample = evalTruckSpline(pathPlan.fwd, uCandFwd);
+        const isBlocked = checkTruckYield(job, candSample.x, candSample.z, candSample.dx, candSample.dz, false);
+
+        if (isBlocked) {
+            tRig.brakeMat.color.setHex(0xFF2222);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+            tRig.revMat.color.setHex(0x334155);
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `ANTRE BERURUTAN JALUR MASUK <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SAFE GAP</span>`;
+            }
+        } else {
+            job[progressKey] = candP;
+            p = candP;
+            curX = candSample.x; curZ = candSample.z;
+            tRig.group.position.set(curX, 0, curZ);
+            tRig.group.rotation.y = Math.atan2(candSample.dx, candSample.dz);
+            const ds = Math.max(0, candSample.s - (tRig.group._prevDist || 0));
+            tRig.group._prevDist = candSample.s;
+            tRig.wheels.forEach(w => { w.rotation.x += ds / 0.50; });
+            steerAngle = THREE.MathUtils.clamp(-candSample.kappa * 6.5, -0.42, 0.42);
+            tRig.brakeMat.color.setHex(p > 0.60 ? 0xFF2222 : 0x991B1B);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+            tRig.revMat.color.setHex(0x334155);
+
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `${stageTag}: TRUK ${job.truckPlate} → BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">INBOUND LANE</span>`;
+            }
+
+            if (!job._gateOpenedLog && curZ >= -79.5) {
+                job._gateOpenedLog = true;
+                addSimLog(`🚧 [GATE ACCESS] Truk ${job.truckPlate} (${job.awb}) melintasi Jalur Kedatangan menuju ${job.dockSlot}.`);
+            }
+        }
+    } else if (p < 0.74) {
+        job[progressKey] = candP;
+        p = candP;
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = `${stageTag}: PERSIAPAN MUNDUR BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SHIFT R</span>`;
+        }
+        const stopSample = evalTruckSpline(pathPlan.fwd, 1.0);
+        curX = stopSample.x; curZ = stopSample.z;
+        tRig.group.position.set(curX, 0, curZ);
+        tRig.group.rotation.y = Math.atan2(stopSample.dx, stopSample.dz);
+        tRig.group._prevDist = 0;
+        const revStartSample = evalTruckSpline(pathPlan.rev, 0.0);
+        steerAngle = THREE.MathUtils.clamp(revStartSample.kappa * 6.5, -0.42, 0.42);
+        tRig.brakeMat.color.setHex(0xFF2222);
+        if (tRig.reverseSpot) tRig.reverseSpot.intensity = (p > 0.705) ? 2.4 : 0;
+        tRig.revMat.color.setHex((p > 0.705) ? 0xFFFFFF : 0x334155);
+
+        if (!job._reverseLog && p > 0.705) {
+            job._reverseLog = true;
+            addSimLog(`⏪ [REVERSING] ${job.truckPlate} mundur presisi masuk ke ${job.dockSlot}.`);
+        }
+    } else {
+        job[progressKey] = candP;
+        p = candP;
+        if (isFocused) {
+            const stEl = document.getElementById('hud-stage-name');
+            if (stEl) stEl.innerHTML = `${stageTag}: TRUK ${job.truckPlate} KE BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">REVERSING</span>`;
+        }
+        const uRev = easeInOutQuad(Math.min(1.0, (p - 0.74) / 0.26));
+        const sample = evalTruckSpline(pathPlan.rev, uRev);
+        curX = sample.x; curZ = sample.z;
+        tRig.group.position.set(curX, 0, curZ);
+        tRig.group.rotation.y = Math.atan2(-sample.dx, -sample.dz);
+        const ds = Math.max(0, sample.s - (tRig.group._prevDist || 0));
+        tRig.group._prevDist = sample.s;
+        tRig.wheels.forEach(w => { w.rotation.x -= ds / 0.50; });
+        steerAngle = THREE.MathUtils.clamp(sample.kappa * 6.5, -0.42, 0.42);
+        tRig.brakeMat.color.setHex(p > 0.94 ? 0xFF2222 : 0x991B1B);
+        if (tRig.reverseSpot) tRig.reverseSpot.intensity = 2.8;
+        tRig.revMat.color.setHex((Math.sin(Date.now() * 0.015) > 0) ? 0xFFFFFF : 0xAAAAAA);
+    }
+
+    tRig.steerPivots.forEach(pv => { pv.rotation.y = THREE.MathUtils.lerp(pv.rotation.y, steerAngle, Math.min(1, dt * 8)); });
+
+    if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
+        const camX = curX - 11.5;
+        const camZ = Math.min(curZ - 13.5, -55.0);
+        camera.position.lerp(new THREE.Vector3(camX, 11.2, camZ), dt * 2.8);
+        controls.target.lerp(new THREE.Vector3(curX, 2.0, curZ + 2.5), dt * 2.8);
+    }
+
+    if ((job[progressKey] || 0) >= 1.0) {
+        tRig.group.position.set(bayX, 0, -42.15);
+        tRig.group.rotation.y = Math.PI;
+        tRig.group._prevDist = 0;
+        tRig.steerPivots.forEach(pv => { pv.rotation.y = 0; });
+        tRig.brakeMat.color.setHex(0x991B1B);
+        if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+        tRig.revMat.color.setHex(0x334155);
+        return true;
+    }
+    return false;
+}
+
 function updateSingleJobTick(job, dt, focusedId) {
     if (!job || job.finished) return;
     const bayNum = job.bay;
@@ -10967,109 +11345,8 @@ function updateSingleJobTick(job, dt, focusedId) {
 
     // ─── FASE 1: TRUK MASUK JALUR KEDATANGAN (-5.5) -> MANUVER YARD -> MUNDUR KE DERMAGA
     if (job.phase === 1) {
-        const pathPlan = TRUCK_MANEUVER_PATHS[bayNum] || TRUCK_MANEUVER_PATHS[2];
-        const candP = Math.min(1.0, job.progress + dt * 0.048);
-        let p = job.progress;
-        let curX = tRig.group.position.x, curZ = tRig.group.position.z, steerAngle = 0;
-
-        if (p < 0.68) {
-            const uCandFwd = easeInOutQuad(Math.min(1.0, candP / 0.68));
-            const candSample = evalTruckSpline(pathPlan.fwd, uCandFwd);
-            const isBlocked = checkTruckYield(job, candSample.x, candSample.z, candSample.dx, candSample.dz, false);
-
-            if (isBlocked) {
-                tRig.brakeMat.color.setHex(0xFF2222);
-                if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
-                tRig.revMat.color.setHex(0x334155);
-                if (isFocused) {
-                    const stEl = document.getElementById('hud-stage-name');
-                    if (stEl) stEl.innerHTML = `ANTRE BERURUTAN JALUR MASUK <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SAFE GAP</span>`;
-                }
-            } else {
-                job.progress = candP;
-                p = candP;
-                curX = candSample.x; curZ = candSample.z;
-                tRig.group.position.set(curX, 0, curZ);
-                tRig.group.rotation.y = Math.atan2(candSample.dx, candSample.dz);
-                const ds = Math.max(0, candSample.s - (tRig.group._prevDist || 0));
-                tRig.group._prevDist = candSample.s;
-                tRig.wheels.forEach(w => { w.rotation.x += ds / 0.50; });
-                steerAngle = THREE.MathUtils.clamp(-candSample.kappa * 6.5, -0.42, 0.42);
-                tRig.brakeMat.color.setHex(p > 0.60 ? 0xFF2222 : 0x991B1B);
-                if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
-                tRig.revMat.color.setHex(0x334155);
-
-                if (isFocused) {
-                    const stEl = document.getElementById('hud-stage-name');
-                    if (stEl) stEl.innerHTML = `TAHAP 1: TRUK ${job.truckPlate} → BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">INBOUND LANE</span>`;
-                }
-
-                if (!job._gateOpenedLog && curZ >= -79.5) {
-                    job._gateOpenedLog = true;
-                    addSimLog(`🚧 [GATE ACCESS] Truk ${job.truckPlate} (${job.awb}) melintasi Jalur Kedatangan menuju ${job.dockSlot}.`);
-                }
-            }
-        } else if (p < 0.74) {
-            job.progress = candP;
-            p = candP;
-            if (isFocused) {
-                const stEl = document.getElementById('hud-stage-name');
-                if (stEl) stEl.innerHTML = `TAHAP 1: PERSIAPAN MUNDUR BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SHIFT R</span>`;
-            }
-            const stopSample = evalTruckSpline(pathPlan.fwd, 1.0);
-            curX = stopSample.x; curZ = stopSample.z;
-            tRig.group.position.set(curX, 0, curZ);
-            tRig.group.rotation.y = Math.atan2(stopSample.dx, stopSample.dz);
-            tRig.group._prevDist = 0;
-            const revStartSample = evalTruckSpline(pathPlan.rev, 0.0);
-            steerAngle = THREE.MathUtils.clamp(revStartSample.kappa * 6.5, -0.42, 0.42);
-            tRig.brakeMat.color.setHex(0xFF2222);
-            if (tRig.reverseSpot) tRig.reverseSpot.intensity = (p > 0.705) ? 2.4 : 0;
-            tRig.revMat.color.setHex((p > 0.705) ? 0xFFFFFF : 0x334155);
-
-            if (!job._reverseLog && p > 0.705) {
-                job._reverseLog = true;
-                addSimLog(`⏪ [REVERSING] ${job.truckPlate} mundur presisi masuk ke ${job.dockSlot}.`);
-            }
-        } else {
-            job.progress = candP;
-            p = candP;
-            if (isFocused) {
-                const stEl = document.getElementById('hud-stage-name');
-                if (stEl) stEl.innerHTML = `TAHAP 1: TRUK ${job.truckPlate} KE BAY ${bayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">REVERSING</span>`;
-            }
-            const uRev = easeInOutQuad(Math.min(1.0, (p - 0.74) / 0.26));
-            const sample = evalTruckSpline(pathPlan.rev, uRev);
-            curX = sample.x; curZ = sample.z;
-            tRig.group.position.set(curX, 0, curZ);
-            tRig.group.rotation.y = Math.atan2(-sample.dx, -sample.dz);
-            const ds = Math.max(0, sample.s - (tRig.group._prevDist || 0));
-            tRig.group._prevDist = sample.s;
-            tRig.wheels.forEach(w => { w.rotation.x -= ds / 0.50; });
-            steerAngle = THREE.MathUtils.clamp(sample.kappa * 6.5, -0.42, 0.42);
-            tRig.brakeMat.color.setHex(p > 0.94 ? 0xFF2222 : 0x991B1B);
-            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 2.8;
-            tRig.revMat.color.setHex((Math.sin(Date.now() * 0.015) > 0) ? 0xFFFFFF : 0xAAAAAA);
-        }
-
-        tRig.steerPivots.forEach(pv => { pv.rotation.y = THREE.MathUtils.lerp(pv.rotation.y, steerAngle, Math.min(1, dt * 8)); });
-
-        if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
-            const camX = curX - 11.5;
-            const camZ = Math.min(curZ - 13.5, -55.0);
-            camera.position.lerp(new THREE.Vector3(camX, 11.2, camZ), dt * 2.8);
-            controls.target.lerp(new THREE.Vector3(curX, 2.0, curZ + 2.5), dt * 2.8);
-        }
-
-        if (job.progress >= 1.0) {
-            tRig.group.position.set(bayX, 0, -42.15);
-            tRig.group.rotation.y = Math.PI;
-            tRig.group._prevDist = 0;
-            tRig.steerPivots.forEach(pv => { pv.rotation.y = 0; });
-            tRig.brakeMat.color.setHex(0x991B1B);
-            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
-            tRig.revMat.color.setHex(0x334155);
-
+        const arrivedBay = driveTruckApproachStep(job, bayNum, dt, isFocused, 'progress', 'TAHAP 1', 0.048);
+        if (arrivedBay) {
             if (!job.stage1Synced) {
                 job.stage1Synced = true;
                 queueDbStageSync(job, 1);
@@ -11269,24 +11546,45 @@ function updateSingleJobTick(job, dt, focusedId) {
             }
 
             if (job.progress >= 1.0) {
-                cRig.group.position.copy(WAYPOINTS.cargoQuarantineTable);
+                const holdIdx = liveJobs.filter(j => j.quarantined && j.id !== job.id).length;
+                const holdOffZ = ((holdIdx % 3) - 1) * 0.72;
+                cRig.group.position.set(WAYPOINTS.cargoQuarantineTable.x, WAYPOINTS.cargoQuarantineTable.y, WAYPOINTS.cargoQuarantineTable.z + holdOffZ);
                 job.quarantined = true;
                 job.finished = true;
-                addSimLog(`🛑 [KARANTINA] ${job.awb} dikunci di Ruang Karantina. Antrean lain tetap berjalan!`, true);
-                showMilestone('DITAHAN DI KARANTINA', `${job.awb} dikarantina (AVSEC HOLD).`, 'fa-shield-halved', true);
+                addSimLog(`🛑 [KARANTINA] ${job.awb} ditahan di Zona 3B. Pilih Tolak (Kembalikan ke Truk) atau Rilis Sekunder.`, true);
+                showMilestone('DITAHAN DI KARANTINA 3B', `${job.awb} menunggu keputusan inspektur AVSEC (Retur ke Truk / Rilis).`, 'fa-shield-halved', true);
+                if (isFocused) renderAgentPanelForJob(job);
                 renderLiveQueueHud();
                 tryDispatchFromQueue();
             }
         } else {
             if (isFocused) {
                 const stEl = document.getElementById('hud-stage-name');
-                if (stEl) stEl.innerHTML = 'TAHAP 4: STORAGE &amp; PERAKITAN ULD <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">BUILD-UP</span>';
+                if (stEl) {
+                    stEl.innerHTML = job.releasingFromQuarantine
+                        ? 'TAHAP 4: RILIS KARANTINA 3B → ULD <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">RELEASED</span>'
+                        : 'TAHAP 4: STORAGE &amp; PERAKITAN ULD <span class="text-[8px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-extrabold">BUILD-UP</span>';
+                }
             }
             const prevP = job.progress;
-            job.progress = Math.min(1.0, prevP + dt * (bayNum === 2 ? 0.075 : 0.068));
+            job.progress = Math.min(1.0, prevP + dt * (job.releasingFromQuarantine ? 0.064 : (bayNum === 2 ? 0.075 : 0.068)));
             const t = job.progress;
 
-            if (bayNum === 2) {
+            if (job.releasingFromQuarantine) {
+                if (t < 0.14) {
+                    const u = easeInOutQuad(t / 0.14);
+                    cRig.group.position.set(THREE.MathUtils.lerp(24.5, 22.0, u), THREE.MathUtils.lerp(1.05, 0.65, u), -12.0);
+                } else if (t < 0.42) {
+                    cRig.group.position.set(THREE.MathUtils.lerp(22.0, -5.0, easeInOutCubic((t - 0.14) / 0.28)), 0.65, -12.0);
+                } else if (t < 0.70) {
+                    cRig.group.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-12.0, 8.0, easeInOutQuad((t - 0.42) / 0.28)));
+                } else if (t < 0.86) {
+                    cRig.group.position.set(THREE.MathUtils.lerp(-5.0, 0.0, easeInOutQuad((t - 0.70) / 0.16)), 0.65, 8.0);
+                } else {
+                    cRig.group.position.set(0.0, 0.65, 8.0);
+                    if ((t - 0.86) / 0.14 > 0.4) { cRig.palWoodGroup.visible = false; cRig.palUldGroup.visible = true; }
+                }
+            } else if (bayNum === 2) {
                 if (t < 0.55) cRig.group.position.set(-5.0, 0.65, THREE.MathUtils.lerp(-14.8, 8.0, easeInOutQuad(t / 0.55)));
                 else if (t < 0.78) cRig.group.position.set(THREE.MathUtils.lerp(-5.0, 0.0, easeInOutQuad((t - 0.55) / 0.23)), 0.65, 8.0);
                 else {
@@ -11314,6 +11612,7 @@ function updateSingleJobTick(job, dt, focusedId) {
                 cRig.palUldGroup.visible = true;
                 const scaleBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 5);
                 if (!scaleBusy) {
+                    job.releasingFromQuarantine = false;
                     job.phase = 5;
                     job.progress = 0;
                     addSimLog(`📦 [BUILD-UP] ${job.awb} dirakit ke ULD AKE. Menuju Smart Scale 15T.`);
@@ -11496,6 +11795,119 @@ function updateSingleJobTick(job, dt, focusedId) {
             }
             renderLiveQueueHud();
             tryDispatchFromQueue();
+        }
+    }
+
+    // ─── FASE 7: PENGEMBALIAN KARGO SUSPECT KE TRUK (ZONA 3B -> EAST REJECT CONVEYOR -> DOCK BAY 04)
+    else if (job.phase === 7) {
+        if (job.returnStep === 'WAIT_GATE_AND_BAY') {
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = 'RETUR KARANTINA 3B: ANTRE BAY 04 REJECT <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">HOLDING</span>';
+            }
+            const bay4Free = (bayTruckBusy[4] === null || bayTruckBusy[4] === job.id);
+            const entryBlocked = liveJobs.some(o => {
+                if (!o || o.id === job.id || !o.truckRig || !o.truckRig.group.visible) return false;
+                const p = o.truckRig.group.position;
+                return Math.abs(p.x - (-5.5)) < 4.5 && p.z < -99.5;
+            });
+            if (bay4Free && !entryBlocked && tRig) {
+                bayTruckBusy[4] = job.id;
+                job.bay = 4;
+                job.truckState = 'RETURN_APPROACH';
+                job.returnStep = 'TRUCK_APPROACH';
+                job.truckReturnProgress = 0;
+                job._gateOpenedLog = false;
+                job._reverseLog = false;
+                tRig.group.visible = true;
+                tRig.group.position.set(-5.5, 0, -118.0);
+                tRig.group.rotation.y = 0;
+                tRig.group._prevDist = 0;
+                tRig.bedPal.visible = false;
+                tRig.bedBox.visible = false;
+                tRig.tDoorL.rotation.y = 0;
+                tRig.tDoorR.rotation.y = 0;
+                if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
+                if (isFocused) renderAgentPanelForJob(job);
+            }
+        } else if (job.returnStep === 'TRUCK_APPROACH') {
+            const arrivedBay4 = driveTruckApproachStep(job, 4, dt, isFocused, 'truckReturnProgress', 'RETUR 3B', 0.055);
+            if (arrivedBay4) {
+                job.truckState = 'DOCKED';
+                job.returnStep = 'CARGO_RETURN';
+                job.progress = 0;
+                playSound('beep');
+                addSimLog(`🚛 [BAY 04 DOCKED] Armada ${job.truckPlate} merapat di Reject Return Bay 04 — membuka pintu dermaga.`);
+                if (isFocused) renderAgentPanelForJob(job);
+            }
+        } else if (job.returnStep === 'CARGO_RETURN') {
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = 'RETUR KARANTINA 3B → BAY 04 <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">REJECT CONVEYOR</span>';
+            }
+            if (tRig) {
+                tRig.group.position.set(27.5, 0, -42.15);
+                tRig.group.rotation.y = Math.PI;
+                const openT = easeOutQuad(Math.min(1.0, job.progress * 6.5));
+                tRig.tDoorL.rotation.y = THREE.MathUtils.lerp(0, -Math.PI * 0.65, openT);
+                tRig.tDoorR.rotation.y = THREE.MathUtils.lerp(0, Math.PI * 0.65, openT);
+            }
+            if (window._simBayDoors && window._simBayDoors[4]) {
+                if (window._simBayDoors[4].openDrum) window._simBayDoors[4].openDrum.visible = true;
+                if (window._simBayDoors[4].closedDoorGroup) window._simBayDoors[4].closedDoorGroup.visible = false;
+            }
+
+            job.progress = Math.min(1.0, job.progress + dt * 0.082);
+            const t = job.progress;
+            let curX = 27.5, curY = 0.65, curZ = -12.0;
+            if (t < 0.16) {
+                const u = easeInOutQuad(t / 0.16);
+                curX = THREE.MathUtils.lerp(24.5, 27.5, u);
+                curY = THREE.MathUtils.lerp(1.05, 0.65, u);
+                curZ = -12.0;
+            } else if (t < 0.80) {
+                const u = easeInOutCubic((t - 0.16) / 0.64);
+                curX = 27.5;
+                curY = 0.65;
+                curZ = THREE.MathUtils.lerp(-12.0, -35.75, u);
+            } else {
+                const u = easeInOutQuad((t - 0.80) / 0.20);
+                curX = 27.5;
+                curY = 0.65;
+                curZ = THREE.MathUtils.lerp(-35.75, -39.75, u);
+            }
+            cRig.group.visible = true;
+            cRig.palWoodGroup.visible = true;
+            cRig.palUldGroup.visible = false;
+            cRig.group.position.set(curX, curY, curZ);
+
+            if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
+                camera.position.lerp(new THREE.Vector3(curX - 9.0, 8.5, curZ + 9.0), dt * 2.8);
+                controls.target.lerp(new THREE.Vector3(curX, 1.8, curZ), dt * 2.8);
+            }
+
+            if (job.progress >= 1.0) {
+                cRig.group.visible = false;
+                if (tRig) {
+                    tRig.bedPal.visible = true;
+                    tRig.bedBox.visible = true;
+                }
+                job.returnInProgress = false;
+                job.returnedToTruck = true;
+                job.returnStep = 'TRUCK_DEPART';
+                job.truckState = 'DEPARTING';
+                job.departProgress = 0;
+                job.finished = true;
+                playSound('pass');
+                addSimLog(`🚛 [RETURNED TO TRUCK] Kargo ${job.awb} dimuat kembali ke ${job.truckPlate} via Bay 04 — armada keluar terminal!`, true);
+                showMilestone('DIKEMBALIKAN KE TRUK', `${job.awb} masuk kembali ke armada ${job.truckPlate} (Bay 04) → keluar gerbang.`, 'fa-truck-ramp-box', true);
+                if (isFocused) {
+                    updateStepperUI(4, 4);
+                    renderAgentPanelForJob(job);
+                }
+                renderLiveQueueHud();
+                tryDispatchFromQueue();
+            }
         }
     }
 }
