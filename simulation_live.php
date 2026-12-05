@@ -677,6 +677,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
             <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
+                <!-- LIVE SYNC MODE SWITCH (FOLLOW STAGE vs AUTOPILOT) -->
+                <div id="live-sync-mode-bar" class="rounded-xl px-2.5 py-1.5 bg-teal-950/80 border border-teal-400/45 flex items-center justify-between gap-2 shadow-sm">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 text-[9.5px] font-black text-teal-200 tracking-wide" id="live-mode-title">
+                            <i class="fa-solid fa-link text-emerald-400"></i>
+                            <span>MODE: FOLLOW STAGE (LIVE)</span>
+                        </div>
+                        <div class="text-[8.5px] text-slate-300 truncate" id="live-mode-desc">Mengikuti klik Tahap 1→7 dari Simulasi secara real-time</div>
+                    </div>
+                    <button type="button" id="btn-toggle-live-mode" onclick="toggleLiveSyncMode()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all" title="Ubah antara Follow Stage (ikuti klik 1→7) dan Autopilot (otomatis penuh)">
+                        ⇄ Autopilot
+                    </button>
+                </div>
+
                 <!-- BOEING 777F CARGO CAPACITY & TAKEOFF CONTROL -->
                 <div id="plane-load-hud-card" class="rounded-xl bg-slate-800/90 border border-sky-400/35 p-2.5 space-y-2 shadow-inner">
                     <div class="flex items-center justify-between gap-1.5">
@@ -9643,8 +9657,99 @@ const bayTruckBusy = { 1: null, 2: null, 3: null, 4: null };
 let focusedJobId = null;
 let livePollingTimer = null;
 let liveQueueFetching = false;
+let liveQueueRefetchQueued = false;
 let liveChannel = null;
 const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($_GET['cargo_id'] ?? '') ?>;
+const INITIAL_SYNC_MODE = (() => {
+    try {
+        const m = new URLSearchParams(window.location.search).get('mode');
+        return (m === 'autopilot') ? 'autopilot' : 'follow';
+    } catch (e) {
+        return 'follow';
+    }
+})();
+let liveSyncMode = INITIAL_SYNC_MODE; // 'follow' = Digital Twin mengikuti klik Tahap 1→7; 'autopilot' = jalan otomatis penuh
+
+function isJobFollowMode(job) {
+    if (!job) return false;
+    if (liveSyncMode !== 'follow') return false;
+    if (job.replayOnly || !job.cargoId || job.cargoId === 'CRG-DEMO' || String(job.id).startsWith('QUICK-LOAD-')) {
+        return false;
+    }
+    return true;
+}
+
+function getJobFollowCheckpoint(job) {
+    const s = Number(job.dbStage || 1);
+    const st = String(job.dbStatus || 'REGISTERED').toUpperCase();
+    if (st === 'RETURNED_TO_TRUCK') {
+        return { maxPhase: 7, maxProgress: 1.0, holdLabel: 'Retur Karantina → Truk (Bay 04)', holdBadge: 'RETUR BAY 4' };
+    }
+    if (st === 'SUSPECT') {
+        return { maxPhase: 4, maxProgress: 1.0, holdLabel: 'Karantina 3B · Menunggu Rilis / Retur', holdBadge: 'KARANTINA 3B' };
+    }
+    if (st === 'LOADED') {
+        return { maxPhase: 6, maxProgress: 1.0, holdLabel: 'Dimuat di Boeing 777F (LOADED)', holdBadge: 'LOADED' };
+    }
+    if (st === 'ALLOCATED') {
+        return { maxPhase: 6, maxProgress: 0.68, holdLabel: 'Siap di Pintu 777F · Tunggu Tahap 7', holdBadge: 'TUNGGU THP 7' };
+    }
+    if (s >= 6 || st === 'WEIGHED') {
+        return { maxPhase: 5, maxProgress: 0.99, holdLabel: 'Smart Scale 15T · Tunggu Tahap 6 (ULD)', holdBadge: 'TUNGGU THP 6' };
+    }
+    if (s >= 5 || st === 'CLEARED') {
+        return { maxPhase: 4, maxProgress: 1.0, holdLabel: 'ULD Siap · Tunggu Tahap 5 (Timbang 15T)', holdBadge: 'TUNGGU THP 5' };
+    }
+    if (s >= 4 || st === 'SECURITY_CHECK') {
+        return { maxPhase: 3, maxProgress: 0.50, holdLabel: 'Di Terowongan X-Ray · Tunggu Tahap 4 (AVSEC)', holdBadge: 'TUNGGU THP 4' };
+    }
+    if (s >= 3 || st === 'SCANNED') {
+        return { maxPhase: 2, maxProgress: 1.0, holdLabel: 'RFID Terpindai · Tunggu Tahap 3 (CMS)', holdBadge: 'TUNGGU THP 3' };
+    }
+    if (s >= 2 || st === 'ARRIVED') {
+        return { maxPhase: 2, maxProgress: 0.0, holdLabel: `Terparkir di ${job.dockSlot} · Tunggu Tahap 2 (RFID)`, holdBadge: 'TUNGGU THP 2' };
+    }
+    return { maxPhase: 1, maxProgress: 0.22, holdLabel: 'Siaga Gate TMS · Tunggu Tahap 1 (ANPR)', holdBadge: 'TUNGGU THP 1' };
+}
+
+function renderLiveSyncModeUi() {
+    const bar = document.getElementById('live-sync-mode-bar');
+    const title = document.getElementById('live-mode-title');
+    const desc = document.getElementById('live-mode-desc');
+    const btn = document.getElementById('btn-toggle-live-mode');
+    if (!bar || !title || !desc || !btn) return;
+
+    if (liveSyncMode === 'follow') {
+        bar.className = 'rounded-xl px-2.5 py-1.5 bg-teal-950/80 border border-teal-400/45 flex items-center justify-between gap-2 shadow-sm';
+        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-teal-200 tracking-wide';
+        title.innerHTML = '<i class="fa-solid fa-link text-emerald-400"></i><span>MODE: FOLLOW STAGE (LIVE)</span>';
+        desc.textContent = 'Mengikuti klik Tahap 1→7 dari Simulasi secara real-time';
+        btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all';
+        btn.textContent = '⇄ Autopilot';
+    } else {
+        bar.className = 'rounded-xl px-2.5 py-1.5 bg-amber-950/75 border border-amber-400/45 flex items-center justify-between gap-2 shadow-sm';
+        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-amber-200 tracking-wide';
+        title.innerHTML = '<i class="fa-solid fa-robot text-amber-400"></i><span>MODE: AUTOPILOT (1→7)</span>';
+        desc.textContent = 'Simulasi menjalankan seluruh Tahap 1→7 secara otomatis';
+        btn.className = 'px-2 py-1 rounded-lg bg-teal-500/25 hover:bg-teal-500/40 border border-teal-400/40 text-[9px] font-extrabold text-teal-200 flex-shrink-0 cursor-pointer transition-all';
+        btn.textContent = '⇄ Follow Stage';
+    }
+}
+
+function toggleLiveSyncMode() {
+    liveSyncMode = (liveSyncMode === 'follow') ? 'autopilot' : 'follow';
+    renderLiveSyncModeUi();
+    if (liveSyncMode === 'autopilot') {
+        liveJobs.forEach(j => { j.waitingForDbStage = null; });
+        addSimLog('🤖 [MODE AUTOPILOT] Simulasi 3D beralih ke autopilot penuh (menjalankan Tahap 1→7 otomatis).');
+        showMilestone('MODE AUTOPILOT AKTIF', 'Terminal 3D berjalan otomatis dari Tahap 1 hingga 7.');
+    } else {
+        addSimLog('🔗 [FOLLOW STAGE] Simulasi 3D mengikuti progres klik Tahap 1→7 di Simulasi secara real-time.');
+        showMilestone('MODE FOLLOW STAGE AKTIF', 'Animasi 3D akan bergerak persis mengikuti Tahap 1→7 di database.');
+    }
+    renderLiveQueueHud();
+    if (typeof refreshLiveQueueFromServer === 'function') refreshLiveQueueFromServer(true);
+}
 
 function getFocusedJob() {
     if (focusedJobId) {
@@ -9718,18 +9823,22 @@ function syncFocusedCargoData(job) {
 
 function dbStageToInitialSim(dbStage, status) {
     const s = Number(dbStage || 1);
-    if (status === 'LOADED') return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: true };
-    if (status === 'SUSPECT') return { phase: 4, progress: 1, truckState: 'DEPARTED', replayOnly: false };
+    const st = String(status || '').toUpperCase();
+    if (st === 'LOADED') return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: true };
+    if (st === 'SUSPECT') return { phase: 4, progress: 1, truckState: 'DEPARTED', replayOnly: false };
+    if (st === 'ALLOCATED') return { phase: 6, progress: 0.68, truckState: 'DEPARTED', replayOnly: false };
     if (s <= 1) return { phase: 1, progress: 0, truckState: 'APPROACH', replayOnly: false };
     if (s === 2) return { phase: 2, progress: 0, truckState: 'DOCKED', replayOnly: false };
-    if (s === 3) return { phase: 2, progress: 0.72, truckState: 'DOCKED', replayOnly: false };
-    if (s === 4) return { phase: 3, progress: 0, truckState: 'DEPARTING', replayOnly: false };
-    if (s === 5) return { phase: 4, progress: 0, truckState: 'DEPARTED', replayOnly: false };
-    return { phase: 5, progress: 0.65, truckState: 'DEPARTED', replayOnly: false };
+    if (s === 3) return { phase: 3, progress: 0, truckState: 'DEPARTED', replayOnly: false };
+    if (s === 4) return { phase: 3, progress: 0.50, truckState: 'DEPARTED', replayOnly: false };
+    if (s === 5) return { phase: 4, progress: 1.0, truckState: 'DEPARTED', replayOnly: false };
+    return { phase: 5, progress: 0.99, truckState: 'DEPARTED', replayOnly: false };
 }
 
 function buildJobFromDbRow(row, forceReplay = false) {
-    const bay = parseDockNum(row.dock_slot || 'DOCK-02');
+    const rawSlotStr = String(row.dock_slot || 'PENDING_TMS').toUpperCase();
+    const hasAssignedDock = /^DOCK-0[1-3]$/.test(rawSlotStr);
+    const bay = parseDockNum(hasAssignedDock ? rawSlotStr : 'DOCK-02');
     const dbStage = Number(row.current_stage || 1);
     const init = dbStageToInitialSim(dbStage, row.status);
     if (forceReplay) {
@@ -9781,7 +9890,8 @@ function buildJobFromDbRow(row, forceReplay = false) {
         xrayResult: (isSusHold || isRetTruck || String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED',
         truckPlate: row.truck_plate || 'B 9482 KXA',
         driver: row.driver_name || 'Pengemudi',
-        dockSlot: 'DOCK-0' + bay,
+        bookingCode: row.booking_code || '',
+        dockSlot: hasAssignedDock ? rawSlotStr : 'GATE TMS',
         bay,
         originalBay: bay,
         dbStage,
@@ -9794,6 +9904,7 @@ function buildJobFromDbRow(row, forceReplay = false) {
         finished: isSusHold || isRetTruck,
         quarantined: isSusHold,
         overloadRejected: false,
+        waitingForDbStage: null,
         returnStep: null,
         truckReturnProgress: 0,
         returnInProgress: false,
@@ -9809,7 +9920,7 @@ function buildJobFromDbRow(row, forceReplay = false) {
         avsecApplied: dbStage >= 5 || isSusHold || isRetTruck,
         loadmasterApplied: dbStage >= 6,
         avsecAgentResult: row.agent || null,
-        loadmasterResult: null,
+        loadmasterResult: row.loadmaster_agent || null,
         avsecWaitStart: 0,
         scaleWaitStart: 0,
         _syncPromise: Promise.resolve(),
@@ -9817,6 +9928,8 @@ function buildJobFromDbRow(row, forceReplay = false) {
         _divSoundPlayed: false,
         _gateOpenedLog: false,
         _reverseLog: false,
+        _scaleFollowPassLogged: false,
+        _loggedHoldKey: '',
         truckRig: null,
         cargoRig: null
     };
@@ -9836,9 +9949,12 @@ function attachRigsToJob(job) {
         job.truckRig.group.visible = true;
         job.truckRig.group.position.set(bayX, 0, -42.15);
         job.truckRig.group.rotation.y = Math.PI;
-        job.truckRig.tDoorL.rotation.y = -Math.PI * 0.65;
-        job.truckRig.tDoorR.rotation.y = Math.PI * 0.65;
-        job.cargoRig.group.visible = true;
+        const doorsOpen = (job.progress >= 0.05);
+        job.truckRig.tDoorL.rotation.y = doorsOpen ? -Math.PI * 0.65 : 0;
+        job.truckRig.tDoorR.rotation.y = doorsOpen ? Math.PI * 0.65 : 0;
+        job.truckRig.bedPal.visible = !doorsOpen;
+        job.truckRig.bedBox.visible = !doorsOpen;
+        job.cargoRig.group.visible = doorsOpen;
         job.cargoRig.group.position.set(bayX, 0.65, -39.75);
     } else {
         job.truckRig.group.visible = (job.truckState === 'DEPARTING');
@@ -9848,15 +9964,34 @@ function attachRigsToJob(job) {
         }
         job.cargoRig.group.visible = true;
         if (job.phase === 3) {
-            job.cargoRig.group.position.set(-5.0, 0.65, -27.5);
+            if (job.progress >= 0.48) {
+                job.cargoRig.group.position.set(getActiveXrayX(job.bay), 0.65, -19.0);
+            } else {
+                job.cargoRig.group.position.set(-5.0, 0.65, -27.5);
+            }
         } else if (job.phase === 4) {
             if (job.quarantined) {
                 const holdIdx = liveJobs.filter(j => j.quarantined).length;
                 const holdOffZ = ((holdIdx % 3) - 1) * 0.72;
                 job.cargoRig.group.position.set(WAYPOINTS.cargoQuarantineTable.x, WAYPOINTS.cargoQuarantineTable.y, WAYPOINTS.cargoQuarantineTable.z + holdOffZ);
+            } else if (job.progress >= 0.99) {
+                job.cargoRig.group.position.set(0.0, 0.65, 8.0);
+                job.cargoRig.palWoodGroup.visible = false;
+                job.cargoRig.palUldGroup.visible = true;
             } else {
                 job.cargoRig.group.position.set(getActiveXrayX(job.bay), 0.65, -14.8);
             }
+        } else if (job.phase === 5) {
+            const initX5 = (job.progress >= 0.95) ? 35.0 : THREE.MathUtils.lerp(0.0, 35.0, easeInOutQuad(Math.min(1.0, job.progress || 0)));
+            job.cargoRig.group.position.set(initX5, 0.65, 8.0);
+            job.cargoRig.palWoodGroup.visible = false;
+            job.cargoRig.palUldGroup.visible = true;
+        } else if (job.phase === 6) {
+            const initY6 = (job.progress >= 0.65) ? 3.95 : 0.65;
+            const initX6 = (job.progress >= 0.65) ? 63.0 : 35.0;
+            job.cargoRig.group.position.set(initX6, initY6, 8.0);
+            job.cargoRig.palWoodGroup.visible = false;
+            job.cargoRig.palUldGroup.visible = true;
         } else {
             job.cargoRig.group.position.set(22.0, 0.65, 8.0);
             job.cargoRig.palWoodGroup.visible = false;
@@ -9879,8 +10014,151 @@ function disposeJobRigs(job) {
     }
 }
 
+function applyDbRowUpdateToJob(job, row) {
+    if (!job || !row || job.replayOnly) return false;
+
+    const oldStage = Number(job.dbStage || 1);
+    const oldStatus = String(job.dbStatus || 'REGISTERED').toUpperCase();
+    const newStage = Number(row.current_stage || oldStage);
+    const newStatus = String(row.status || oldStatus).toUpperCase();
+    let changed = false;
+
+    if (row.booking_code) job.bookingCode = row.booking_code;
+    if (row.actual_weight_kg != null && isFinite(Number(row.actual_weight_kg))) {
+        job.actualWeightKg = Number(row.actual_weight_kg);
+    }
+    if (row.volume_cbm != null && isFinite(Number(row.volume_cbm))) {
+        job.volumeCbm = Number(row.volume_cbm);
+    }
+    if (typeof row.is_hea === 'boolean') job.isHea = row.is_hea;
+    if (row.heavy_cargo_surcharge_idr != null) {
+        job.heavySurchargeIdr = Number(row.heavy_cargo_surcharge_idr);
+    }
+    if (row.payment_notification) {
+        job.paymentNotification = row.payment_notification;
+    }
+    if (row.agent) {
+        job.avsecAgentResult = row.agent;
+    }
+    if (row.loadmaster_agent) {
+        job.loadmasterResult = row.loadmaster_agent;
+    }
+
+    const rawSlot = String(row.dock_slot || '').toUpperCase();
+    if (/^DOCK-0[1-3]$/.test(rawSlot) && job.dockSlot !== rawSlot) {
+        const newBay = parseDockNum(rawSlot);
+        if (job.phase <= 2 && job.bay !== newBay) {
+            if (bayTruckBusy[job.bay] === job.id) bayTruckBusy[job.bay] = null;
+            if (bayTruckBusy[newBay] === null || bayTruckBusy[newBay] === job.id) {
+                bayTruckBusy[newBay] = job.id;
+            }
+            job.bay = newBay;
+        }
+        job.dockSlot = rawSlot;
+        changed = true;
+    }
+
+    const serverXray = String(row.xray_result || '').toUpperCase();
+    if ((serverXray === 'SUSPECT' || newStatus === 'SUSPECT') && job.xrayResult !== 'SUSPECT') {
+        job.xrayResult = 'SUSPECT';
+        if (job.cargoRig) {
+            job.cargoRig.cBox1.material = MAT.cardboardBoxSuspect;
+            job.cargoRig.cTag.material.color.setHex(0xEF4444);
+        }
+        changed = true;
+    } else if (serverXray === 'CLEARED' && newStatus === 'CLEARED' && job.xrayResult !== 'CLEARED') {
+        job.xrayResult = 'CLEARED';
+        if (job.cargoRig) {
+            job.cargoRig.cBox1.material = MAT.cardboardBox;
+            job.cargoRig.cTag.material.color.setHex(0x0CA1AF);
+        }
+        changed = true;
+    }
+
+    if (newStage !== oldStage || newStatus !== oldStatus) {
+        changed = true;
+        job.dbStage = newStage;
+        job.dbStatus = newStatus;
+        job.waitingForDbStage = null;
+        job._loggedHoldKey = '';
+
+        job.stage1Synced = job.stage1Synced || newStage >= 2;
+        job.stage2Synced = job.stage2Synced || newStage >= 3;
+        job.stage3Synced = job.stage3Synced || newStage >= 4;
+        job.stage4Started = job.stage4Started || newStage >= 5 || newStatus === 'SUSPECT';
+        job.stage5Started = job.stage5Started || newStage >= 6;
+        job.stage6Started = job.stage6Started || newStage >= 7 || newStatus === 'ALLOCATED';
+        job.stage7Synced = job.stage7Synced || newStatus === 'LOADED';
+        job.avsecApplied = job.avsecApplied || newStage >= 5 || newStatus === 'SUSPECT' || newStatus === 'RETURNED_TO_TRUCK';
+        job.loadmasterApplied = job.loadmasterApplied || newStage >= 6;
+
+        // Transisi antar tahap untuk log real-time & efek visual
+        if (oldStage < 2 && newStage >= 2) {
+            if (typeof window._updateGateVmsBoard === 'function' && /^DOCK-0[1-3]$/.test(job.dockSlot)) {
+                window._updateGateVmsBoard(job.truckPlate, job.dockSlot, job.bookingCode || 'TAS-VALID');
+            }
+            addSimLog(`🔗 [FOLLOW TAHAP 1] ${job.truckPlate} terverifikasi TMS → VMS LED arahkan ke ${job.dockSlot}!`);
+            if (getFocusedJob()?.id === job.id) {
+                showMilestone(`TAHAP 1: GATE ${job.truckPlate} → ${job.dockSlot}`, 'Truk melintasi ANPR & bergerak menuju dermaga.', 'fa-tv');
+            }
+        } else if (oldStage < 3 && newStage >= 3) {
+            addSimLog(`🔗 [FOLLOW TAHAP 2] ${job.awb}: Scan AIDC/RFID aktif — membongkar kargo dari ${job.dockSlot}.`);
+        } else if (newStatus === 'SUSPECT' && oldStatus !== 'SUSPECT') {
+            addSimLog(`🚨 [FOLLOW TAHAP 4] ${job.awb}: AI AVSEC SUSPECT — diverter mengarahkan ke Karantina 3B!`, true);
+        } else if (oldStatus === 'SUSPECT' && newStatus === 'CLEARED' && !job.releasingFromQuarantine) {
+            job.quarantined = false;
+            job.finished = false;
+            job.releasingFromQuarantine = true;
+            job.xrayResult = 'CLEARED';
+            job.phase = 4;
+            job.progress = 0;
+            if (job.cargoRig) {
+                job.cargoRig.cBox1.material = MAT.cardboardBox;
+                job.cargoRig.cTag.material.color.setHex(0x0CA1AF);
+            }
+            addSimLog(`✅ [FOLLOW RILIS 3B] ${job.awb} dirilis menjadi CLEARED — keluar dari Karantina menuju ULD Build-Up!`);
+        } else if (newStatus === 'RETURNED_TO_TRUCK' && !job.returnInProgress && !job.returnedToTruck) {
+            job.quarantined = false;
+            job.finished = false;
+            job.returnInProgress = true;
+            job.returnStep = 'WAIT_GATE_AND_BAY';
+            job.truckReturnProgress = 0;
+            job.progress = 0;
+            job.phase = 7;
+            job.bay = 4;
+            job.dockSlot = 'BAY-04 (REJECT)';
+            job.xrayResult = 'SUSPECT';
+            job.truckState = 'DOCKED';
+            if (job.truckRig) {
+                job.truckRig.group.visible = false;
+                job.truckRig.tDoorL.rotation.y = 0;
+                job.truckRig.tDoorR.rotation.y = 0;
+            }
+            addSimLog(`🚛 [FOLLOW RETUR 3B] ${job.awb} ditolak AVSEC — armada kembali ke Bay 04 (Reject Return)!`, true);
+        } else if (oldStage < 5 && newStage >= 5 && oldStatus !== 'SUSPECT') {
+            addSimLog(`🔗 [FOLLOW TAHAP 3–4] ${job.awb}: e-AWB matched & AI AVSEC CLEARED → Storage & Build-Up ULD!`);
+        } else if (oldStage < 6 && newStage >= 6) {
+            addSimLog(`🔗 [FOLLOW TAHAP 5] ${job.awb}: Mengalir ke Smart Scale 15T (${Number(job.actualWeightKg || job.weight).toFixed(1)} kg).`);
+        } else if (oldStatus !== 'ALLOCATED' && newStatus === 'ALLOCATED') {
+            addSimLog(`🔗 [FOLLOW TAHAP 6] ${job.awb}: ULD terkonsolidasi (${job.uldCode || 'AKE'}) → High-Loader naik ke Boeing 777F!`);
+        } else if (oldStatus !== 'LOADED' && newStatus === 'LOADED') {
+            addSimLog(`✈️ [FOLLOW TAHAP 7] ${job.awb}: Loadsheet terkirim! Memasukkan ULD ke palka Boeing 777F...`);
+        }
+
+        if (getFocusedJob()?.id === job.id) {
+            syncFocusedCargoData(job);
+            renderAgentPanelForJob(job);
+        }
+        renderLiveQueueHud();
+        if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+    }
+
+    return changed;
+}
+
 function queueDbStageSync(job, targetStage, extraBody = {}) {
     if (!job || !job.cargoId || job.cargoId === 'CRG-DEMO' || job.replayOnly) return Promise.resolve(null);
+    if (isJobFollowMode(job)) return Promise.resolve(null);
     job._syncPromise = job._syncPromise.then(() => syncSingleStageHttp(job, targetStage, extraBody));
     return job._syncPromise;
 }
@@ -10070,14 +10348,16 @@ function tryDispatchFromQueue() {
             continue;
         }
 
-        const itemResolved = isPendingAutoDock ? Object.assign({}, item, { dock_slot: 'DOCK-0' + bay }) : item;
+        const itemResolved = (isPendingAutoDock && !(liveSyncMode === 'follow' && Number(item.current_stage || 1) <= 1))
+            ? Object.assign({}, item, { dock_slot: 'DOCK-0' + bay })
+            : item;
         const job = buildJobFromDbRow(itemResolved, false);
         attachRigsToJob(job);
         if (needsBay) {
             bayTruckBusy[job.bay] = job.id;
         }
         liveJobs.push(job);
-        const dockTxt = isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot;
+        const dockTxt = (isPendingAutoDock && liveSyncMode === 'follow') ? 'GERBANG TMS (Menunggu Tahap 1)' : (isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot);
         addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) menuju ${dockTxt} (Stage ${job.dbStage}/7).`);
 
         if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished)) {
@@ -10091,11 +10371,20 @@ function tryDispatchFromQueue() {
 }
 
 async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargoId = '') {
-    if (liveQueueFetching) return;
+    if (liveQueueFetching) {
+        liveQueueRefetchQueued = true;
+        return;
+    }
     liveQueueFetching = true;
     try {
         const prio = priorityCargoId || INITIAL_PRIORITY_CARGO_ID || '';
-        const url = 'api/cargo.php?action=live_queue' + (prio ? ('&cargo_id=' + encodeURIComponent(prio)) : '');
+        const trackIds = liveJobs
+            .filter(j => !j.replayOnly && j.cargoId && j.cargoId !== 'CRG-DEMO' && !String(j.id).startsWith('QUICK-LOAD-') && !j.returnedToTruck && j.dbStatus !== 'LOADED')
+            .map(j => j.cargoId);
+        let url = 'api/cargo.php?action=live_queue' + (prio ? ('&cargo_id=' + encodeURIComponent(prio)) : '');
+        if (trackIds.length > 0) {
+            url += '&track_ids=' + encodeURIComponent(Array.from(new Set(trackIds)).join(','));
+        }
         const resp = await fetch(url);
         const res = await resp.json();
         if (!res.success) return;
@@ -10105,8 +10394,29 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
         }
 
         const serverList = Array.isArray(res.queue) ? res.queue : [];
-        let addedCount = 0;
+        const holdsList = Array.isArray(res.quarantined_holds) ? [...res.quarantined_holds] : [];
+        const trackedList = Array.isArray(res.tracked_updates) ? res.tracked_updates : [];
+        if (res.priority_item && res.priority_item.status === 'SUSPECT' && !holdsList.some(h => h.id === res.priority_item.id)) {
+            holdsList.unshift(res.priority_item);
+        }
 
+        // 1. Sinkronkan perubahan tahap/status DB real-time untuk seluruh kargo aktif di liveJobs (Follow Stage!)
+        const latestById = {};
+        trackedList.forEach(r => { if (r && r.id) latestById[r.id] = r; });
+        serverList.forEach(r => { if (r && r.id) latestById[r.id] = r; });
+        holdsList.forEach(r => { if (r && r.id) latestById[r.id] = r; });
+        if (res.priority_item && res.priority_item.id) latestById[res.priority_item.id] = res.priority_item;
+
+        let updatedExistingCount = 0;
+        liveJobs.forEach(j => {
+            if (!j.replayOnly && j.cargoId && latestById[j.cargoId]) {
+                if (applyDbRowUpdateToJob(j, latestById[j.cargoId])) {
+                    updatedExistingCount++;
+                }
+            }
+        });
+
+        let addedCount = 0;
         serverList.forEach(row => {
             const inActive = liveJobs.some(j => j.cargoId === row.id);
             const inWait = pendingDbQueue.some(q => q.id === row.id);
@@ -10117,11 +10427,7 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         });
 
-        // Muat kargo SUSPECT yang sedang ditahan di Ruang Karantina 3B (agar tombol Retur/Rilis muncul walau halaman di-refresh)
-        const holdsList = Array.isArray(res.quarantined_holds) ? [...res.quarantined_holds] : [];
-        if (res.priority_item && res.priority_item.status === 'SUSPECT' && !holdsList.some(h => h.id === res.priority_item.id)) {
-            holdsList.unshift(res.priority_item);
-        }
+        // 2. Muat kargo SUSPECT yang sedang ditahan di Ruang Karantina 3B (agar tombol Retur/Rilis muncul walau halaman di-refresh)
         let addedHoldJob = null;
         holdsList.forEach(hRow => {
             if (!liveJobs.some(j => j.cargoId === hRow.id) && !pendingDbQueue.some(q => q.id === hRow.id)) {
@@ -10136,8 +10442,8 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             focusJobById(addedHoldJob.id);
         }
 
-        // Jika cargo_id dari URL sudah LOADED, pastikan tidak mengulang truk masuk dari Gerbang TMS depan; arahkan fokus ke palka Boeing 777F
-        if (res.priority_item && res.priority_item.status === 'LOADED' && !window._notedLoadedPrioIds?.[res.priority_item.id]) {
+        // Jika cargo_id dari URL sudah LOADED sebelum halaman dibuka, arahkan fokus ke palka Boeing 777F
+        if (res.priority_item && res.priority_item.status === 'LOADED' && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !window._notedLoadedPrioIds?.[res.priority_item.id]) {
             window._notedLoadedPrioIds = window._notedLoadedPrioIds || {};
             window._notedLoadedPrioIds[res.priority_item.id] = true;
             const stowedSlot = res.aircraft_hold?.slots?.find(s => s.cargo_id === res.priority_item.id);
@@ -10149,7 +10455,7 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         }
 
-        if (addedCount > 0 || autoStartIfIdle) {
+        if (addedCount > 0 || updatedExistingCount > 0 || autoStartIfIdle) {
             tryDispatchFromQueue();
         } else {
             renderLiveQueueHud();
@@ -10158,6 +10464,10 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
         console.warn('Live queue poll failed:', err);
     } finally {
         liveQueueFetching = false;
+        if (liveQueueRefetchQueued) {
+            liveQueueRefetchQueued = false;
+            setTimeout(() => refreshLiveQueueFromServer(true), 25);
+        }
     }
 }
 
@@ -10175,13 +10485,16 @@ function renderLiveQueueHud() {
     const sumEl = document.getElementById('live-queue-summary');
     if (!listEl || !sumEl) return;
 
+    const waitingDbJobs = liveJobs.filter(j => !j.finished && isJobFollowMode(j) && j.waitingForDbStage !== null);
+    const movingJobs = liveJobs.filter(j => !j.finished && !(isJobFollowMode(j) && j.waitingForDbStage !== null));
     const runningJobs = liveJobs.filter(j => !j.finished);
     const holdJobs = liveJobs.filter(j => j.quarantined && !j.returnInProgress && !j.returnedToTruck);
     const recentDone = liveJobs.filter(j => j.finished && !j.quarantined).slice(-2);
     const totalWaiting = pendingDbQueue.length;
 
     const parts = [];
-    if (runningJobs.length > 0) parts.push(`${runningJobs.length} Berjalan`);
+    if (movingJobs.length > 0) parts.push(`${movingJobs.length} Bergerak`);
+    if (waitingDbJobs.length > 0) parts.push(`${waitingDbJobs.length} Standby Tahap`);
     if (holdJobs.length > 0) parts.push(`${holdJobs.length} Hold 3B`);
     if (totalWaiting > 0) parts.push(`${totalWaiting} Antre`);
     sumEl.textContent = parts.length > 0 ? parts.join(' · ') : 'Standby';
@@ -10189,8 +10502,8 @@ function renderLiveQueueHud() {
     if (runningJobs.length === 0 && pendingDbQueue.length === 0 && holdJobs.length === 0 && recentDone.length === 0) {
         listEl.innerHTML = `
             <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
-                <div class="text-slate-300 font-semibold text-[10.5px]">Semua armada DB selesai dimuat ke pesawat / karantina.</div>
-                <div class="text-[9.5px] text-slate-400">Input kargo baru akan langsung masuk dan berjalan otomatis di terminal.</div>
+                <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif dalam proses.</div>
+                <div class="text-[9.5px] text-slate-400">Input kargo baru di halaman Input Kargo, lalu jalankan Tahap 1→7 (atau aktifkan Autopilot).</div>
                 <div class="flex items-center justify-center gap-2 pt-1">
                     <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#0CA1AF] hover:bg-[#04AFBF] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
                     <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
@@ -10218,21 +10531,34 @@ function renderLiveQueueHud() {
             ? getReturnPhasePct(j)
             : Math.min(100, Math.round((((j.phase - 1) + Math.min(1, j.progress)) / 6) * 100));
         const isRet = (j.phase === 7);
+        const isWaitDb = (isJobFollowMode(j) && j.waitingForDbStage !== null);
+        const waitCp = isWaitDb ? getJobFollowCheckpoint(j) : null;
+        const statusSubLabel = isWaitDb ? `⏸ ${waitCp.holdLabel}` : (phaseLabel[j.phase] || 'Proses');
+        const topBadgeTxt = isRet
+            ? 'RETUR BAY 4'
+            : (j.replayOnly ? 'REPLAY' : (isWaitDb ? waitCp.holdBadge : ('STG ' + j.dbStage + '/7')));
+        const topBadgeCls = isRet
+            ? 'bg-rose-500/30 text-rose-200'
+            : (j.replayOnly
+                ? 'bg-purple-500/25 text-purple-200'
+                : (isWaitDb
+                    ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40'
+                    : 'bg-emerald-500/25 text-emerald-300'));
         const cardStyle = isRet
             ? (isFoc ? 'bg-rose-950/90 border-rose-400 shadow-lg' : 'bg-rose-950/55 border-rose-500/40 hover:border-rose-400')
             : (isFoc ? 'bg-teal-950/90 border-teal-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-teal-400/50');
-        const barStyle = isRet ? 'from-rose-500 to-amber-400' : 'from-teal-400 to-sky-400';
+        const barStyle = isRet ? 'from-rose-500 to-amber-400' : (isWaitDb ? 'from-amber-400 to-teal-400' : 'from-teal-400 to-sky-400');
         html += `
             <div onclick="focusJobById('${agentEsc(j.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${cardStyle}">
                 <div class="flex items-center justify-between gap-1.5">
-                    <span class="font-extrabold text-white truncate">${isRet ? '🚨 ' : (isFoc ? '🎯 ' : '🚛 ')}${agentEsc(j.truckPlate)} <span class="${isRet ? 'text-rose-300' : 'text-teal-300'} font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
-                    <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${isRet ? 'bg-rose-500/30 text-rose-200' : (j.replayOnly ? 'bg-purple-500/25 text-purple-200' : 'bg-emerald-500/25 text-emerald-300')}">${isRet ? 'RETUR BAY 4' : (j.replayOnly ? 'REPLAY' : ('STG ' + j.dbStage + '/7'))}</span>
+                    <span class="font-extrabold text-white truncate">${isRet ? '🚨 ' : (isWaitDb ? '⏸ ' : (isFoc ? '🎯 ' : '🚛 '))}${agentEsc(j.truckPlate)} <span class="${isRet ? 'text-rose-300' : 'text-teal-300'} font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
+                    <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${topBadgeCls}">${agentEsc(topBadgeTxt)}</span>
                 </div>
                 <div class="text-[9.5px] text-slate-300 truncate mt-0.5">${agentEsc(j.awb)} · ${agentEsc(j.name)}</div>
                 ${j.isHea ? `<div class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[8.5px] font-mono font-bold flex items-center justify-between gap-1"><span>⚠ HEA (${Number(j.volumeCbm || 0).toFixed(2)} m³)</span><span>+Rp ${Number(j.heavySurchargeIdr || 250000).toLocaleString('id-ID')}</span></div>` : ''}
-                <div class="flex items-center justify-between text-[9px] ${isRet ? 'text-rose-200' : 'text-teal-200/90'} mt-1">
-                    <span>${phaseLabel[j.phase] || 'Proses'}</span>
-                    <span class="font-mono font-bold">${pct}%</span>
+                <div class="flex items-center justify-between text-[9px] ${isRet ? 'text-rose-200' : (isWaitDb ? 'text-amber-200 font-semibold' : 'text-teal-200/90')} mt-1 gap-1">
+                    <span class="truncate">${agentEsc(statusSubLabel)}</span>
+                    <span class="font-mono font-bold flex-shrink-0">${pct}%</span>
                 </div>
                 <div class="h-1 rounded-full bg-slate-700 overflow-hidden mt-1">
                     <div class="h-full bg-gradient-to-r ${barStyle} transition-all" style="width:${pct}%"></div>
@@ -10795,6 +11121,9 @@ function hydrateAircraftHoldFromServer(holdState, isInitialHydration = false) {
         if (planeLoadedItems[slotIdx]) return;
         const alreadyByCargo = slotRow.cargo_id && planeLoadedItems.some(it => it.cargoId === slotRow.cargo_id);
         if (alreadyByCargo) return;
+        // Jika ULD masih sedang meluncur masuk lewat High-Loader di 3D, tunggu animasinya selesai agar tidak tampil ganda
+        const animatingIntoPlane = slotRow.cargo_id && liveJobs.some(j => j.cargoId === slotRow.cargo_id && !j.finished && j.phase <= 6);
+        if (animatingIntoPlane) return;
 
         const slotDef = PLANE_ULD_SLOTS[slotIdx];
         if (!slotDef) return;
@@ -11428,7 +11757,13 @@ function updateTimelineHUD() {
         'Tahap 6: Elevasi High-Loader & Muat 777F'
     ];
 
-    if (scrubStage) scrubStage.textContent = stageNames[phase] || 'Proses Terminal';
+    if (scrubStage) {
+        if (isJobFollowMode(fj) && fj.waitingForDbStage !== null) {
+            scrubStage.textContent = `⏸ ${getJobFollowCheckpoint(fj).holdLabel}`;
+        } else {
+            scrubStage.textContent = stageNames[phase] || 'Proses Terminal';
+        }
+    }
 
     const basePct = ((Math.max(1, phase) - 1) / 6) * 100;
     const stepPct = (Math.min(1.0, prog) / 6) * 100;
@@ -12222,7 +12557,22 @@ function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 
                 const stEl = document.getElementById('hud-stage-name');
                 if (stEl) stEl.innerHTML = `ANTRE BERURUTAN JALUR MASUK <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">SAFE GAP</span>`;
             }
+        } else if (stageTag === 'TAHAP 1' && isJobFollowMode(job) && Number(job.dbStage || 1) <= 1 && candSample.z > -88.5) {
+            tRig.brakeMat.color.setHex(0xFF2222);
+            if (tRig.reverseSpot) tRig.reverseSpot.intensity = 0;
+            tRig.revMat.color.setHex(0x334155);
+            job.waitingForDbStage = 1;
+            if (job._loggedHoldKey !== 'HOLD_S1') {
+                job._loggedHoldKey = 'HOLD_S1';
+                addSimLog(`⏳ [FOLLOW STAGE] Truk ${job.truckPlate} (${job.awb}) siaga di Gate TMS — menunggu klik Tahap 1.`);
+            }
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `TAHAP 1 STANDBY: SIAGA GATE TMS <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 1</span>`;
+            }
+            return false;
         } else {
+            job.waitingForDbStage = null;
             job[progressKey] = candP;
             p = candP;
             curX = candSample.x; curZ = candSample.z;
@@ -12351,11 +12701,35 @@ function updateSingleJobTick(job, dt, focusedId) {
 
     // ─── FASE 2: BONGKAR KARGO & VALIDASI SCAN AIDC RFID PORTAL
     else if (job.phase === 2) {
+        const followMode2 = isJobFollowMode(job);
+        const cp2 = followMode2 ? getJobFollowCheckpoint(job) : null;
+        if (followMode2 && (cp2.maxPhase < 2 || (cp2.maxPhase === 2 && cp2.maxProgress < 0.5))) {
+            tRig.group.position.set(bayX, 0, -42.15);
+            tRig.group.rotation.y = Math.PI;
+            tRig.tDoorL.rotation.y = 0;
+            tRig.tDoorR.rotation.y = 0;
+            tRig.bedPal.visible = true;
+            tRig.bedBox.visible = true;
+            cRig.group.visible = false;
+            job.waitingForDbStage = 2;
+            if (job._loggedHoldKey !== 'HOLD_S2') {
+                job._loggedHoldKey = 'HOLD_S2';
+                addSimLog(`⏳ [FOLLOW STAGE] ${job.truckPlate} terparkir di ${job.dockSlot} — menunggu klik Tahap 2 (Scan RFID).`);
+            }
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `TAHAP 2 STANDBY: TERPARKIR DI ${agentEsc(job.dockSlot)} <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 2</span>`;
+            }
+            return;
+        }
+        job.waitingForDbStage = null;
+
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
             if (stEl) stEl.innerHTML = 'TAHAP 2: VALIDASI RFID &amp; UNLOAD KARGO <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold animate-pulse">SCANNING RFID</span>';
         }
-        job.progress += dt * (bayNum === 2 ? 0.075 : 0.062);
+        const catchup2 = (followMode2 && cp2.maxPhase > 2) ? 1.45 : 1.0;
+        job.progress += dt * (bayNum === 2 ? 0.075 : 0.062) * catchup2;
         tRig.group.position.set(bayX, 0, -42.15);
         tRig.group.rotation.y = Math.PI;
 
@@ -12430,6 +12804,23 @@ function updateSingleJobTick(job, dt, focusedId) {
     // ─── FASE 3: PEMERIKSAAN DUAL-VIEW X-RAY SCREENING (LINE 1 / 2 / 3)
     else if (job.phase === 3) {
         const lineX = getActiveXrayX(bayNum);
+        const followMode3 = isJobFollowMode(job);
+        const cp3 = followMode3 ? getJobFollowCheckpoint(job) : null;
+        if (followMode3 && cp3.maxPhase < 3) {
+            cRig.group.visible = true;
+            cRig.group.position.set(-5.0, 0.65, -27.5);
+            job.waitingForDbStage = 3;
+            if (job._loggedHoldKey !== 'HOLD_S3') {
+                job._loggedHoldKey = 'HOLD_S3';
+                addSimLog(`⏳ [FOLLOW STAGE] ${job.awb} siap di feeder pra-X-Ray — menunggu klik Tahap 3 (Validasi e-AWB CMS).`);
+            }
+            if (isFocused) {
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) stEl.innerHTML = `TAHAP 3 STANDBY: SIAP MASUK X-RAY <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 3</span>`;
+            }
+            return;
+        }
+
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
             if (stEl) stEl.innerHTML = `TAHAP 3: X-RAY LINE ${bayNum} (${job.awb}) <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">AI AVSEC</span>`;
@@ -12438,18 +12829,38 @@ function updateSingleJobTick(job, dt, focusedId) {
         if (!job.stage4Started && job.progress >= 0.08) {
             job.stage4Started = true;
             job.avsecWaitStart = Date.now();
-            if (job.replayOnly) {
-                job.avsecApplied = true;
+            if (job.replayOnly || followMode3) {
+                if (job.replayOnly) job.avsecApplied = true;
             } else {
                 queueDbStageSync(job, 4, { avsec_decision: job.xrayResult });
             }
         }
 
-        job.progress += dt * (bayNum === 2 ? 0.082 : 0.072);
-        if (job.progress >= 0.50 && !job.avsecApplied) {
-            const timedOut = job.avsecWaitStart && (Date.now() - job.avsecWaitStart) > 14000;
-            if (timedOut) job.avsecApplied = true;
-            else job.progress = 0.50;
+        const catchup3 = (followMode3 && cp3.maxPhase > 3) ? 1.45 : 1.0;
+        job.progress += dt * (bayNum === 2 ? 0.082 : 0.072) * catchup3;
+        if (followMode3 && cp3.maxPhase === 3 && cp3.maxProgress <= 0.50) {
+            if (job.progress >= 0.50) {
+                job.progress = 0.50;
+                job.waitingForDbStage = 4;
+                if (job._loggedHoldKey !== 'HOLD_S4') {
+                    job._loggedHoldKey = 'HOLD_S4';
+                    addSimLog(`⏳ [FOLLOW STAGE] ${job.awb} di terowongan X-Ray — menunggu hasil Tahap 4 (AI AVSEC).`);
+                }
+                if (isFocused) {
+                    const stEl = document.getElementById('hud-stage-name');
+                    if (stEl) stEl.innerHTML = `TAHAP 4 STANDBY: TEROWONGAN X-RAY <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU AVSEC</span>`;
+                }
+            }
+        } else {
+            job.waitingForDbStage = null;
+            if (followMode3 && cp3.maxPhase >= 4) {
+                job.avsecApplied = true;
+            }
+            if (job.progress >= 0.50 && !job.avsecApplied) {
+                const timedOut = job.avsecWaitStart && (Date.now() - job.avsecWaitStart) > 14000;
+                if (timedOut) job.avsecApplied = true;
+                else job.progress = 0.50;
+            }
         }
 
         const t = Math.min(1.0, job.progress);
@@ -12596,8 +13007,23 @@ function updateSingleJobTick(job, dt, focusedId) {
             if (t >= 1.0) {
                 cRig.palWoodGroup.visible = false;
                 cRig.palUldGroup.visible = true;
+                cRig.group.position.set(0.0, 0.65, 8.0);
+                if (isJobFollowMode(job) && getJobFollowCheckpoint(job).maxPhase < 5) {
+                    job.waitingForDbStage = 5;
+                    if (job._loggedHoldKey !== 'HOLD_S5') {
+                        job._loggedHoldKey = 'HOLD_S5';
+                        addSimLog(`⏳ [FOLLOW STAGE] ${job.awb} dirakit ke ULD — menunggu klik Tahap 5 (Timbangan Smart Scale).`);
+                    }
+                    if (isFocused) {
+                        updateStepperUI(4);
+                        const stEl = document.getElementById('hud-stage-name');
+                        if (stEl) stEl.innerHTML = `TAHAP 5 STANDBY: ULD SIAP DITIMBANG <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 5</span>`;
+                    }
+                    return;
+                }
                 const scaleBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 5);
                 if (!scaleBusy) {
+                    job.waitingForDbStage = null;
                     job.releasingFromQuarantine = false;
                     job.phase = 5;
                     job.progress = 0;
@@ -12614,6 +13040,8 @@ function updateSingleJobTick(job, dt, focusedId) {
 
     // ─── FASE 5: PENIMBANGAN ULD LANTAI 15 TON (SMART FLOOR SCALE)
     else if (job.phase === 5) {
+        const followMode5 = isJobFollowMode(job);
+        const cp5 = followMode5 ? getJobFollowCheckpoint(job) : null;
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
             if (stEl) stEl.innerHTML = 'TAHAP 5: PENIMBANGAN ULD 15T <span class="text-[8px] px-1.5 py-0.5 rounded bg-purple-500/30 text-purple-200 font-extrabold">AI LOADMASTER</span>';
@@ -12622,7 +13050,7 @@ function updateSingleJobTick(job, dt, focusedId) {
         if (!job.stage5Started && job.progress >= 0.30) {
             job.stage5Started = true;
             job.scaleWaitStart = Date.now();
-            if (job.replayOnly) {
+            if (job.replayOnly || followMode5) {
                 job.loadmasterApplied = true;
             } else {
                 queueDbStageSync(job, 5);
@@ -12630,14 +13058,15 @@ function updateSingleJobTick(job, dt, focusedId) {
         }
         if (!job.stage6Started && job.progress >= 0.80 && (job.loadmasterApplied || job.replayOnly)) {
             job.stage6Started = true;
-            if (!job.replayOnly) {
+            if (!job.replayOnly && !followMode5) {
                 queueDbStageSync(job, 6);
             }
         }
 
-        const stage5Rate = (job.quickLoadBoost || isFillingPlaneAuto) ? 0.45 : 0.080;
+        const catchup5 = (followMode5 && cp5.maxPhase > 5) ? 1.45 : 1.0;
+        const stage5Rate = ((job.quickLoadBoost || isFillingPlaneAuto) ? 0.45 : 0.080) * catchup5;
         job.progress = Math.min(1.0, job.progress + dt * stage5Rate);
-        if (job.progress >= 0.94 && !job.replayOnly) {
+        if (job.progress >= 0.94 && !job.replayOnly && !followMode5) {
             const ready = (job.loadmasterApplied && job.stage6Started && (job.dbStage >= 7 || job.overloadRejected));
             const timedOut = job.scaleWaitStart && (Date.now() - job.scaleWaitStart) > 14000;
             if (!ready && !timedOut) {
@@ -12649,7 +13078,7 @@ function updateSingleJobTick(job, dt, focusedId) {
         const curX = THREE.MathUtils.lerp(0.0, 35.0, easeInOutQuad(Math.min(1.0, job.progress)));
         cRig.group.position.set(curX, 0.65, 8.0);
 
-        if (curX > 18.0) {
+        if (curX > 18.0 && !job._scaleFollowPassLogged) {
             const countT = (curX - 18.0) / 17.0;
             const dynamicKg = THREE.MathUtils.lerp(0, targetWt, Math.min(1.0, countT * 1.25));
             updateScaleDisplayTexture(dynamicKg, job.maxWeight, 'WEIGHING');
@@ -12678,10 +13107,42 @@ function updateSingleJobTick(job, dt, focusedId) {
                 showMilestone('OVERLOAD REJECTED', `${job.awb} ditolak ULD AKE (${grossUld.toFixed(1)} kg).`, 'fa-weight-scale', true);
                 renderLiveQueueHud();
                 tryDispatchFromQueue();
+            } else if (followMode5 && cp5.maxPhase < 6) {
+                job.progress = 0.999;
+                cRig.group.position.set(35.0, 0.65, 8.0);
+                job.waitingForDbStage = 6;
+                if (!job._scaleFollowPassLogged) {
+                    job._scaleFollowPassLogged = true;
+                    updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
+                    if (isFocused) {
+                        const tScale = document.getElementById('telemetry-scale');
+                        if (tScale) tScale.textContent = targetWt.toFixed(1) + ' kg';
+                        renderAgentPanelForJob(job);
+                    }
+                    if (job.isHea && !job._heaPaymentAlerted) {
+                        job._heaPaymentAlerted = true;
+                        const heaAmtStr = 'Rp ' + Number(job.heavySurchargeIdr || 250000).toLocaleString('id-ID');
+                        addSimLog(`💳 [NOTIFIKASI HEA] ${job.awb}: Heavy Cargo (${Number(job.volumeCbm || 0).toFixed(2)} m³ / ${targetWt.toFixed(1)} kg) → Tambahan ${heaAmtStr}.`, true);
+                        if (isFocused) {
+                            showMilestone('TIMBANGAN PASS · HEAVY CARGO (HEA)', `${job.awb} (${targetWt.toFixed(1)} kg) → Tambahan biaya ${heaAmtStr}`, 'fa-credit-card', true);
+                        }
+                    }
+                }
+                if (job._loggedHoldKey !== 'HOLD_S6') {
+                    job._loggedHoldKey = 'HOLD_S6';
+                    addSimLog(`⏳ [FOLLOW STAGE] ${job.awb}: Smart Scale ${targetWt.toFixed(1)} kg PASS — menunggu klik Tahap 6 (Build-Up ULD & Load Plan).`);
+                }
+                if (isFocused) {
+                    updateStepperUI(5);
+                    const stEl = document.getElementById('hud-stage-name');
+                    if (stEl) stEl.innerHTML = `TAHAP 6 STANDBY: SCALE ${targetWt.toFixed(1)} KG PASS <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 6</span>`;
+                }
+                return;
             } else {
                 const loaderBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 6);
                 const planeAccepting = (planeFlightState === 'LOADING' && planeLoadedItems.length < PLANE_MAX_SLOTS);
                 if (!loaderBusy && planeAccepting) {
+                    job.waitingForDbStage = null;
                     updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
                     playSound('pass');
                     airsideShutter.position.y = 5.2;
@@ -12712,13 +13173,26 @@ function updateSingleJobTick(job, dt, focusedId) {
 
     // ─── FASE 6: ELEVASI HIGH-LOADER & PEMUATAN KE BOEING 777F
     else if (job.phase === 6) {
+        const followMode6 = isJobFollowMode(job);
+        const cp6 = followMode6 ? getJobFollowCheckpoint(job) : null;
+        const holdAtDoor777F = (followMode6 && cp6.maxPhase === 6 && cp6.maxProgress <= 0.69);
+
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
-            if (stEl) stEl.innerHTML = 'TAHAP 6: HIGH-LOADER &amp; MUAT BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">LOADING</span>';
+            if (stEl) {
+                stEl.innerHTML = holdAtDoor777F && job.progress >= 0.675
+                    ? 'TAHAP 7 STANDBY: SIAP DI PINTU BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 7</span>'
+                    : 'TAHAP 6: HIGH-LOADER &amp; MUAT BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">LOADING</span>';
+            }
         }
         airsideShutter.position.y = 5.2;
         const stage6Rate = (job.quickLoadBoost || isFillingPlaneAuto) ? 0.28 : 0.095;
-        job.progress += dt * stage6Rate;
+        if (holdAtDoor777F) {
+            job.progress = Math.min(0.68, job.progress + dt * stage6Rate);
+        } else {
+            job.waitingForDbStage = null;
+            job.progress += dt * stage6Rate;
+        }
 
         const tDoor = document.getElementById('telemetry-door');
         const tElev = document.getElementById('telemetry-elevator');
@@ -12733,22 +13207,33 @@ function updateSingleJobTick(job, dt, focusedId) {
                     tDoor.className = 'font-black text-amber-300 font-mono';
                 }
             }
-        } else if (job.progress < 0.68) {
-            const subT = (job.progress - 0.28) / 0.40;
+        } else if (holdAtDoor777F || job.progress < 0.68) {
+            const subT = Math.min(1.0, (job.progress - 0.28) / 0.40);
             const curY = THREE.MathUtils.lerp(0.55, 3.85, easeInOutCubic(subT));
+            cRig.group.position.x = 63.0;
             if (hlElevatorGroup) hlElevatorGroup.position.y = curY;
             if (updateHighLoaderScissors) updateHighLoaderScissors(curY);
             cRig.group.position.y = curY + 0.1;
+            if (planeCargoDoorHatch) {
+                planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, -Math.PI * 0.42, Math.min(1, dt * 6.0));
+            }
             if (tElev) tElev.textContent = curY.toFixed(2) + ' m';
             if (tDoor) {
-                tDoor.textContent = 'HOLD OPEN (3.85m)';
-                tDoor.className = 'font-black text-emerald-400 font-mono';
+                tDoor.textContent = holdAtDoor777F && job.progress >= 0.675 ? 'SIAP MUAT (TUNGGU THP 7)' : 'HOLD OPEN (3.85m)';
+                tDoor.className = holdAtDoor777F && job.progress >= 0.675 ? 'font-black text-amber-300 font-mono' : 'font-black text-emerald-400 font-mono';
             }
             if (hlStrobeMeshes && hlStrobeMeshes.length) {
                 const flashOn = (Math.sin(Date.now() * 0.025) > 0);
                 hlStrobeMeshes.forEach(s => s.material.color.setHex(flashOn ? 0xFBBF24 : 0x78350F));
             }
             if (subT > 0.05 && subT < 0.12) playSound('hydraulic');
+            if (holdAtDoor777F && job.progress >= 0.675) {
+                job.waitingForDbStage = 7;
+                if (job._loggedHoldKey !== 'HOLD_S7') {
+                    job._loggedHoldKey = 'HOLD_S7';
+                    addSimLog(`⏳ [FOLLOW STAGE] ${job.awb} terangkat di High-Loader (3.85m) depan palka 777F — menunggu klik Tahap 7 (Finalisasi & Loadsheet).`);
+                }
+            }
         } else {
             const subT = (job.progress - 0.68) / 0.32;
             cRig.group.position.x = THREE.MathUtils.lerp(63.0, 71.5, easeInOutQuad(subT));
@@ -12963,27 +13448,46 @@ window.addEventListener('resize', () => {
     renderer.setSize(container.clientWidth, container.clientHeight);
 });
 
-// Sinkronisasi real-time antar tab dari halaman Input Kargo (BroadcastChannel + localStorage event)
+// Sinkronisasi real-time antar tab dari halaman Input Kargo & Simulasi 7-Tahap (BroadcastChannel + localStorage event)
 try {
     liveChannel = new BroadcastChannel('aircargo_live_sim');
     liveChannel.onmessage = (evt) => {
         const payload = evt?.data || {};
         if (payload.type === 'NEW_CARGO') {
-            addSimLog(`⚡ [LIVE INPUT MASUK] Kargo baru diterima (${payload.awb || payload.cargo_id || 'BARU'}) — segera di-dispatch ke simulasi!`);
+            addSimLog(`⚡ [LIVE INPUT MASUK] Kargo baru diterima (${payload.awb || payload.cargo_id || 'BARU'}) — masuk antrean terminal!`);
+            refreshLiveQueueFromServer(true, payload.cargo_id || '');
+        } else if (payload.type === 'DB_STAGE_UPDATED') {
+            if (payload.cargo_id) {
+                const matched = liveJobs.find(j => j.cargoId === payload.cargo_id && !j.replayOnly);
+                if (matched) {
+                    applyDbRowUpdateToJob(matched, {
+                        id: payload.cargo_id,
+                        awb_number: payload.awb,
+                        current_stage: payload.stage,
+                        status: payload.status,
+                        dock_slot: payload.dock_slot,
+                        actual_weight_kg: payload.actual_weight_kg,
+                        xray_result: payload.xray_result,
+                        agent: payload.agent || null,
+                        loadmaster_agent: payload.loadmaster_agent || null
+                    });
+                }
+            }
             refreshLiveQueueFromServer(true, payload.cargo_id || '');
         }
     };
 } catch (e) {}
 
 window.addEventListener('storage', (evt) => {
-    if (evt.key === 'aircargo_live_signal') {
+    if (evt.key === 'aircargo_live_signal' || evt.key === 'aircargo_db_updated') {
         refreshLiveQueueFromServer(true);
     }
 });
 
-// Auto-start Live Terminal Stream begitu dashboard dibuka + polling otomatis setiap 3 detik
+// Auto-start Live Terminal Stream begitu dashboard dibuka + polling otomatis setiap 1.8 detik
 window.addEventListener('DOMContentLoaded', () => {
     setActiveDockBay(activeBayNum);
+    if (typeof renderLiveSyncModeUi === 'function') renderLiveSyncModeUi();
     if (typeof renderPlaneLoadHud === 'function') renderPlaneLoadHud();
     setTimeout(() => {
         if (typeof startLiveSimulation === 'function') {
@@ -12995,7 +13499,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!isSimPaused) {
             refreshLiveQueueFromServer(true);
         }
-    }, 3000);
+    }, 1800);
 });
 </script>
 

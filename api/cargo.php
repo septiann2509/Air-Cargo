@@ -126,9 +126,11 @@ try {
 
     if ($action === 'live_queue') {
         ensureAvsecDecisionTable($db);
+        ensureLoadmasterDecisionTable($db);
         $priorityCargoId = trim((string)($_GET['cargo_id'] ?? ''));
+        $rawTrackIds = trim((string)($_GET['track_ids'] ?? ''));
 
-        $pendingRows = $db->query("
+        $baseLiveSelectSql = "
             SELECT c.id, c.awb_number, c.sscc, c.gtin, c.batch_no, c.expiry_date,
                    c.shipper, c.consignee, c.description, c.commodity_type, c.quantity,
                    c.declared_weight_kg, c.actual_weight_kg, c.truck_arrival_id, c.uld_id,
@@ -144,7 +146,10 @@ try {
             LEFT JOIN weight_records w ON w.cargo_id = c.id
             LEFT JOIN uld_containers u ON c.uld_id = u.id
             LEFT JOIN flight_manifests f ON u.flight_id = f.id
-            WHERE (c.current_stage < 7 AND c.status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED'))
+        ";
+
+        $pendingRows = $db->query($baseLiveSelectSql . "
+            WHERE ((c.current_stage < 7 OR c.status = 'ALLOCATED') AND c.status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED'))
             ORDER BY c.created_at ASC, c.id ASC
             LIMIT 30
         ")->fetchAll();
@@ -163,22 +168,7 @@ try {
                 }
             }
             if (!$foundInPending) {
-                $pStmt = $db->prepare("
-                    SELECT c.id, c.awb_number, c.sscc, c.gtin, c.batch_no, c.expiry_date,
-                           c.shipper, c.consignee, c.description, c.commodity_type, c.quantity,
-                           c.declared_weight_kg, c.actual_weight_kg, c.truck_arrival_id, c.uld_id,
-                           c.current_stage, c.status, c.cargo_payload, c.created_at,
-                           t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.status as truck_status,
-                           s.xray_result, s.csd_number,
-                           w.actual_weight_kg as scale_weight_kg, w.tolerance_status,
-                           u.uld_code, u.max_weight_kg as uld_max_weight_kg,
-                           f.flight_number, f.destination as flight_destination
-                    FROM cargo_shipments c
-                    LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
-                    LEFT JOIN security_checks s ON s.cargo_id = c.id
-                    LEFT JOIN weight_records w ON w.cargo_id = c.id
-                    LEFT JOIN uld_containers u ON c.uld_id = u.id
-                    LEFT JOIN flight_manifests f ON u.flight_id = f.id
+                $pStmt = $db->prepare($baseLiveSelectSql . "
                     WHERE c.id = ?
                     LIMIT 1
                 ");
@@ -220,6 +210,9 @@ try {
 
             $resolvedXray = $row['xray_result']
                 ?: (($row['status'] === 'SUSPECT') ? 'SUSPECT' : (($agentObj['decision'] ?? null) ?: $preAlertXray));
+            $loadmasterObj = ((int)$row['current_stage'] >= 6 || in_array((string)$row['status'], ['WEIGHED', 'ALLOCATED', 'LOADED'], true))
+                ? getLatestLoadmasterDecision($db, (string)$row['id'])
+                : null;
 
             return [
                 'id' => $row['id'],
@@ -243,7 +236,7 @@ try {
                 'truck_plate' => $row['truck_plate'] ?: 'B 9482 KXA',
                 'driver_name' => $row['driver_name'] ?: 'Suryadi Pratama',
                 'transporter_company' => $row['transporter_company'] ?: 'PT Intermodal Logistik Sejahtera',
-                'dock_slot' => $row['dock_slot'] ?: 'DOCK-02',
+                'dock_slot' => $row['dock_slot'] ?: 'PENDING_TMS',
                 'booking_code' => $row['booking_code'] ?: '-',
                 'truck_status' => $row['truck_status'] ?: 'SCHEDULED',
                 'xray_result' => strtoupper((string)$resolvedXray),
@@ -251,30 +244,28 @@ try {
                 'uld_code' => $row['uld_code'] ?: 'AKE-12345-GA',
                 'uld_max_weight_kg' => (float)($row['uld_max_weight_kg'] ?? 1588.0),
                 'flight_number' => $row['flight_number'] ?: 'GA-707',
-                'agent' => $agentObj
+                'agent' => $agentObj,
+                'loadmaster_agent' => $loadmasterObj
             ];
         };
 
-        $quarantinedRows = $db->query("
-            SELECT c.id, c.awb_number, c.sscc, c.gtin, c.batch_no, c.expiry_date,
-                   c.shipper, c.consignee, c.description, c.commodity_type, c.quantity,
-                   c.declared_weight_kg, c.actual_weight_kg, c.truck_arrival_id, c.uld_id,
-                   c.current_stage, c.status, c.cargo_payload, c.created_at,
-                   t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.status as truck_status,
-                   s.xray_result, s.csd_number,
-                   w.actual_weight_kg as scale_weight_kg, w.tolerance_status,
-                   u.uld_code, u.max_weight_kg as uld_max_weight_kg,
-                   f.flight_number, f.destination as flight_destination
-            FROM cargo_shipments c
-            LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
-            LEFT JOIN security_checks s ON s.cargo_id = c.id
-            LEFT JOIN weight_records w ON w.cargo_id = c.id
-            LEFT JOIN uld_containers u ON c.uld_id = u.id
-            LEFT JOIN flight_manifests f ON u.flight_id = f.id
+        $quarantinedRows = $db->query($baseLiveSelectSql . "
             WHERE c.status = 'SUSPECT'
             ORDER BY c.created_at DESC, c.id DESC
             LIMIT 6
         ")->fetchAll();
+
+        $trackedItems = [];
+        if ($rawTrackIds !== '') {
+            $trackIdList = array_values(array_unique(array_filter(array_map('trim', explode(',', $rawTrackIds)), fn($v) => $v !== '')));
+            $trackIdList = array_slice($trackIdList, 0, 30);
+            if (!empty($trackIdList)) {
+                $placeholders = implode(',', array_fill(0, count($trackIdList), '?'));
+                $tStmt = $db->prepare($baseLiveSelectSql . " WHERE c.id IN ({$placeholders})");
+                $tStmt->execute($trackIdList);
+                $trackedItems = array_map($formatLiveRow, $tStmt->fetchAll());
+            }
+        }
 
         $queueItems = array_map($formatLiveRow, $pendingRows);
         $quarantinedItems = array_map($formatLiveRow, $quarantinedRows);
@@ -283,7 +274,7 @@ try {
         $countsRow = $db->query("
             SELECT
                 COUNT(*) AS total_count,
-                SUM(CASE WHEN current_stage < 7 AND status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED') THEN 1 ELSE 0 END) AS pending_count,
+                SUM(CASE WHEN (current_stage < 7 OR status = 'ALLOCATED') AND status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED') THEN 1 ELSE 0 END) AS pending_count,
                 SUM(CASE WHEN status = 'LOADED' THEN 1 ELSE 0 END) AS loaded_count,
                 SUM(CASE WHEN status = 'SUSPECT' THEN 1 ELSE 0 END) AS suspect_count
             FROM cargo_shipments
@@ -295,6 +286,7 @@ try {
             'success' => true,
             'queue' => $queueItems,
             'quarantined_holds' => $quarantinedItems,
+            'tracked_updates' => $trackedItems,
             'priority_item' => $priorityItem,
             'aircraft_hold' => $aircraftHold,
             'counts' => [

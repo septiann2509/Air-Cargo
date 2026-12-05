@@ -114,6 +114,29 @@ function applyTmsPayloadFromResponse(resObj, fallbackLen = 0) {
     }
 }
 
+function broadcastLiveStageUpdate(cargo, resObj = null, triggerStage = null) {
+    if (!cargo || !cargo.id) return;
+    try {
+        const ch = new BroadcastChannel('aircargo_live_sim');
+        ch.postMessage({
+            type: 'DB_STAGE_UPDATED',
+            cargo_id: cargo.id,
+            awb: cargo.awb_number || '',
+            stage: parseInt(cargo.current_stage || 1, 10),
+            status: cargo.status || 'REGISTERED',
+            dock_slot: cargo.dock_slot || (resObj?.tms_data?.dock_slot) || '',
+            actual_weight_kg: cargo.actual_weight_kg ?? null,
+            xray_result: cargo.xray_result || (resObj?.agent?.decision) || '',
+            trigger_stage: triggerStage,
+            agent: resObj?.agent || null,
+            loadmaster_agent: resObj?.loadmaster_agent || null,
+            aircraft_hold: resObj?.aircraft_hold || null
+        });
+        ch.close();
+        localStorage.setItem('aircargo_live_signal', String(Date.now()));
+    } catch (e) {}
+}
+
 function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
     if (!cargoId) return;
 
@@ -872,6 +895,7 @@ function maybeAutoRunAvsecStage4(c) {
         if (res.agent) currentAgentDecision = res.agent;
         if (res.loadmaster_agent) currentLoadmasterDecision = res.loadmaster_agent;
         if (Array.isArray(res.ulds)) currentUldsList = res.ulds;
+        broadcastLiveStageUpdate(currentCargoData, res, 4);
 
         renderCargoHeader(currentCargoData);
         updateStepperState(currentCargoData.current_stage, currentCargoData.status);
@@ -975,6 +999,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
             if (Array.isArray(res.ulds)) {
                 currentUldsList = res.ulds;
             }
+            broadcastLiveStageUpdate(currentCargoData, res, stage);
 
             const resultIsSuspect = (res.cargo && res.cargo.status === 'SUSPECT');
             const resultIsCca = (stage === 5 && res.loadmaster_agent && res.loadmaster_agent.decision === 'CCA_AMENDMENT');
@@ -1144,6 +1169,7 @@ function triggerAutoRun() {
                     if (Array.isArray(res.ulds)) {
                         currentUldsList = res.ulds;
                     }
+                    broadcastLiveStageUpdate(currentCargoData, res, 7);
                     const autoLoaded = (res.cargo && res.cargo.status === 'LOADED');
                     Swal.fire({
                         title: autoLoaded ? 'Selesai & Terkirim ke Pesawat!' : 'Simulasi Terhenti di Pemeriksaan Keamanan',
@@ -2171,6 +2197,7 @@ function submitTMSCheckIn() {
             if (res.tms_data) currentTmsData = res.tms_data;
             applyTmsPayloadFromResponse(res);
             if (res.payload) currentMasterPayload = res.payload;
+            broadcastLiveStageUpdate(currentCargoData, res, 1);
 
             const updatedTms = getResolvedTmsData();
             const vmsInfo = res.driver_dispatch_instruction || {};
@@ -2401,6 +2428,7 @@ function executeStage2Scan() {
                 currentCargoData.current_stage = 3;
                 currentCargoData.status = 'SCANNED';
             }
+            broadcastLiveStageUpdate(currentCargoData, res, 2);
 
             const payloadResult = {
                 event_type: "AIDC_INBOUND_INGEST",
@@ -2541,6 +2569,7 @@ function executeStage3Validate() {
                 currentCargoData.current_stage = 4;
                 currentCargoData.status = 'SECURITY_CHECK';
             }
+            broadcastLiveStageUpdate(currentCargoData, res, 3);
 
             // Masukkan kargo ke antrean CMS di bawahnya secara real-time!
             const tbody = document.getElementById('cmsCargoQueueTbody');
@@ -3854,6 +3883,7 @@ function executeScaleToleranceTest(scenario, declared) {
         }
         if (res.payload) currentMasterPayload = res.payload;
         if (res.loadmaster_agent) currentLoadmasterDecision = res.loadmaster_agent;
+        broadcastLiveStageUpdate(currentCargoData, res, 5);
 
         if (scenario === 'overload') {
             // Lanjutkan langsung ke Tahap 6 untuk menguji AI Agent Overload Blocker pada kontainer AKE (1.588 kg)
@@ -3869,9 +3899,11 @@ function executeScaleToleranceTest(scenario, declared) {
             })
             .then(r2 => r2.json())
             .then(res6 => {
+                if (res6.cargo) currentCargoData = res6.cargo;
                 if (res6.loadmaster_agent) {
                     currentLoadmasterDecision = res6.loadmaster_agent;
                 }
+                broadcastLiveStageUpdate(currentCargoData, res6, 6);
                 const heaHtml6 = buildScaleHeaNoticeHtml(res6);
                 Swal.fire({
                     title: res6.overload ? 'AI Loadmaster: OVERLOAD PREVENTED!' : 'Hasil Konsolidasi ULD',
