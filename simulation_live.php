@@ -9660,6 +9660,21 @@ let liveQueueFetching = false;
 let liveQueueRefetchQueued = false;
 let liveChannel = null;
 const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($_GET['cargo_id'] ?? '') ?>;
+<?php
+$detectedLanIp = '';
+foreach ((gethostbynamel(gethostname()) ?: []) as $candIp) {
+    if (filter_var($candIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && strpos($candIp, '127.') !== 0) {
+        $detectedLanIp = $candIp;
+        break;
+    }
+}
+$effectiveServerHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$lanUrlHint = $detectedLanIp ? ("http://{$detectedLanIp}" . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\') . '/') : ("http://{$effectiveServerHost}/");
+?>
+const SERVER_LAN_HINT = <?= json_encode($lanUrlHint) ?>;
+const SERVER_CURRENT_HOST = <?= json_encode($effectiveServerHost) ?>;
+let lastDbPollCounts = { total: 0, pending: 0, loaded: 0, suspect: 0 };
+let lastDbSyncTimeStr = '';
 const INITIAL_SYNC_MODE = (() => {
     try {
         const m = new URLSearchParams(window.location.search).get('mode');
@@ -9719,18 +9734,22 @@ function renderLiveSyncModeUi() {
     const btn = document.getElementById('btn-toggle-live-mode');
     if (!bar || !title || !desc || !btn) return;
 
+    const syncSuffix = lastDbSyncTimeStr
+        ? ` · Sync DB ${lastDbSyncTimeStr} (${lastDbPollCounts.total ?? 0} kargo di ${SERVER_CURRENT_HOST})`
+        : '';
+
     if (liveSyncMode === 'follow') {
         bar.className = 'rounded-xl px-2.5 py-1.5 bg-teal-950/80 border border-teal-400/45 flex items-center justify-between gap-2 shadow-sm';
         title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-teal-200 tracking-wide';
         title.innerHTML = '<i class="fa-solid fa-link text-emerald-400"></i><span>MODE: FOLLOW STAGE (LIVE)</span>';
-        desc.textContent = 'Mengikuti klik Tahap 1→7 dari Simulasi secara real-time';
+        desc.textContent = 'Ikuti Tahap 1→7 DB' + syncSuffix;
         btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all';
         btn.textContent = '⇄ Autopilot';
     } else {
         bar.className = 'rounded-xl px-2.5 py-1.5 bg-amber-950/75 border border-amber-400/45 flex items-center justify-between gap-2 shadow-sm';
         title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-amber-200 tracking-wide';
         title.innerHTML = '<i class="fa-solid fa-robot text-amber-400"></i><span>MODE: AUTOPILOT (1→7)</span>';
-        desc.textContent = 'Simulasi menjalankan seluruh Tahap 1→7 secara otomatis';
+        desc.textContent = 'Otomatis Tahap 1→7' + syncSuffix;
         btn.className = 'px-2 py-1 rounded-lg bg-teal-500/25 hover:bg-teal-500/40 border border-teal-400/40 text-[9px] font-extrabold text-teal-200 flex-shrink-0 cursor-pointer transition-all';
         btn.textContent = '⇄ Follow Stage';
     }
@@ -10385,9 +10404,14 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
         if (trackIds.length > 0) {
             url += '&track_ids=' + encodeURIComponent(Array.from(new Set(trackIds)).join(','));
         }
-        const resp = await fetch(url);
+        url += '&_t=' + Date.now();
+        const resp = await fetch(url, { cache: 'no-store' });
         const res = await resp.json();
         if (!res.success) return;
+
+        if (res.counts) lastDbPollCounts = res.counts;
+        lastDbSyncTimeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+        if (typeof renderLiveSyncModeUi === 'function') renderLiveSyncModeUi();
 
         if (res.aircraft_hold && typeof hydrateAircraftHoldFromServer === 'function') {
             hydrateAircraftHoldFromServer(res.aircraft_hold, true);
@@ -10502,8 +10526,8 @@ function renderLiveQueueHud() {
     if (runningJobs.length === 0 && pendingDbQueue.length === 0 && holdJobs.length === 0 && recentDone.length === 0) {
         listEl.innerHTML = `
             <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
-                <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif dalam proses.</div>
-                <div class="text-[9.5px] text-slate-400">Input kargo baru di halaman Input Kargo, lalu jalankan Tahap 1→7 (atau aktifkan Autopilot).</div>
+                <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif (${lastDbPollCounts.total ?? 0} total di DB ${agentEsc(SERVER_CURRENT_HOST)}).</div>
+                <div class="text-[9px] text-slate-400 leading-relaxed">Jika memakai 2 laptop, buka <span class="font-mono text-teal-300 select-all">${agentEsc(SERVER_LAN_HINT)}</span> di kedua laptop agar memakai database yang sama.</div>
                 <div class="flex items-center justify-center gap-2 pt-1">
                     <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#0CA1AF] hover:bg-[#04AFBF] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
                     <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
@@ -13500,6 +13524,17 @@ window.addEventListener('DOMContentLoaded', () => {
             refreshLiveQueueFromServer(true);
         }
     }, 1800);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !isSimPaused) {
+            refreshLiveQueueFromServer(true);
+        }
+    });
+    window.addEventListener('focus', () => {
+        if (!isSimPaused) {
+            refreshLiveQueueFromServer(true);
+        }
+    });
 });
 </script>
 
