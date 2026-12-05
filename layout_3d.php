@@ -3,7 +3,6 @@
 // Denah 3D Terminal Kargo Intermodal — Sesuai Kondisi Operasional Lapangan Nyata
 // Properti Realistis, Ruang Karantina Fisik Lengkap, Animasi Kargo Tidak Lolos X-Ray, & Bebas Pusing
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $user = getCurrentUser();
 $db = getDb();

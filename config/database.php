@@ -55,29 +55,24 @@ function jsonResponse($data, $statusCode = 200) {
 }
 
 function isLoggedIn() {
-    return isset($_SESSION['user_id']);
+    return true;
 }
 
 function getCurrentUser() {
-    if (!isLoggedIn()) {
-        return null;
-    }
     if (isset($_SESSION['full_name']) && in_array($_SESSION['full_name'], ['Tim Konsultan Kelompok 1', 'CargoPinnacle Consulting'])) {
         $_SESSION['full_name'] = 'PT Aerospace Consultant';
         $_SESSION['organization'] = 'PT Aerospace Consultant Advisory';
     }
     return [
-        'id' => $_SESSION['user_id'] ?? null,
-        'username' => $_SESSION['username'] ?? 'guest',
+        'id' => $_SESSION['user_id'] ?? 1,
+        'username' => $_SESSION['username'] ?? 'consultant',
         'full_name' => $_SESSION['full_name'] ?? 'PT Aerospace Consultant',
-        'role' => $_SESSION['role'] ?? 'consultant',
+        'role' => $_SESSION['role'] ?? 'advisory',
         'organization' => $_SESSION['organization'] ?? 'PT Aerospace Consultant Advisory'
     ];
 }
 
 function requireAuth() {
-    if (!isLoggedIn()) {
-        header("Location: login.php");
-        exit;
-    }
+    // Akses terbuka langsung tanpa kewajiban login
+    return;
 }

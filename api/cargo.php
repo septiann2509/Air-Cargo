@@ -289,11 +289,14 @@ try {
             FROM cargo_shipments
         ")->fetch();
 
+        $aircraftHold = getActiveAircraftHoldState($db);
+
         jsonResponse([
             'success' => true,
             'queue' => $queueItems,
             'quarantined_holds' => $quarantinedItems,
             'priority_item' => $priorityItem,
+            'aircraft_hold' => $aircraftHold,
             'counts' => [
                 'total' => (int)($countsRow['total_count'] ?? 0),
                 'pending' => (int)($countsRow['pending_count'] ?? 0),

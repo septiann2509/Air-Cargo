@@ -665,3 +665,304 @@ function syncCargoPayload($db, $cargoId, $preAlertXray = null, $extraMeta = []) 
 
     return $masterDoc;
 }
+
+/**
+ * Pastikan tabel aircraft_hold_slots ada di DB (panggil di luar transaksi).
+ */
+function ensureAircraftHoldSchema(PDO $db): void {
+    static $checked = false;
+    if ($checked) return;
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS aircraft_hold_slots (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            flight_id VARCHAR(50) NOT NULL,
+            slot_no TINYINT NOT NULL,
+            slot_code VARCHAR(16) NOT NULL,
+            uld_id VARCHAR(50) NULL,
+            uld_code VARCHAR(30) NOT NULL,
+            cargo_id VARCHAR(50) NULL,
+            awb_number VARCHAR(30) NOT NULL,
+            description VARCHAR(255) NOT NULL,
+            weight_kg DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            is_demo TINYINT(1) NOT NULL DEFAULT 0,
+            loaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_flight_slot (flight_id, slot_no),
+            KEY idx_hold_cargo (cargo_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+    $checked = true;
+}
+
+/**
+ * Alokasi otomatis dermaga kosong oleh TMS saat truk tiba di gerbang check-in (Stage 1).
+ */
+function allocateTmsGateDock(PDO $db, string $excludeTruckId = '', string $commodityType = 'GENERAL_CARGO', ?string $requestedDock = null): array {
+    $validDocks = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
+    $req = strtoupper(trim((string)($requestedDock ?? '')));
+
+    $stmtOcc = $db->prepare("
+        SELECT dock_slot, COUNT(*) AS cnt
+        FROM truck_arrivals
+        WHERE status IN ('ARRIVED', 'UNLOADING')
+          AND id != ?
+          AND dock_slot IN ('DOCK-01', 'DOCK-02', 'DOCK-03')
+        GROUP BY dock_slot
+    ");
+    $stmtOcc->execute([$excludeTruckId]);
+    $occMap = [];
+    foreach ($stmtOcc->fetchAll() as $r) {
+        $occMap[$r['dock_slot']] = (int)$r['cnt'];
+    }
+    $occupiedDocks = array_keys($occMap);
+    $freeDocks = array_values(array_diff($validDocks, $occupiedDocks));
+
+    if (in_array($req, $validDocks, true) && !isset($occMap[$req])) {
+        return [
+            'assigned_dock'  => $req,
+            'mode'           => 'PREBOOKED_DOCK_CONFIRMED',
+            'occupied_docks' => $occupiedDocks,
+            'free_docks'     => $freeDocks,
+            'queue_overflow' => false,
+        ];
+    }
+
+    $comm = strtoupper(trim($commodityType));
+    if ($comm === 'PHARMA' || $comm === 'PERISHABLE') {
+        $order = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
+    } elseif ($comm === 'DANGEROUS_GOODS') {
+        $order = ['DOCK-03', 'DOCK-02', 'DOCK-01'];
+    } else {
+        $order = ['DOCK-02', 'DOCK-01', 'DOCK-03'];
+    }
+
+    $chosen = null;
+    foreach ($order as $cand) {
+        if (!isset($occMap[$cand])) {
+            $chosen = $cand;
+            break;
+        }
+    }
+
+    $queueOverflow = false;
+    if ($chosen === null) {
+        $queueOverflow = true;
+        $minCnt = PHP_INT_MAX;
+        foreach ($order as $cand) {
+            $c = $occMap[$cand] ?? 0;
+            if ($c < $minCnt) {
+                $minCnt = $c;
+                $chosen = $cand;
+            }
+        }
+        $chosen = $chosen ?: 'DOCK-02';
+    }
+
+    $mode = in_array($req, $validDocks, true)
+        ? 'AUTO_TMS_REROUTED_CONFLICT'
+        : ($queueOverflow ? 'AUTO_TMS_SHARED_QUEUE' : 'AUTO_TMS_FREE_DOCK');
+
+    return [
+        'assigned_dock'  => $chosen,
+        'mode'           => $mode,
+        'occupied_docks' => $occupiedDocks,
+        'free_docks'     => $freeDocks,
+        'queue_overflow' => $queueOverflow,
+    ];
+}
+
+/**
+ * Ambil atau buat penerbangan Boeing 777F yang aktif menampung muatan palka (6 slot ULD).
+ */
+function getActiveAircraftHoldFlight(PDO $db): array {
+    ensureAircraftHoldSchema($db);
+
+    $stmtWithSlots = $db->query("
+        SELECT f.*
+        FROM flight_manifests f
+        WHERE f.aircraft_type LIKE '%777F%'
+          AND f.status IN ('OPEN', 'LOADING', 'CLOSED')
+          AND EXISTS (SELECT 1 FROM aircraft_hold_slots s WHERE s.flight_id = f.id)
+        ORDER BY f.created_at DESC, f.id DESC
+        LIMIT 1
+    ");
+    $flight = $stmtWithSlots->fetch();
+    if ($flight) {
+        return $flight;
+    }
+
+    $stmtOpen = $db->query("
+        SELECT *
+        FROM flight_manifests
+        WHERE aircraft_type LIKE '%777F%'
+          AND status IN ('OPEN', 'LOADING')
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    ");
+    $flight = $stmtOpen->fetch();
+    if ($flight) {
+        return $flight;
+    }
+
+    return createNextBoardingFlight($db);
+}
+
+function createNextBoardingFlight(PDO $db): array {
+    $count777 = (int)$db->query("SELECT COUNT(*) FROM flight_manifests WHERE aircraft_type LIKE '%777F%'")->fetchColumn();
+    $seq = max(1, $count777);
+    $flightNum = ($seq <= 1) ? 'GA-777F' : ('GA-777F-' . $seq);
+    $flightId = 'FL-B777F-' . date('YmdHis') . '-' . random_int(10, 99);
+
+    $stmt = $db->prepare("
+        INSERT INTO flight_manifests (
+            id, flight_number, airline, aircraft_type, origin, destination,
+            departure_time, max_cargo_weight_kg, current_total_weight_kg, status
+        ) VALUES (?, ?, 'InJourney Freighter Ops', 'Boeing 777F', 'CGK (Jakarta)', 'SIN (Singapore)', DATE_ADD(NOW(), INTERVAL 4 HOUR), 45000.00, 0.00, 'OPEN')
+    ");
+    $stmt->execute([$flightId, $flightNum]);
+
+    $row = $db->prepare("SELECT * FROM flight_manifests WHERE id = ? LIMIT 1");
+    $row->execute([$flightId]);
+    return $row->fetch();
+}
+
+function getActiveAircraftHoldState(PDO $db): array {
+    $flight = getActiveAircraftHoldFlight($db);
+    $stmtSlots = $db->prepare("
+        SELECT slot_no, slot_code, uld_id, uld_code, cargo_id, awb_number, description, weight_kg, is_demo, loaded_at
+        FROM aircraft_hold_slots
+        WHERE flight_id = ?
+        ORDER BY slot_no ASC
+    ");
+    $stmtSlots->execute([$flight['id']]);
+    $slots = $stmtSlots->fetchAll();
+
+    $totalWt = 0.0;
+    foreach ($slots as &$s) {
+        $s['slot_no'] = (int)$s['slot_no'];
+        $s['weight_kg'] = (float)$s['weight_kg'];
+        $s['is_demo'] = (int)$s['is_demo'] === 1;
+        $totalWt += $s['weight_kg'];
+    }
+    unset($s);
+
+    return [
+        'flight_id'       => $flight['id'],
+        'flight_number'   => $flight['flight_number'],
+        'aircraft_type'   => $flight['aircraft_type'],
+        'destination'     => $flight['destination'],
+        'status'          => $flight['status'],
+        'max_slots'       => 6,
+        'loaded_count'    => count($slots),
+        'total_weight_kg' => round($totalWt, 1),
+        'slots'           => $slots,
+    ];
+}
+
+/**
+ * Masukkan 1 ULD/kargo ke slot palka kosong berikutnya (1..6) di penerbangan Boeing 777F aktif secara persisten.
+ */
+function assignCargoToAircraftHoldSlot(PDO $db, array $item): array {
+    ensureAircraftHoldSchema($db);
+    $slotDefs = ['POS-1R', 'POS-1L', 'POS-2R', 'POS-2L', 'POS-3R', 'POS-3L'];
+    $cargoId = isset($item['cargo_id']) && $item['cargo_id'] !== '' ? (string)$item['cargo_id'] : null;
+
+    if ($cargoId !== null) {
+        $stmtExisting = $db->prepare("
+            SELECT s.*, f.status AS flight_status
+            FROM aircraft_hold_slots s
+            JOIN flight_manifests f ON f.id = s.flight_id
+            WHERE s.cargo_id = ? AND f.status IN ('OPEN', 'LOADING', 'CLOSED')
+            ORDER BY s.id DESC
+            LIMIT 1
+        ");
+        $stmtExisting->execute([$cargoId]);
+        $ex = $stmtExisting->fetch();
+        if ($ex) {
+            return [
+                'already_stowed' => true,
+                'slot_no'        => (int)$ex['slot_no'],
+                'slot_code'      => $ex['slot_code'],
+                'aircraft_hold'  => getActiveAircraftHoldState($db),
+            ];
+        }
+    }
+
+    $flight = getActiveAircraftHoldFlight($db);
+    $stmtCur = $db->prepare("SELECT slot_no FROM aircraft_hold_slots WHERE flight_id = ? ORDER BY slot_no ASC");
+    $stmtCur->execute([$flight['id']]);
+    $usedNos = array_map('intval', $stmtCur->fetchAll(PDO::FETCH_COLUMN));
+
+    $nextSlot = null;
+    for ($n = 1; $n <= 6; $n++) {
+        if (!in_array($n, $usedNos, true)) {
+            $nextSlot = $n;
+            break;
+        }
+    }
+
+    if ($nextSlot === null) {
+        // Palka flight aktif sudah 6/6; bila ini demo penuh, kembalikan status penuh tanpa overflow
+        if (!empty($item['reject_if_full'])) {
+            return [
+                'full'          => true,
+                'aircraft_hold' => getActiveAircraftHoldState($db),
+            ];
+        }
+        // Untuk kargo baru nyata saat flight lama sudah penuh & belum berangkat, buka flight berikutnya
+        $db->prepare("UPDATE flight_manifests SET status = 'DEPARTED' WHERE id = ?")->execute([$flight['id']]);
+        $flight = createNextBoardingFlight($db);
+        $nextSlot = 1;
+    }
+
+    $slotCode = $slotDefs[$nextSlot - 1];
+    $uldCode = trim((string)($item['uld_code'] ?? '')) ?: ('AKE-' . (14900 + ($nextSlot - 1) * 113) . '-GA');
+    $awbNumber = trim((string)($item['awb_number'] ?? '')) ?: ('126-' . random_int(10000000, 99999999));
+    $desc = trim((string)($item['description'] ?? '')) ?: 'Kargo Udara ULD';
+    $wt = round(max(1.0, (float)($item['weight_kg'] ?? 350.0)), 2);
+    $isDemo = !empty($item['is_demo']) ? 1 : 0;
+
+    $ins = $db->prepare("
+        INSERT INTO aircraft_hold_slots (
+            flight_id, slot_no, slot_code, uld_id, uld_code, cargo_id, awb_number, description, weight_kg, is_demo
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+    $ins->execute([
+        $flight['id'],
+        $nextSlot,
+        $slotCode,
+        $item['uld_id'] ?? null,
+        $uldCode,
+        $cargoId,
+        $awbNumber,
+        substr($desc, 0, 250),
+        $wt,
+        $isDemo,
+    ]);
+
+    $stmtSum = $db->prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(weight_kg), 0) AS total_wt FROM aircraft_hold_slots WHERE flight_id = ?");
+    $stmtSum->execute([$flight['id']]);
+    $sumRow = $stmtSum->fetch();
+    $cntAfter = (int)($sumRow['cnt'] ?? 1);
+    $totalWtAfter = round((float)($sumRow['total_wt'] ?? $wt), 2);
+    $newFlightStatus = ($cntAfter >= 6) ? 'CLOSED' : 'LOADING';
+
+    $db->prepare("UPDATE flight_manifests SET current_total_weight_kg = ?, status = ? WHERE id = ?")
+       ->execute([$totalWtAfter, $newFlightStatus, $flight['id']]);
+
+    return [
+        'already_stowed' => false,
+        'slot_no'        => $nextSlot,
+        'slot_code'      => $slotCode,
+        'aircraft_hold'  => getActiveAircraftHoldState($db),
+    ];
+}
+
+function departActiveAircraftFlight(PDO $db, bool $spawnNext = true): array {
+    ensureAircraftHoldSchema($db);
+    $flight = getActiveAircraftHoldFlight($db);
+    $db->prepare("UPDATE flight_manifests SET status = 'DEPARTED' WHERE id = ?")->execute([$flight['id']]);
+    if ($spawnNext) {
+        createNextBoardingFlight($db);
+    }
+    return getActiveAircraftHoldState($db);
+}

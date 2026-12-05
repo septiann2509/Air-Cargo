@@ -1,7 +1,6 @@
 <?php
 // dashboard.php — Executive & Operations Dashboard (InJourney Airports Design System)
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $user = getCurrentUser();
 $db = getDb();

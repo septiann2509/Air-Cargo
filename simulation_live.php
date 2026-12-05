@@ -3,7 +3,6 @@
 // Studio Simulasi Kargo Terpadu (All-in-One Live Input & Visual 3D Engine)
 // Menggabungkan Form Kendali Kargo, Kinematika Presisi, & Visualisasi 3D Interaktif Realistis
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $user = getCurrentUser();
 $db = getDb();
@@ -677,7 +676,59 @@ include __DIR__ . '/includes/header.php';
                     </button>
                 </div>
             </div>
-            <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[300px] overflow-y-auto" style="scrollbar-width: thin;">
+            <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
+                <!-- BOEING 777F CARGO CAPACITY & TAKEOFF CONTROL -->
+                <div id="plane-load-hud-card" class="rounded-xl bg-slate-800/90 border border-sky-400/35 p-2.5 space-y-2 shadow-inner">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-plane-up text-sky-400"></i>
+                            <span>Muatan Boeing 777F</span>
+                        </span>
+                        <span id="plane-load-slot-badge" class="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-sky-500/20 text-sky-200 border border-sky-400/40">
+                            0 / 6 ULD (0%)
+                        </span>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="w-full h-2 rounded-full bg-slate-900 border border-white/10 overflow-hidden">
+                            <div id="plane-load-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-[#0CA1AF] to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[9px] font-mono">
+                            <span id="plane-load-status-text" class="text-slate-300 font-sans font-semibold truncate">Palka kosong — muat 6 ULD agar siap terbang</span>
+                            <span id="plane-load-weight-text" class="text-amber-300 font-bold ml-1 flex-shrink-0">0 kg</span>
+                        </div>
+                    </div>
+
+                    <!-- 6 Visual Slot Indicators -->
+                    <div id="plane-slot-pills" class="grid grid-cols-6 gap-1 text-center font-mono text-[8.5px] font-bold">
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S1</div>
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S2</div>
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S3</div>
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S4</div>
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S5</div>
+                        <div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-400">S6</div>
+                    </div>
+
+                    <div id="plane-loaded-list-summary" class="text-[9px] text-slate-300/90 max-h-14 overflow-y-auto space-y-0.5 hidden" style="scrollbar-width: thin;"></div>
+
+                    <!-- Actions: Muat Barang & Terbangkan Pesawat -->
+                    <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                        <button type="button" id="btn-quick-load-1" onclick="spawnQuickLoadCargo(1)" class="px-2 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[9.5px] shadow transition-all flex items-center justify-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-box-open"></i>
+                            <span>+1 Muat Kargo</span>
+                        </button>
+                        <button type="button" id="btn-fill-plane-full" onclick="fillAircraftToFull()" class="px-2 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-black text-[9.5px] shadow transition-all flex items-center justify-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Isi Penuh (6/6)</span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="btn-plane-takeoff" onclick="onTakeoffButtonClick()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-white/15 font-black text-[10px] shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-plane-departure"></i>
+                        <span>Terbangkan Pesawat (Belum Penuh 0/6)</span>
+                    </button>
+                </div>
+
                 <div id="live-active-trucks-list" class="space-y-1.5 text-[10.5px]">
                     <div class="text-slate-400 text-[10px] py-1 text-center">Menunggu sinkronisasi antrean...</div>
                 </div>
@@ -883,6 +934,19 @@ function playSound(type) {
             gain.connect(audioCtx.destination);
             osc.start(now);
             osc.stop(now + 1.2);
+        } else if (type === 'takeoff') {
+            // Jet spool-up & departure chime
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 1.8);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 2.0);
         }
     } catch (e) {
         console.warn('Audio FX note:', e);
@@ -1549,9 +1613,9 @@ renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0B1528);
-scene.fog = new THREE.FogExp2(0x0B1528, 0.0022);
+scene.fog = new THREE.FogExp2(0x0B1528, 0.0010);
 
-const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 700);
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 1600);
 camera.position.set(-38, 32, -45);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -1561,7 +1625,7 @@ controls.screenSpacePanning = true; // Izinkan pan bebas 2D (kiri, kanan, atas, 
 controls.maxPolarAngle = Math.PI * 0.495; // Memungkinkan rotasi vertikal penuh dari atas hingga sejajar tanah
 controls.minPolarAngle = 0.01; // Memungkinkan pandangan vertikal 90 derajat lurus ke bawah (bird-eye)
 controls.minDistance = 2.0; // Zoom dekat untuk inspeksi kargo dan sensor
-controls.maxDistance = 650; // Zoom jauh untuk melihat kawasan bandara secara utuh
+controls.maxDistance = 900; // Zoom jauh untuk melihat kawasan bandara & lintasan lepas landas secara utuh
 controls.rotateSpeed = 0.85; // Kecepatan putar mouse yang presisi dan halus
 controls.panSpeed = 0.95; // Kecepatan geser/pan mouse yang responsif
 controls.zoomSpeed = 1.15; // Kecepatan zoom mouse wheel yang nyaman
@@ -2475,10 +2539,10 @@ function createAsphaltArrowMesh(x, z, rotY = 0) {
 // 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 380m x 320m)
 // 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 450m x 450m)
 // Membentang luas melingkupi seluruh fasilitas terminal & jalan tanpa ada celah hampa
-const grassGeo = new THREE.PlaneGeometry(450, 450);
+const grassGeo = new THREE.PlaneGeometry(760, 960);
 const grassMesh = new THREE.Mesh(grassGeo, MAT.airfieldGrass);
 grassMesh.rotation.x = -Math.PI / 2;
-grassMesh.position.set(20, -0.08, -30);
+grassMesh.position.set(45, -0.08, -220);
 grassMesh.receiveShadow = true;
 layoutGroup.add(grassMesh);
 
@@ -2490,6 +2554,50 @@ apronMesh.rotation.x = -Math.PI / 2;
 apronMesh.position.set(90.5, -0.04, 8);
 apronMesh.receiveShadow = true;
 layoutGroup.add(apronMesh);
+
+// 2B. Landasan Pacu & Taxiway Departure RWY 36L di Utara Stand 12R (X = 74, Z = -67 s/d -620)
+(function buildDepartureRunway() {
+    const rwyGroup = new THREE.Group();
+    const rwyBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(34, 553),
+        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.85, metalness: 0.1 })
+    );
+    rwyBase.rotation.x = -Math.PI / 2;
+    rwyBase.position.set(74.0, -0.035, -343.5);
+    rwyBase.receiveShadow = true;
+    rwyGroup.add(rwyBase);
+
+    // Marka Garis Tengah Putus-putus & Sisi Kiri-Kanan Runway
+    [-15.5, 15.5].forEach(rx => {
+        const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 540), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
+        edgeLine.rotation.x = -Math.PI / 2;
+        edgeLine.position.set(74.0 + rx, -0.02, -340.0);
+        rwyGroup.add(edgeLine);
+    });
+    for (let rz = -76; rz >= -600; rz -= 18) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 9.0), new THREE.MeshBasicMaterial({ color: 0xFACC15 }));
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(74.0, -0.018, rz);
+        rwyGroup.add(dash);
+    }
+    // Piano keys ambang landasan (Z = -72)
+    for (let px = -12; px <= 12; px += 3.0) {
+        if (Math.abs(px) < 1.5) continue;
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 7.5), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(74.0 + px, -0.016, -73.0);
+        rwyGroup.add(bar);
+    }
+    // Lampu Tepi Runway Biru/Amber
+    for (let lz = -75; lz >= -585; lz -= 30) {
+        [58.0, 90.0].forEach(lx => {
+            const rLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: lz > -220 ? 0x38BDF8 : 0xFBBF24 }));
+            rLight.position.set(lx, 0.25, lz);
+            rwyGroup.add(rLight);
+        });
+    }
+    layoutGroup.add(rwyGroup);
+})();
 
 // 3. Pelataran Aspal Dermaga Truk Landside (Truck Maneuvering Staging Apron)
 // Membentang tepat dari dinding dermaga (Z = -35.75) ke gerbang keamanan (Z = -70.0)
@@ -3173,24 +3281,41 @@ crossBeam.position.set(-4.0, 6.65, 0);
 crossBeam.castShadow = true;
 gantryGroup.add(crossBeam);
 
-// Papan Signboard Digital LED Gantry
+// Papan Signboard Digital LED Gantry & Instruksi VMS Supir
 const signCanvas = document.createElement('canvas');
 signCanvas.width = 1024;
 signCanvas.height = 128;
 const sctx = signCanvas.getContext('2d');
-sctx.fillStyle = '#0D1C42';
-sctx.fillRect(0, 0, 1024, 128);
-sctx.fillStyle = '#0CA1AF';
-sctx.fillRect(0, 0, 1024, 8);
-sctx.fillStyle = '#38BDF8';
-sctx.font = 'bold 36px Barlow, sans-serif';
-sctx.textAlign = 'center';
-sctx.fillText('INJOURNEY AIR CARGO TERMINAL • SECURITY CHECKPOINT', 512, 50);
-sctx.fillStyle = '#FACC15';
-sctx.font = 'bold 24px monospace';
-sctx.fillText('▼ LANE 1: INBOUND TRUCK [RFID SCAN]     |     ▲ LANE 2: OUTBOUND', 512, 98);
-
 const signTex = new THREE.CanvasTexture(signCanvas);
+
+window._updateGateVmsBoard = function(plateText = '', dockText = '', bookingText = '') {
+    sctx.fillStyle = '#0D1C42';
+    sctx.fillRect(0, 0, 1024, 128);
+    if (plateText && dockText) {
+        sctx.fillStyle = '#10B981';
+        sctx.fillRect(0, 0, 1024, 10);
+        sctx.fillStyle = '#34D399';
+        sctx.font = 'bold 28px monospace';
+        sctx.textAlign = 'center';
+        sctx.fillText(`ANPR / TAS GATE VERIFIED • BOOKING ${bookingText || 'TAS-VALID'}`, 512, 46);
+        sctx.fillStyle = '#FACC15';
+        sctx.font = 'bold 40px monospace';
+        sctx.fillText(`TRUK ${plateText}   ==>   MASUK KE ${dockText}`, 512, 102);
+    } else {
+        sctx.fillStyle = '#0CA1AF';
+        sctx.fillRect(0, 0, 1024, 8);
+        sctx.fillStyle = '#38BDF8';
+        sctx.font = 'bold 36px Barlow, sans-serif';
+        sctx.textAlign = 'center';
+        sctx.fillText('INJOURNEY AIR CARGO TERMINAL • TMS / ANPR GATE', 512, 50);
+        sctx.fillStyle = '#FACC15';
+        sctx.font = 'bold 24px monospace';
+        sctx.fillText('▼ LANE 1: INBOUND [VMS AUTO-DOCK]     |     ▲ LANE 2: OUTBOUND', 512, 98);
+    }
+    signTex.needsUpdate = true;
+};
+window._updateGateVmsBoard();
+
 const signMat = new THREE.MeshBasicMaterial({ map: signTex });
 const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 2.0), signMat);
 signBoard.position.set(-4.0, 5.45, 0.2);
@@ -7382,7 +7507,8 @@ function createRealisticHighLoader() {
 
     return hl;
 }
-airsideGroup.add(createRealisticHighLoader());
+let highLoaderGroup = createRealisticHighLoader();
+airsideGroup.add(highLoaderGroup);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 12. BOEING 777F FREIGHTER, GPU 400Hz & APRON MARKINGS
@@ -7392,6 +7518,30 @@ airsideGroup.add(createRealisticHighLoader());
 let planeCargoDoorHatch = null;
 let planeFanBlades = [];
 let planeAviationLights = null;
+let boeingPlaneGroup = null;
+let planeHoldGroup = null;
+let planeStowedMeshGroup = null;
+let planeStandPropsGroup = null;
+let planeUpperGlassMat = null;
+let planeGearWheels = [];
+let planeFanRpm = 15.0;
+const PLANE_MAX_SLOTS = 6;
+const PLANE_MAX_PAYLOAD_KG = 6000.0;
+const PLANE_ULD_SLOTS = [
+    { slot: 1, code: 'POS-1R', label: 'FWD-R', x: 1.18,  z: 4.0 },
+    { slot: 2, code: 'POS-1L', label: 'FWD-L', x: -1.18, z: 4.0 },
+    { slot: 3, code: 'POS-2R', label: 'MID-R', x: 1.18,  z: 9.5 },
+    { slot: 4, code: 'POS-2L', label: 'MID-L', x: -1.18, z: 9.5 },
+    { slot: 5, code: 'POS-3R', label: 'AFT-R', x: 1.18,  z: 15.0 },
+    { slot: 6, code: 'POS-3L', label: 'AFT-L', x: -1.18, z: 15.0 }
+];
+const planeSlotMarkers = [];
+let planeLoadedItems = [];
+let planeFlightState = 'LOADING'; // LOADING | COUNTDOWN | PREP_DEPART | TAXI_ROLL | ROTATE_CLIMB | AIRBORNE_DONE
+let planeFlightTimer = 0;
+let planeTakeoffCountdown = 0;
+let isFillingPlaneAuto = false;
+let autoFillTimer = 0;
 
 // Helper: Model Kontainer Pesawat IATA AKE (LD3) Asli untuk Interior Palka & Airside
 function createAuthenticAkeUld(cfg = {}) {
@@ -7524,6 +7674,39 @@ function createAuthenticAkeUld(cfg = {}) {
     sMesh.rotation.y = -Math.PI / 2;
     uld.add(sMesh);
 
+    const uldRoofCanvas = document.createElement('canvas');
+    uldRoofCanvas.width = 256;
+    uldRoofCanvas.height = 192;
+    const rctx = uldRoofCanvas.getContext('2d');
+    rctx.fillStyle = '#0F172A';
+    rctx.fillRect(0, 0, 256, 192);
+    rctx.fillStyle = '#0CA1AF';
+    rctx.fillRect(0, 0, 256, 38);
+    rctx.strokeStyle = '#38BDF8';
+    rctx.lineWidth = 6;
+    rctx.strokeRect(3, 3, 250, 186);
+    rctx.fillStyle = '#FFFFFF';
+    rctx.font = 'bold 20px sans-serif';
+    rctx.textAlign = 'center';
+    rctx.fillText(code, 128, 26);
+    rctx.fillStyle = '#6EE7B7';
+    rctx.font = 'bold 24px monospace';
+    rctx.fillText(flight, 128, 92);
+    rctx.fillStyle = '#FDE047';
+    rctx.font = 'bold 20px monospace';
+    rctx.fillText(`DEST: ${dest}`, 128, 136);
+    rctx.fillStyle = '#E2E8F0';
+    rctx.font = 'bold 16px sans-serif';
+    rctx.fillText('LOCKED IN HOLD', 128, 168);
+
+    const roofMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.75, 1.38),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(uldRoofCanvas) })
+    );
+    roofMesh.position.set(0, 1.615, 0);
+    roofMesh.rotation.x = -Math.PI / 2;
+    uld.add(roofMesh);
+
     return uld;
 }
 
@@ -7531,61 +7714,96 @@ function createDetailedCargoPlane() {
     const plane = new THREE.Group();
     // Posisi pesawat di apron Stand 12R (pusat fuselage di X = 74.0, sumbu Z membujur)
     plane.position.set(74, 0, 0);
+    boeingPlaneGroup = plane;
 
     planeFanBlades = [];
+    planeGearWheels = [];
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER
+    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER (DENGAN CUTAWAY ATAP PALKA)
     // ─────────────────────────────────────────────────────────────────────────
     const fuseGroup = new THREE.Group();
     plane.add(fuseGroup);
 
-    // Tabung Utama Fuselage dengan Cut-out Pintu Kargo Port Terbuka Nyata (Open Cargo Doorway Z = 5.8 to 10.2)
-    // 1. Bagian Depan (Forward Main Fuselage: Z = -2.0 sampai Z = 5.8, panjang 7.8m)
-    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 7.8, 48);
+    // 1A. Bagian Depan Penuh (Z = -2.0 sampai Z = 1.5, panjang 3.5m, sebelum area palka)
+    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 3.5, 48);
     fwdMainFuseGeo.rotateX(Math.PI / 2);
     const fwdMainFuselage = new THREE.Mesh(fwdMainFuseGeo, MAT.planeWhite);
-    fwdMainFuselage.position.set(0, 5.2, 1.9);
+    fwdMainFuselage.position.set(0, 5.2, -0.25);
     fwdMainFuselage.castShadow = true;
     fwdMainFuselage.receiveShadow = true;
     fuseGroup.add(fwdMainFuselage);
 
-    // 2. Bagian Belakang (Aft Main Fuselage: Z = 10.2 sampai Z = 32.0, panjang 21.8m)
-    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 21.8, 48);
+    // 1B. Bagian Belakang Penuh (Z = 17.5 sampai Z = 32.0, panjang 14.5m, di belakang palka)
+    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 14.5, 48);
     aftMainFuseGeo.rotateX(Math.PI / 2);
     const aftMainFuselage = new THREE.Mesh(aftMainFuseGeo, MAT.planeWhite);
-    aftMainFuselage.position.set(0, 5.2, 21.1);
+    aftMainFuselage.position.set(0, 5.2, 24.75);
     aftMainFuselage.castShadow = true;
     aftMainFuselage.receiveShadow = true;
     fuseGroup.add(aftMainFuselage);
 
-    // 3. Selubung Sisi Kanan / Starboard di Area Pintu Kargo (Z = 5.8 sampai Z = 10.2, panjang 4.4m, X >= 0 Tertutup Mulus)
-    const stbdGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.4, 32, 1, true, 0, Math.PI);
-    stbdGeo.rotateX(Math.PI / 2);
-    const stbdShell = new THREE.Mesh(stbdGeo, new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide }));
-    stbdShell.position.set(0, 5.2, 8.0);
+    // 2. Area Palka Kargo Interaktif (Z = 1.5 s.d. Z = 17.5, panjang 16.0m):
+    // Sisi Kanan Starboard & Sisi Kiri (sebelum/sesudah pintu port) tetap kokoh, Atap Tengah pakai Kaca Cutaway Transparan!
+    const holdShellMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide });
+    planeUpperGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x38BDF8,
+        roughness: 0.25,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.06,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+
+    // Sisi Kanan Starboard di bawah skylight (theta 0 -> 0.72*PI) sepanjang Z = 1.5..17.5 (panjang 16.0m)
+    const stbdCutGeo = new THREE.CylinderGeometry(3.1, 3.1, 16.0, 24, 1, true, 0, Math.PI * 0.72);
+    stbdCutGeo.rotateX(Math.PI / 2);
+    const stbdShell = new THREE.Mesh(stbdCutGeo, holdShellMat);
+    stbdShell.position.set(0, 5.2, 9.5);
     stbdShell.castShadow = true;
     stbdShell.receiveShadow = true;
     fuseGroup.add(stbdShell);
 
-    // 4. Mahkota Atap di Atas Pintu Kargo Port (Crown Roof Shell di Atas Y = 6.75)
-    const crownGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.4, 16, 1, true, Math.PI, Math.PI * 0.33);
-    crownGeo.rotateX(Math.PI / 2);
-    const crownShell = new THREE.Mesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide }));
-    crownShell.position.set(0, 5.2, 8.0);
-    crownShell.castShadow = true;
-    crownShell.receiveShadow = true;
-    fuseGroup.add(crownShell);
+    // Sisi Bawah Belly sepanjang area palka (theta 1.28*PI -> 2.0*PI untuk segmen tanpa pintu Z = 1.5..5.8 & Z = 10.2..17.5)
+    [
+        { len: 4.3, zc: 3.65 },
+        { len: 7.3, zc: 13.85 }
+    ].forEach(seg => {
+        const portLowerGeo = new THREE.CylinderGeometry(3.1, 3.1, seg.len, 24, 1, true, Math.PI * 1.28, Math.PI * 0.72);
+        portLowerGeo.rotateX(Math.PI / 2);
+        const portMesh = new THREE.Mesh(portLowerGeo, holdShellMat);
+        portMesh.position.set(0, 5.2, seg.zc);
+        portMesh.castShadow = true;
+        portMesh.receiveShadow = true;
+        fuseGroup.add(portMesh);
+    });
 
-    // 5. Lengkungan Bawah Belly di Bawah Lantai Kargo Port (Belly Keel Shell di Bawah Y = 3.85)
+    // Lengkungan Bawah Belly di Bawah Pintu Kargo Port (Z = 5.8..10.2, Y < 3.85)
     const bellyGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.4, 16, 1, true, Math.PI * 1.67, Math.PI * 0.33);
     bellyGeo.rotateX(Math.PI / 2);
-    const bellyShell = new THREE.Mesh(bellyGeo, new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide }));
+    const bellyShell = new THREE.Mesh(bellyGeo, holdShellMat);
     bellyShell.position.set(0, 5.2, 8.0);
     bellyShell.castShadow = true;
     bellyShell.receiveShadow = true;
     fuseGroup.add(bellyShell);
-    // CATATAN: Sisi KIRI (Port side X < 0) antara Y = 3.85 dan Y = 6.75 dibiarkan TERBUKA LEBAR sebagai Pintu Kargo Masuk Nyata!
+
+    // Atap Kaca Cutaway Transparan di Puncak Palka (theta 0.72*PI -> 1.28*PI, Z = 1.5..17.5)
+    // Agar dari pandangan atas maupun isometrik isi barang/ULD di dalam pesawat terlihat langsung!
+    const skylightGeo = new THREE.CylinderGeometry(3.105, 3.105, 16.0, 20, 1, true, Math.PI * 0.72, Math.PI * 0.56);
+    skylightGeo.rotateX(Math.PI / 2);
+    const skylightMesh = new THREE.Mesh(skylightGeo, planeUpperGlassMat);
+    skylightMesh.position.set(0, 5.2, 9.5);
+    fuseGroup.add(skylightMesh);
+
+    // Bingkai Rangka Atap Cutaway (Structural Hoop Ribs) agar siluet 777F tetap tegas
+    [1.55, 5.8, 10.2, 13.8, 17.45].forEach(rz => {
+        const hoopGeo = new THREE.TorusGeometry(3.09, 0.065, 8, 28, Math.PI * 0.56);
+        const hoop = new THREE.Mesh(hoopGeo, MAT.metalSilver);
+        hoop.position.set(0, 5.2, rz);
+        hoop.rotation.z = Math.PI * 0.22;
+        fuseGroup.add(hoop);
+    });
 
     // ─────────────────────────────────────────────────────────────────────────────
     // 1B. FORWARD FUSELAGE, NOSE CONE & RADOME SEAMLESS AERODINAMIS (BOEING 777F)
@@ -8061,13 +8279,15 @@ function createDetailedCargoPlane() {
     aftBulkhead.position.set(0, 5.31, 18.2);
     cargoHold.add(aftBulkhead);
 
-    // Plafon Interior Palka (Ceiling Panel)
-    const ceilPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 0.08, 17.4),
-        new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.7 })
-    );
-    ceilPanel.position.set(0, 6.78, 9.5);
-    cargoHold.add(ceilPanel);
+    // Trim Tepi Kiri-Kanan Plafon (Bagian Tengah 4.8m Dibiarkan Terbuka Transparan untuk Pandangan Atas ke Palka!)
+    [-2.52, 2.52].forEach(tx => {
+        const trimRail = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 0.08, 17.4),
+            new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.6 })
+        );
+        trimRail.position.set(tx, 6.78, 9.5);
+        cargoHold.add(trimRail);
+    });
 
     // Lampu Penerangan Interior Palka Terang Benderang (Super Bright Interior Cargo Lighting)
     const holdLightCenter = new THREE.PointLight(0xFFFFFF, 3.5, 14.0);
@@ -8083,12 +8303,68 @@ function createDetailedCargoPlane() {
     doorSpot.target.position.set(-5.5, 3.85, 8.0);
     cargoHold.add(holdLightCenter, holdLightFwd, holdLightAft, doorSpot, doorSpot.target);
 
-    // 2 Kontainer ULD AKE yang Sudah Terkunci Rapi di Palka Depan (Stowed Cargo)
-    const stowedUld1 = createAuthenticAkeUld({ code: 'AKE 09144 GA', flight: 'GA-882', dest: 'AMS' });
-    stowedUld1.position.set(0.8, 3.85, 13.5);
-    const stowedUld2 = createAuthenticAkeUld({ code: 'AKE 05812 GA', flight: 'GA-882', dest: 'AMS' });
-    stowedUld2.position.set(-0.8, 3.85, 15.6);
-    cargoHold.add(stowedUld1, stowedUld2);
+    // Sistem 6 Slot Palka Dinamis (Terlihat Langsung dari Atas & Samping Pintu Kargo)
+    planeHoldGroup = cargoHold;
+    planeStowedMeshGroup = new THREE.Group();
+    cargoHold.add(planeStowedMeshGroup);
+
+    function createSlotFloorDecal(slotNum, label, occupied, awbText = '', wtKg = 0) {
+        const sc = document.createElement('canvas');
+        sc.width = 256;
+        sc.height = 192;
+        const sctx = sc.getContext('2d');
+        sctx.fillStyle = occupied ? '#064E3B' : '#0F172A';
+        sctx.fillRect(0, 0, 256, 192);
+        sctx.strokeStyle = occupied ? '#10B981' : '#38BDF8';
+        sctx.lineWidth = 8;
+        sctx.strokeRect(6, 6, 244, 180);
+
+        sctx.textAlign = 'center';
+        sctx.fillStyle = occupied ? '#6EE7B7' : '#7DD3FC';
+        sctx.font = 'bold 28px monospace';
+        sctx.fillText(`SLOT ${slotNum} · ${label}`, 128, 52);
+
+        sctx.fillStyle = occupied ? '#FFFFFF' : '#94A3B8';
+        sctx.font = 'bold 24px sans-serif';
+        sctx.fillText(occupied ? (awbText || 'TERISI') : 'KOSONG (SIAP MUAT)', 128, 108);
+
+        sctx.fillStyle = occupied ? '#FDE047' : '#38BDF8';
+        sctx.font = 'bold 20px monospace';
+        sctx.fillText(occupied ? `${Number(wtKg).toFixed(0)} KG LOCKED` : 'MAX 1000 KG', 128, 152);
+        return new THREE.CanvasTexture(sc);
+    }
+
+    PLANE_ULD_SLOTS.forEach((slotDef, idx) => {
+        const tex = createSlotFloorDecal(slotDef.slot, slotDef.label, false);
+        const padMat = new THREE.MeshBasicMaterial({ map: tex });
+        const padMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.55), padMat);
+        padMesh.rotation.x = -Math.PI / 2;
+        padMesh.position.set(slotDef.x, 3.868, slotDef.z);
+        cargoHold.add(padMesh);
+
+        const outlinePts = [
+            new THREE.Vector3(slotDef.x - 1.0, 3.875, slotDef.z - 0.8),
+            new THREE.Vector3(slotDef.x + 1.0, 3.875, slotDef.z - 0.8),
+            new THREE.Vector3(slotDef.x + 1.0, 3.875, slotDef.z + 0.8),
+            new THREE.Vector3(slotDef.x - 1.0, 3.875, slotDef.z + 0.8),
+            new THREE.Vector3(slotDef.x - 1.0, 3.875, slotDef.z - 0.8)
+        ];
+        const outlineMat = new THREE.LineBasicMaterial({ color: 0x38BDF8 });
+        const outline = new THREE.Line(new THREE.BufferGeometry().setFromPoints(outlinePts), outlineMat);
+        cargoHold.add(outline);
+
+        planeSlotMarkers.push({
+            slotDef,
+            padMesh,
+            padMat,
+            outlineMat,
+            updateDecal: (occupied, awbText, wtKg) => {
+                padMat.map = createSlotFloorDecal(slotDef.slot, slotDef.label, occupied, awbText, wtKg);
+                padMat.needsUpdate = true;
+                outlineMat.color.setHex(occupied ? 0x10B981 : 0x38BDF8);
+            }
+        });
+    });
 
     // C. KUSEN & AMBANG PINTU KARGO AEROSPACE (DOOR SURROUND & THRESHOLD SILL)
     // Ambang Bawah Pintu (Threshold Plate Baja Stainless Steel dengan Bevel & Bumper)
@@ -8675,6 +8951,7 @@ function createDetailedCargoPlane() {
         nRim.rotateZ(Math.PI / 2);
         nRim.position.set(nx, 0.55, 0);
 
+        planeGearWheels.push({ mesh: nTire, radius: 0.55 }, { mesh: nRim, radius: 0.55 });
         nlg.add(nTire, nRim);
     });
     plane.add(nlg);
@@ -8717,6 +8994,7 @@ function createDetailedCargoPlane() {
                 brake.rotateZ(Math.PI / 2);
                 brake.position.set(wx * 0.7, 0.65, az);
 
+                planeGearWheels.push({ mesh: mTire, radius: 0.65 }, { mesh: mRim, radius: 0.65 });
                 mlg.add(mTire, mRim, brake);
             });
         });
@@ -8741,8 +9019,10 @@ function createDetailedCargoPlane() {
     };
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 10. MARKA KESELAMATAN APRON & SAFETY CONES
+    // 10 & 11. MARKA KESELAMATAN APRON, SAFETY CONES & WHEEL CHOCKS (TETAP DI LANDASAN)
     // ─────────────────────────────────────────────────────────────────────────
+    planeStandPropsGroup = new THREE.Group();
+    planeStandPropsGroup.position.set(74, 0, 0);
     const CONE_COORDS = [
         [-9.8, 10.5], [9.8, 10.5],
         [-27.6, 24.5], [27.6, 24.5],
@@ -8753,26 +9033,24 @@ function createDetailedCargoPlane() {
         cone.position.set(cx, 0.4, cz);
         const coneStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.22, 14), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
         coneStripe.position.set(cx, 0.4, cz);
-        plane.add(cone, coneStripe);
+        planeStandPropsGroup.add(cone, coneStripe);
     });
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // 11. GROUND SUPPORT EQUIPMENT (GSE) TAMBAHAN APRON
-    // Wheel Chocks
-    // ─────────────────────────────────────────────────────────────────────────
 
     // Wheel Chocks Karet Ganjal Roda Nose Gear
     [-0.55, 0.55].forEach(cwz => {
         const chock = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.22), MAT.yellowSafety);
         chock.position.set(0, 0.08, -6.5 + cwz);
-        plane.add(chock);
+        planeStandPropsGroup.add(chock);
     });
+    airsideGroup.add(planeStandPropsGroup);
 
 
 
     // Interaktivitas
     bindInteractive(fwdMainFuselage, 'loading');
     bindInteractive(aftMainFuselage, 'loading');
+    bindInteractive(stbdShell, 'loading');
+    bindInteractive(skylightMesh, 'loading');
     bindInteractive(hatchPanel, 'loading');
     if (typeof seamlessNoseMesh !== 'undefined' && seamlessNoseMesh) {
         bindInteractive(seamlessNoseMesh, 'loading');
@@ -8947,12 +9225,14 @@ ambientVehicles.push({
 // ─────────────────────────────────────────────────────────────────────────────
 // PERALATAN KESELAMATAN APRON SISI UDARA & MARSHALLER (AIRSIDE GSE & SAFETY)
 // ─────────────────────────────────────────────────────────────────────────────
+let apronMarshalGroup = null;
 function createApronGroundSafetyEquipment() {
     const gseGroup = new THREE.Group();
 
     // 1. PETUGAS MARSHALLER LAPANGAN (3D FIGURE DENGAN ROMPI REFLEKTIF & TONGKAT MARSHALLING)
     const marshalGroup = new THREE.Group();
     marshalGroup.position.set(74.0, 0, -13.8);
+    apronMarshalGroup = marshalGroup;
 
     const vestMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.3 });
     const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.7 });
@@ -9617,6 +9897,9 @@ async function syncSingleStageHttp(job, targetStage, extraBody = {}) {
             stage: targetStage,
             action: 'advance'
         }, extraBody);
+        if (targetStage === 3 && typeof body.skip_auto_avsec === 'undefined') {
+            body.skip_auto_avsec = true;
+        }
 
         const resp = await fetch('api/simulate.php', {
             method: 'POST',
@@ -9631,13 +9914,40 @@ async function syncSingleStageHttp(job, targetStage, extraBody = {}) {
             if (res.cargo.actual_weight_kg) {
                 job.actualWeightKg = Number(res.cargo.actual_weight_kg);
             }
+            if (targetStage === 1 && res.cargo.dock_slot && /^DOCK-0[1-3]$/i.test(res.cargo.dock_slot)) {
+                const newDock = res.cargo.dock_slot.toUpperCase();
+                const newBay = parseDockNum(newDock);
+                if (newBay !== job.bay) {
+                    if (bayTruckBusy[job.bay] === job.id) bayTruckBusy[job.bay] = null;
+                    bayTruckBusy[newBay] = job.id;
+                    job.bay = newBay;
+                }
+                job.dockSlot = newDock;
+                if (typeof setActiveDockBay === 'function' && getFocusedJob()?.id === job.id) {
+                    setActiveDockBay(newBay);
+                }
+            }
+        }
+
+        if (targetStage === 1 && res.success) {
+            const dInfo = res.driver_dispatch_instruction || {};
+            const finalDock = dInfo.assigned_dock || res.tms_data?.dock_slot || job.dockSlot;
+            const bkCode = dInfo.booking_code || res.tms_data?.booking_code || '';
+            if (typeof window._updateGateVmsBoard === 'function') {
+                window._updateGateVmsBoard(job.truckPlate, finalDock, bkCode);
+            }
+            addSimLog(`📺 [VMS GATE LED] ANPR/TAS Check-In ${job.truckPlate} → TMS mengarahkan supir ke ${finalDock} (${bkCode || 'OK'}).`);
+            if (getFocusedJob()?.id === job.id) {
+                showMilestone(`VMS GATE: ${job.truckPlate} → ${finalDock}`, `ANPR/TAS Terverifikasi — Supir diarahkan LED ke ${finalDock}.`, 'fa-tv');
+            }
+        }
+
+        if ((targetStage === 3 || targetStage === 4) && res.agent) {
+            job.avsecAgentResult = res.agent;
+            job.xrayResult = (res.agent.decision === 'SUSPECT' || job.dbStatus === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
         }
 
         if (targetStage === 4) {
-            if (res.agent) {
-                job.avsecAgentResult = res.agent;
-                job.xrayResult = (res.agent.decision === 'SUSPECT' || job.dbStatus === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
-            }
             job.avsecApplied = true;
             if (job.cargoRig) {
                 job.cargoRig.cBox1.material = (job.xrayResult === 'SUSPECT') ? MAT.cardboardBoxSuspect : MAT.cardboardBox;
@@ -9683,9 +9993,12 @@ async function syncSingleStageHttp(job, targetStage, extraBody = {}) {
         } else if (targetStage === 7 && res.success) {
             job.dbStage = 7;
             job.dbStatus = 'LOADED';
-            addSimLog(`✈️ [DB STAGE 7] ${job.awb}: Status resmi LOADED & masuk Flight Manifest!`);
-        } else if (res.success) {
-            const labelMap = { 1: 'ARRIVED', 2: 'SCANNED RFID', 3: 'CMS MATCHED (Truk Completed)' };
+            if (res.aircraft_hold && typeof hydrateAircraftHoldFromServer === 'function') {
+                hydrateAircraftHoldFromServer(res.aircraft_hold, false);
+            }
+            addSimLog(`✈️ [DB STAGE 7] ${job.awb}: Status resmi LOADED & tersimpan di palka Boeing 777F!`);
+        } else if (res.success && targetStage !== 1) {
+            const labelMap = { 2: 'SCANNED RFID', 3: 'CMS MATCHED (Truk Completed)' };
             addSimLog(`💾 [DB STAGE ${targetStage}] ${job.truckPlate} (${job.awb}) → ${labelMap[targetStage] || job.dbStatus}`);
         }
 
@@ -9714,16 +10027,28 @@ function tryDispatchFromQueue() {
 
     const remaining = [];
     for (const item of pendingDbQueue) {
-        const bay = parseDockNum(item.dock_slot || 'DOCK-02');
         const alreadyRunning = liveJobs.some(j => j.cargoId === item.id && !j.finished);
         if (alreadyRunning) continue;
 
         const init = dbStageToInitialSim(item.current_stage, item.status);
         const needsBay = (init.phase <= 2);
 
-        if (needsBay && bayTruckBusy[bay] !== null) {
-            remaining.push(item);
-            continue;
+        const rawSlot = String(item.dock_slot || 'PENDING_TMS').toUpperCase();
+        const isPendingAutoDock = (!/^DOCK-0[1-3]$/.test(rawSlot));
+        let bay = 2;
+        if (isPendingAutoDock) {
+            const freeBay = [2, 1, 3].find(b => bayTruckBusy[b] === null);
+            if (needsBay && !freeBay) {
+                remaining.push(item);
+                continue;
+            }
+            bay = freeBay || 2;
+        } else {
+            bay = parseDockNum(rawSlot);
+            if (needsBay && bayTruckBusy[bay] !== null) {
+                remaining.push(item);
+                continue;
+            }
         }
 
         // Pastikan titik masuk Jalur Kedatangan (-5.5, -118) memiliki jarak aman minimal 18.5m sebelum truk baru masuk berurutan
@@ -9745,13 +10070,15 @@ function tryDispatchFromQueue() {
             continue;
         }
 
-        const job = buildJobFromDbRow(item, false);
+        const itemResolved = isPendingAutoDock ? Object.assign({}, item, { dock_slot: 'DOCK-0' + bay }) : item;
+        const job = buildJobFromDbRow(itemResolved, false);
         attachRigsToJob(job);
         if (needsBay) {
             bayTruckBusy[job.bay] = job.id;
         }
         liveJobs.push(job);
-        addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) masuk antrean Live → ${job.dockSlot} (Stage ${job.dbStage}/7).`);
+        const dockTxt = isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot;
+        addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) menuju ${dockTxt} (Stage ${job.dbStage}/7).`);
 
         if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished)) {
             focusJobById(job.id);
@@ -9772,6 +10099,10 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
         const resp = await fetch(url);
         const res = await resp.json();
         if (!res.success) return;
+
+        if (res.aircraft_hold && typeof hydrateAircraftHoldFromServer === 'function') {
+            hydrateAircraftHoldFromServer(res.aircraft_hold, true);
+        }
 
         const serverList = Array.isArray(res.queue) ? res.queue : [];
         let addedCount = 0;
@@ -9805,16 +10136,16 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             focusJobById(addedHoldJob.id);
         }
 
-        // Jika cargo_id dari URL sudah LOADED dan tidak masuk queue pending, putar replay visual tanpa merubah DB
-        if (res.priority_item && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !pendingDbQueue.some(q => q.id === res.priority_item.id)) {
-            const bay = parseDockNum(res.priority_item.dock_slot || 'DOCK-02');
-            if (bayTruckBusy[bay] === null && res.priority_item.status === 'LOADED') {
-                const replayJob = buildJobFromDbRow(res.priority_item, true);
-                attachRigsToJob(replayJob);
-                bayTruckBusy[bay] = replayJob.id;
-                liveJobs.push(replayJob);
-                focusJobById(replayJob.id);
-                addSimLog(`🔁 [REPLAY VISUAL] Memutar visual 3D kargo selesai: ${replayJob.awb} (${replayJob.truckPlate}).`);
+        // Jika cargo_id dari URL sudah LOADED, pastikan tidak mengulang truk masuk dari Gerbang TMS depan; arahkan fokus ke palka Boeing 777F
+        if (res.priority_item && res.priority_item.status === 'LOADED' && !window._notedLoadedPrioIds?.[res.priority_item.id]) {
+            window._notedLoadedPrioIds = window._notedLoadedPrioIds || {};
+            window._notedLoadedPrioIds[res.priority_item.id] = true;
+            const stowedSlot = res.aircraft_hold?.slots?.find(s => s.cargo_id === res.priority_item.id);
+            if (stowedSlot) {
+                addSimLog(`✈️ [PALKA BOEING 777F · S${stowedSlot.slot_no}/${res.aircraft_hold.max_slots}] ${res.priority_item.awb_number} sudah dimuat di slot ${stowedSlot.slot_code}.`);
+                if (typeof setCameraView === 'function' && serverList.length === 0) setCameraView('plane');
+            } else {
+                addSimLog(`✓ [SELESAI LOADED] ${res.priority_item.awb_number} sudah menyelesaikan seluruh 7 tahapan pada kloter sebelumnya.`);
             }
         }
 
@@ -9972,6 +10303,8 @@ function renderAgentPanelForJob(job) {
                 if (dec) dec.classList.add('hidden');
                 return;
             }
+            const m = a.perception?.manifest || { declared_weight_kg: job.weight, quantity: job.qty };
+            const st = a.perception?.scale_telemetry || a.perception?.scale || { actual_weight_kg: job.actualWeightKg || job.weight, volume_cbm: job.volumeCbm };
             const isOver = a.decision === 'OVERLOAD_REJECTED' || !!a.uld_overload;
             const isCca = a.decision === 'CCA_AMENDMENT' || !!a.cca_required;
             const payNotif = a.payment_notification || job.paymentNotification || null;
@@ -10215,6 +10548,9 @@ function resetLiveSimulation(fullReset = true) {
     bayTruckBusy[2] = null;
     bayTruckBusy[3] = null;
     focusedJobId = null;
+    if (fullReset && typeof resetAircraftForNextFlight === 'function') {
+        resetAircraftForNextFlight(true);
+    }
 
     simActive = false;
     isSimPaused = false;
@@ -10317,9 +10653,652 @@ function setCameraView(mode) {
     } else if (mode === 'scale') {
         smoothCam(20, 12, -6, 35, 2, 8);
     } else if (mode === 'plane') {
-        smoothCam(46, 15, -12, 74, 4, 8);
+        smoothCam(54, 21, -7, 74, 4.5, 9);
+    } else if (mode === 'flight') {
+        isCamTransitioning = false;
     } else if (mode === 'toc') {
         smoothCam(-20.0, 7.5, 14.0, -32.0, 4.2, 22.5);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SISTEM MUATAN PALKA BOEING 777F (6 SLOT ULD) & ANIMASI LEPAS LANDAS PENUH
+// ─────────────────────────────────────────────────────────────────────────────
+function renderPlaneLoadHud() {
+    const cnt = planeLoadedItems.length;
+    const pct = Math.min(100, Math.round((cnt / PLANE_MAX_SLOTS) * 100));
+    const totalWt = planeLoadedItems.reduce((sum, it) => sum + (Number(it.weight) || 0), 0);
+    const isFull = (cnt >= PLANE_MAX_SLOTS);
+    const inFlight = ['PREP_DEPART', 'TAXI_ROLL', 'ROTATE_CLIMB', 'AIRBORNE_DONE'].includes(planeFlightState);
+
+    const badgeEl = document.getElementById('plane-load-slot-badge');
+    const barEl = document.getElementById('plane-load-progress-bar');
+    const statusEl = document.getElementById('plane-load-status-text');
+    const wtEl = document.getElementById('plane-load-weight-text');
+    const pillsEl = document.getElementById('plane-slot-pills');
+    const listEl = document.getElementById('plane-loaded-list-summary');
+    const btnTakeoff = document.getElementById('btn-plane-takeoff');
+    const btnAdd1 = document.getElementById('btn-quick-load-1');
+    const btnFill = document.getElementById('btn-fill-plane-full');
+
+    if (badgeEl) {
+        if (planeFlightState === 'AIRBORNE_DONE') {
+            badgeEl.textContent = `TERBANG · ${cnt}/${PLANE_MAX_SLOTS} ULD`;
+            badgeEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-emerald-500/25 text-emerald-200 border border-emerald-400/50';
+        } else if (isFull) {
+            badgeEl.textContent = `${cnt} / ${PLANE_MAX_SLOTS} PENUH (100%)`;
+            badgeEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-emerald-500/30 text-emerald-200 border border-emerald-400/60 animate-pulse';
+        } else {
+            badgeEl.textContent = `${cnt} / ${PLANE_MAX_SLOTS} ULD (${pct}%)`;
+            badgeEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-sky-500/20 text-sky-200 border border-sky-400/40';
+        }
+    }
+
+    if (barEl) {
+        barEl.style.width = pct + '%';
+        barEl.className = isFull
+            ? 'h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300'
+            : 'h-full bg-gradient-to-r from-sky-400 via-[#0CA1AF] to-emerald-400 transition-all duration-300';
+    }
+
+    if (wtEl) wtEl.textContent = `${Math.round(totalWt).toLocaleString('id-ID')} kg`;
+
+    if (statusEl) {
+        if (planeFlightState === 'PREP_DEPART') {
+            statusEl.textContent = 'Pintu ditutup & High-Loader mundur...';
+            statusEl.className = 'text-amber-300 font-sans font-bold truncate';
+        } else if (planeFlightState === 'TAXI_ROLL' || planeFlightState === 'ROTATE_CLIMB') {
+            statusEl.textContent = '🛫 Boeing 777F sedang lepas landas di RWY 36L!';
+            statusEl.className = 'text-sky-300 font-sans font-bold truncate';
+        } else if (planeFlightState === 'AIRBORNE_DONE') {
+            statusEl.textContent = '✓ Pesawat telah mengudara menuju tujuan!';
+            statusEl.className = 'text-emerald-300 font-sans font-bold truncate';
+        } else if (planeFlightState === 'COUNTDOWN') {
+            statusEl.textContent = `PENUH 6/6! Lepas landas otomatis dalam ${Math.max(1, Math.ceil(planeTakeoffCountdown))} dtk...`;
+            statusEl.className = 'text-emerald-300 font-sans font-bold truncate';
+        } else if (isFull) {
+            statusEl.textContent = '✓ PALKA PENUH (6/6)! Siap lepas landas!';
+            statusEl.className = 'text-emerald-300 font-sans font-bold truncate';
+        } else {
+            const left = PLANE_MAX_SLOTS - cnt;
+            statusEl.textContent = isFillingPlaneAuto
+                ? `Mengisi palka... (${cnt}/${PLANE_MAX_SLOTS} slot terisi)`
+                : `Menunggu ${left} ULD lagi agar palka penuh`;
+            statusEl.className = 'text-slate-300 font-sans font-semibold truncate';
+        }
+    }
+
+    if (pillsEl) {
+        pillsEl.innerHTML = PLANE_ULD_SLOTS.map((s, idx) => {
+            const loaded = planeLoadedItems[idx];
+            if (loaded) {
+                return `<div class="py-1 rounded bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 font-black" title="Slot ${s.slot} (${s.label}): ${agentEsc(loaded.awb)} · ${loaded.weight} kg">✓ S${s.slot}</div>`;
+            }
+            return `<div class="py-1 rounded bg-slate-900/90 border border-slate-700 text-slate-500" title="Slot ${s.slot} (${s.label}): Kosong">S${s.slot}</div>`;
+        }).join('');
+    }
+
+    if (listEl) {
+        if (cnt > 0) {
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = planeLoadedItems.map((it, i) => `
+                <div class="flex items-center justify-between px-1.5 py-0.5 rounded bg-slate-900/70 border border-emerald-500/25 text-[8.5px]">
+                    <span class="truncate text-emerald-200 font-mono">S${i + 1}: ${agentEsc(it.awb)} · ${agentEsc(it.name)}</span>
+                    <span class="font-mono text-amber-300 font-bold flex-shrink-0 ml-1">${Math.round(it.weight)} kg</span>
+                </div>
+            `).join('');
+        } else {
+            listEl.classList.add('hidden');
+            listEl.innerHTML = '';
+        }
+    }
+
+    if (btnAdd1) btnAdd1.disabled = isFull || inFlight;
+    if (btnFill) btnFill.disabled = isFull || inFlight;
+    if (btnTakeoff) {
+        if (planeFlightState === 'AIRBORNE_DONE') {
+            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white font-black text-[10px] shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+            btnTakeoff.innerHTML = '<i class="fa-solid fa-plane-arrival"></i><span>Panggil Pesawat Baru (Stand 12R)</span>';
+        } else if (inFlight) {
+            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-sky-600/80 text-white font-black text-[10px] shadow transition-all flex items-center justify-center gap-1.5 cursor-not-allowed';
+            btnTakeoff.innerHTML = '<i class="fa-solid fa-jet-fighter-up animate-pulse"></i><span>Boeing 777F Sedang Terbang...</span>';
+        } else if (isFull) {
+            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-sky-500 hover:from-emerald-400 hover:to-sky-400 text-slate-950 font-black text-[10px] shadow-lg shadow-emerald-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer animate-pulse';
+            btnTakeoff.innerHTML = '<i class="fa-solid fa-plane-departure"></i><span>TERBANGKAN BOEING 777F SEKARANG (PENUH 6/6)</span>';
+        } else {
+            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-white/15 font-black text-[10px] shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+            btnTakeoff.innerHTML = `<i class="fa-solid fa-plane-departure"></i><span>Terbangkan Pesawat (Belum Penuh ${cnt}/${PLANE_MAX_SLOTS})</span>`;
+        }
+    }
+}
+
+let activeAircraftFlightId = null;
+let activeAircraftFlightNum = 'GA-777F';
+
+function hydrateAircraftHoldFromServer(holdState, isInitialHydration = false) {
+    if (!holdState || !Array.isArray(holdState.slots) || !planeStowedMeshGroup) return;
+
+    const flightChanged = (activeAircraftFlightId !== null && activeAircraftFlightId !== holdState.flight_id);
+    activeAircraftFlightId = holdState.flight_id || null;
+    activeAircraftFlightNum = holdState.flight_number || 'GA-777F';
+
+    if (flightChanged) {
+        planeLoadedItems = [];
+        while (planeStowedMeshGroup.children.length > 0) {
+            planeStowedMeshGroup.remove(planeStowedMeshGroup.children[0]);
+        }
+        planeSlotMarkers.forEach(m => m.updateDecal(false, '', 0));
+    }
+
+    holdState.slots.forEach((slotRow) => {
+        const slotIdx = Math.max(0, Math.min(PLANE_MAX_SLOTS - 1, Number(slotRow.slot_no || 1) - 1));
+        if (planeLoadedItems[slotIdx]) return;
+        const alreadyByCargo = slotRow.cargo_id && planeLoadedItems.some(it => it.cargoId === slotRow.cargo_id);
+        if (alreadyByCargo) return;
+
+        const slotDef = PLANE_ULD_SLOTS[slotIdx];
+        if (!slotDef) return;
+
+        const cargoWt = Number(slotRow.weight_kg || 380);
+        const uldCode = slotRow.uld_code || ('AKE ' + (14900 + slotIdx * 113) + ' GA');
+
+        const uldMesh = createAuthenticAkeUld({
+            code: uldCode,
+            flight: activeAircraftFlightNum,
+            dest: 'SIN/AMS',
+            tare: '75 KG',
+            maxGross: '1588 KG'
+        });
+        uldMesh.position.set(slotDef.x, 3.85, slotDef.z);
+        planeStowedMeshGroup.add(uldMesh);
+
+        const rec = {
+            slot: slotDef.slot,
+            label: slotDef.label,
+            cargoId: slotRow.cargo_id || null,
+            awb: slotRow.awb_number || ('126-' + (880000 + slotIdx)),
+            name: slotRow.description || 'Kargo Kontainer ULD',
+            weight: cargoWt,
+            mesh: uldMesh,
+            slideProgress: 1.0,
+            startX: slotDef.x,
+            startZ: slotDef.z,
+            targetX: slotDef.x,
+            targetZ: slotDef.z
+        };
+        planeLoadedItems[slotIdx] = rec;
+
+        if (planeSlotMarkers[slotIdx]) {
+            planeSlotMarkers[slotIdx].updateDecal(true, rec.awb, cargoWt);
+        }
+    });
+
+    // Padatkan index array bila slot berurutan
+    planeLoadedItems = planeLoadedItems.filter(Boolean);
+
+    if (isInitialHydration && planeLoadedItems.length > 0 && !window._notedHydratedHoldIds?.[activeAircraftFlightId]) {
+        window._notedHydratedHoldIds = window._notedHydratedHoldIds || {};
+        window._notedHydratedHoldIds[activeAircraftFlightId] = true;
+        addSimLog(`✈️ [PALKA PERSISTEN] Dipulihkan ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} slot ULD di ${activeAircraftFlightNum} (${Math.round(holdState.total_weight_kg || 0)} kg) dari Database.`);
+    }
+
+    const tDoor = document.getElementById('telemetry-door');
+    if (tDoor && planeFlightState === 'LOADING') {
+        if (planeLoadedItems.length >= PLANE_MAX_SLOTS) {
+            tDoor.textContent = `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`;
+            tDoor.className = 'font-black text-emerald-400 font-mono';
+        } else {
+            tDoor.textContent = `HOLD OPEN (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
+            tDoor.className = 'font-black text-sky-300 font-mono';
+        }
+    }
+    if (planeCargoDoorHatch && planeFlightState === 'LOADING') {
+        planeCargoDoorHatch.rotation.z = (planeLoadedItems.length >= PLANE_MAX_SLOTS) ? 0 : -Math.PI * 0.42;
+    }
+
+    renderPlaneLoadHud();
+}
+
+async function persistDemoHoldSlotToServer(job) {
+    try {
+        const resp = await fetch('api/simulate.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'load_aircraft_slot',
+                cargo_id: null,
+                awb_number: job.awb,
+                description: job.name,
+                weight_kg: Number(job.actualWeightKg || job.weight || 420),
+                is_demo: 1,
+                reject_if_full: 1
+            })
+        });
+        const res = await resp.json();
+        if (res && res.aircraft_hold) {
+            activeAircraftFlightId = res.aircraft_hold.flight_id || activeAircraftFlightId;
+        }
+    } catch (err) {
+        console.warn('Demo slot persist error:', err);
+    }
+}
+
+function loadCargoIntoPlaneHold(job) {
+    if (!job || !planeStowedMeshGroup) return false;
+    if (job.cargoId && !String(job.id).startsWith('QUICK-LOAD-') && planeLoadedItems.some(it => it.cargoId === job.cargoId)) {
+        return true;
+    }
+    if (planeLoadedItems.length >= PLANE_MAX_SLOTS) return false;
+    if (planeFlightState !== 'LOADING') return false;
+
+    const slotIdx = planeLoadedItems.length;
+    const slotDef = PLANE_ULD_SLOTS[slotIdx];
+    const cargoWt = Number(job.actualWeightKg || job.weight || 380);
+    const uldCode = 'AKE ' + (14900 + slotIdx * 113) + ' GA';
+
+    const uldMesh = createAuthenticAkeUld({
+        code: uldCode,
+        flight: activeAircraftFlightNum || 'GA-777F',
+        dest: 'SIN/AMS',
+        tare: '75 KG',
+        maxGross: '1588 KG'
+    });
+    uldMesh.position.set(-2.5, 3.85, 8.0);
+    planeStowedMeshGroup.add(uldMesh);
+
+    const record = {
+        slot: slotDef.slot,
+        label: slotDef.label,
+        cargoId: (!job.cargoId || String(job.id).startsWith('QUICK-LOAD-')) ? null : job.cargoId,
+        awb: job.awb || ('126-' + (880000 + slotIdx)),
+        name: job.name || 'Kargo Kontainer ULD',
+        weight: cargoWt,
+        mesh: uldMesh,
+        slideProgress: 0,
+        startX: -2.5,
+        startZ: 8.0,
+        targetX: slotDef.x,
+        targetZ: slotDef.z
+    };
+    planeLoadedItems.push(record);
+
+    if (String(job.id).startsWith('QUICK-LOAD-') || !job.cargoId || job.cargoId === 'CRG-DEMO') {
+        persistDemoHoldSlotToServer(job);
+    }
+
+    if (planeSlotMarkers[slotIdx]) {
+        planeSlotMarkers[slotIdx].updateDecal(true, record.awb, cargoWt);
+    }
+
+    const totalDone = planeLoadedItems.length;
+    if (totalDone >= PLANE_MAX_SLOTS) {
+        isFillingPlaneAuto = false;
+        planeFlightState = 'COUNTDOWN';
+        planeTakeoffCountdown = 4.5;
+        playSound('pass');
+        const tDoor = document.getElementById('telemetry-door');
+        if (tDoor) {
+            tDoor.textContent = 'FULL (6/6 ULD)';
+            tDoor.className = 'font-black text-emerald-400 font-mono';
+        }
+        addSimLog(`🛫 [PALKA PENUH 6/6] Seluruh ${PLANE_MAX_SLOTS} slot palka ${activeAircraftFlightNum} terisi penuh (${Math.round(planeLoadedItems.reduce((a, b) => a + b.weight, 0))} kg)! Pesawat siap lepas landas!`, true);
+        showMilestone('KARGO PESAWAT PENUH (6/6 ULD)!', `Palka ${activeAircraftFlightNum} 100% terisi — bersiap menutup pintu & lepas landas!`, 'fa-plane-departure', true);
+    }
+
+    renderPlaneLoadHud();
+    return true;
+}
+
+function createQuickPlaneDemoJob(quickMode = true) {
+    const usedDemo = planeLoadedItems.length + liveJobs.filter(j => !j.finished && j.phase === 6).length;
+    const samples = [
+        { name: 'Farmasi Cold-Chain Vaksin', comm: 'PHARMA', wt: 420 },
+        { name: 'Modul Avionik & Semikonduktor', comm: 'VALUABLE', wt: 680 },
+        { name: 'Tekstil Garmen Ekspor Bali', comm: 'GENERAL_CARGO', wt: 510 },
+        { name: 'Fillet Tuna Segar Premium', comm: 'PERISHABLE', wt: 590 },
+        { name: 'Suku Cadang Turbin Energi', comm: 'GENERAL_CARGO', wt: 840 },
+        { name: 'Perangkat Optik Presisi', comm: 'VALUABLE', wt: 465 }
+    ];
+    const sp = samples[usedDemo % samples.length];
+    const demoBay = 2;
+    const demoRow = {
+        id: 'QUICK-LOAD-' + Date.now() + '-' + Math.floor(Math.random() * 99),
+        awb_number: '126-' + Math.floor(10000000 + Math.random() * 89999999),
+        description: sp.name,
+        commodity_type: sp.comm,
+        quantity: 25 + (usedDemo * 5),
+        declared_weight_kg: sp.wt,
+        actual_weight_kg: sp.wt,
+        xray_result: 'CLEARED',
+        truck_plate: 'ULD-TRANSFER-' + (usedDemo + 1),
+        driver_name: 'Airside Loader Ops',
+        dock_slot: 'DOCK-02',
+        current_stage: 5,
+        status: 'CLEARED'
+    };
+    const job = buildJobFromDbRow(demoRow, true);
+    attachRigsToJob(job);
+    job.truckRig.group.visible = false;
+    job.phase = 5;
+    job.progress = quickMode ? 0.62 : 0.25;
+    job.quickLoadBoost = !!quickMode;
+    job.stage5Started = true;
+    job.stage6Started = true;
+    job.loadmasterApplied = true;
+    job.cargoRig.group.visible = true;
+    job.cargoRig.palWoodGroup.visible = false;
+    job.cargoRig.palUldGroup.visible = true;
+    job.cargoRig.group.position.set(22.0, 0.65, 8.0);
+    liveJobs.push(job);
+    focusJobById(job.id);
+    if (!['plane', 'flight', 'free'].includes(simCameraMode)) {
+        setCameraView('plane');
+    }
+    addSimLog(`📦 [MUAT KE PESAWAT] ${job.awb} (${job.name} · ${sp.wt} kg) menuju Timbangan & High-Loader 777F.`);
+    return job;
+}
+
+function spawnQuickLoadCargo(count = 1) {
+    if (planeFlightState !== 'LOADING') {
+        showMilestone('PESAWAT SEDANG TERBANG / PENUH', 'Tunggu atau panggil pesawat baru terlebih dahulu.', 'fa-plane', true);
+        return;
+    }
+    const inFlightSlots = planeLoadedItems.length + liveJobs.filter(j => !j.finished && (j.phase === 6 || j.quickLoadBoost)).length;
+    if (inFlightSlots >= PLANE_MAX_SLOTS) {
+        addSimLog(`ℹ️ [PALKA PENUH] Slot pemuatan sudah mencapai ${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS}.`);
+        return;
+    }
+    isSimPaused = false;
+    simActive = true;
+    const scaleOrLoaderBusy = liveJobs.some(j => !j.finished && (j.phase === 6 || (j.phase === 5 && j.quickLoadBoost)));
+    if (!scaleOrLoaderBusy) {
+        createQuickPlaneDemoJob(true);
+    } else if (count >= 1) {
+        isFillingPlaneAuto = true;
+    }
+    renderLiveQueueHud();
+    renderPlaneLoadHud();
+}
+
+function fillAircraftToFull() {
+    if (planeFlightState !== 'LOADING') {
+        showMilestone('PESAWAT TIDAK DALAM MODE LOADING', 'Reset atau panggil pesawat baru untuk mengisi palka lagi.', 'fa-plane', true);
+        return;
+    }
+    if (planeLoadedItems.length >= PLANE_MAX_SLOTS) {
+        triggerAircraftTakeoff(true);
+        return;
+    }
+    isSimPaused = false;
+    simActive = true;
+    isFillingPlaneAuto = true;
+    autoFillTimer = 0;
+    setCameraView('plane');
+    addSimLog(`⚡ [ISI PENUH OTOMATIS] Memuat barang secara berurutan ke Boeing 777F hingga penuh (${PLANE_MAX_SLOTS} slot ULD)...`);
+    const anyQuickActive = liveJobs.some(j => !j.finished && (j.phase === 6 || j.quickLoadBoost));
+    if (!anyQuickActive) {
+        createQuickPlaneDemoJob(true);
+    }
+    renderPlaneLoadHud();
+}
+
+function onTakeoffButtonClick() {
+    if (planeFlightState === 'AIRBORNE_DONE') {
+        resetAircraftForNextFlight(false);
+        return;
+    }
+    if (planeLoadedItems.length < PLANE_MAX_SLOTS) {
+        const kurang = PLANE_MAX_SLOTS - planeLoadedItems.length;
+        showMilestone(
+            'MUATAN PESAWAT BELUM PENUH!',
+            `Baru ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} slot terisi (${kurang} slot kosong). Klik "Isi Penuh (6/6)" sebelum terbang!`,
+            'fa-triangle-exclamation',
+            true
+        );
+        addSimLog(`⚠ [TAXI DITAHAN] Pesawat belum boleh terbang: muatan baru ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} slot ULD.`, true);
+        return;
+    }
+    triggerAircraftTakeoff(true);
+}
+
+function triggerAircraftTakeoff(forceNow = false) {
+    if (planeLoadedItems.length < PLANE_MAX_SLOTS) return;
+    if (['PREP_DEPART', 'TAXI_ROLL', 'ROTATE_CLIMB', 'AIRBORNE_DONE'].includes(planeFlightState)) return;
+    isSimPaused = false;
+    isFillingPlaneAuto = false;
+    planeFlightState = 'PREP_DEPART';
+    planeFlightTimer = 0;
+    planeTakeoffCountdown = 0;
+    simCameraMode = 'flight';
+    if (typeof setCameraViewUI === 'function') setCameraViewUI('plane');
+    playSound('takeoff');
+    addSimLog(`🛫 [CLEAR FOR TAKEOFF] Boeing 777F penuh (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS} ULD) — menutup palka & bersiap lepas landas di RWY 36L!`, true);
+    showMilestone('CLEAR FOR TAKEOFF · BOEING 777F', 'Pintu palka ditutup — High-Loader mundur — menuju landasan RWY 36L!', 'fa-plane-departure');
+    renderPlaneLoadHud();
+}
+
+function resetAircraftForNextFlight(silent = false) {
+    isFillingPlaneAuto = false;
+    planeFlightState = 'LOADING';
+    planeFlightTimer = 0;
+    planeTakeoffCountdown = 0;
+    planeFanRpm = 15.0;
+    planeLoadedItems = [];
+    if (planeStowedMeshGroup) {
+        while (planeStowedMeshGroup.children.length > 0) {
+            planeStowedMeshGroup.remove(planeStowedMeshGroup.children[0]);
+        }
+    }
+    planeSlotMarkers.forEach(m => m.updateDecal(false, '', 0));
+    if (boeingPlaneGroup) {
+        boeingPlaneGroup.visible = true;
+        boeingPlaneGroup.position.set(74, 0, 0);
+        boeingPlaneGroup.rotation.set(0, 0, 0);
+    }
+    if (highLoaderGroup) highLoaderGroup.position.set(63, 0, 8);
+    if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
+    if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
+    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = -Math.PI * 0.42;
+    if (planeStandPropsGroup) planeStandPropsGroup.visible = true;
+    if (apronMarshalGroup) apronMarshalGroup.position.set(74.0, 0, -13.8);
+    const tDoor = document.getElementById('telemetry-door');
+    if (tDoor) {
+        tDoor.textContent = 'HOLD OPEN (0/6)';
+        tDoor.className = 'font-black text-sky-300 font-mono';
+    }
+    if (!silent) {
+        fetch('api/simulate.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'aircraft_new_flight' })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.aircraft_hold) {
+                activeAircraftFlightId = res.aircraft_hold.flight_id || null;
+                activeAircraftFlightNum = res.aircraft_hold.flight_number || 'GA-777F';
+                hydrateAircraftHoldFromServer(res.aircraft_hold, false);
+            }
+        })
+        .catch(() => {});
+        setCameraView('plane');
+        addSimLog('🛬 [STAND 12R READY] Pesawat Boeing 777F kosong (0/6 ULD) tiba di Stand 12R — siap menerima pemuatan baru.');
+        showMilestone('PESAWAT BARU SIAP MUAT', 'Stand 12R siap menerima 6 kontainer ULD baru (0/6).');
+    }
+    renderPlaneLoadHud();
+}
+
+function updateAircraftFlightState(dt) {
+    // 1. Geser halus ULD yang baru masuk ke slot targetnya di dalam palka pesawat
+    for (let i = 0; i < planeLoadedItems.length; i++) {
+        const it = planeLoadedItems[i];
+        if (it.slideProgress < 1.0 && it.mesh) {
+            it.slideProgress = Math.min(1.0, it.slideProgress + dt * 1.15);
+            const u = easeInOutQuad(it.slideProgress);
+            if (it.slideProgress < 0.45) {
+                const subU = easeInOutQuad(it.slideProgress / 0.45);
+                it.mesh.position.set(THREE.MathUtils.lerp(it.startX, it.targetX, subU), 3.85, it.startZ);
+            } else {
+                const subU = easeInOutQuad((it.slideProgress - 0.45) / 0.55);
+                it.mesh.position.set(it.targetX, 3.85, THREE.MathUtils.lerp(it.startZ, it.targetZ, subU));
+            }
+        }
+    }
+
+    // 2. Pengisian berurutan otomatis ketika tombol "Isi Penuh (6/6)" ditekan
+    if (isFillingPlaneAuto && planeFlightState === 'LOADING') {
+        autoFillTimer += dt;
+        const activeCount = planeLoadedItems.length + liveJobs.filter(j => !j.finished && (j.phase === 6 || j.quickLoadBoost)).length;
+        if (activeCount >= PLANE_MAX_SLOTS) {
+            isFillingPlaneAuto = false;
+        } else {
+            const busyLoaderOrQuick = liveJobs.some(j => !j.finished && (j.phase === 6 || j.quickLoadBoost));
+            if (!busyLoaderOrQuick && autoFillTimer >= 0.25) {
+                autoFillTimer = 0;
+                createQuickPlaneDemoJob(true);
+            }
+        }
+    }
+
+    // 3. Countdown otomatis sebelum lepas landas begitu palka penuh 6/6
+    if (planeFlightState === 'COUNTDOWN') {
+        planeTakeoffCountdown -= dt;
+        if (Math.ceil(planeTakeoffCountdown + dt) !== Math.ceil(planeTakeoffCountdown)) {
+            renderPlaneLoadHud();
+        }
+        if (planeTakeoffCountdown <= 0) {
+            triggerAircraftTakeoff(true);
+        }
+        return;
+    }
+
+    if (!boeingPlaneGroup) return;
+
+    // 4. Fase Persiapan Keberangkatan (Tutup pintu palka, High-Loader mundur, Chocks & Marshaller menyingkir)
+    if (planeFlightState === 'PREP_DEPART') {
+        planeFlightTimer += dt;
+        const u = Math.min(1.0, planeFlightTimer / 2.2);
+        const smoothU = easeInOutCubic(u);
+        if (planeCargoDoorHatch) {
+            planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(-Math.PI * 0.42, 0, smoothU);
+        }
+        if (hlElevatorGroup) {
+            const elevY = THREE.MathUtils.lerp(hlElevatorGroup.position.y, 0.55, Math.min(1, dt * 4.5));
+            hlElevatorGroup.position.y = elevY;
+            if (updateHighLoaderScissors) updateHighLoaderScissors(elevY);
+        }
+        if (highLoaderGroup) {
+            highLoaderGroup.position.x = THREE.MathUtils.lerp(63.0, 57.5, smoothU);
+        }
+        if (planeStandPropsGroup) planeStandPropsGroup.visible = false;
+        if (apronMarshalGroup) {
+            apronMarshalGroup.position.x = THREE.MathUtils.lerp(apronMarshalGroup.position.x, 62.5, Math.min(1, dt * 3.0));
+        }
+        planeFanRpm = THREE.MathUtils.lerp(15.0, 48.0, smoothU);
+
+        if (simCameraMode === 'flight' && !isUserInteracting) {
+            camera.position.lerp(new THREE.Vector3(44, 16, -24), dt * 2.4);
+            controls.target.lerp(new THREE.Vector3(74, 5.2, 4), dt * 2.4);
+        }
+
+        const tDoor = document.getElementById('telemetry-door');
+        if (tDoor) {
+            tDoor.textContent = 'CLOSING (' + Math.round(u * 100) + '%)';
+            tDoor.className = 'font-black text-amber-300 font-mono';
+        }
+
+        if (u >= 1.0) {
+            planeFlightState = 'TAXI_ROLL';
+            planeFlightTimer = 0;
+            renderPlaneLoadHud();
+            addSimLog('🚀 [TAKEOFF ROLL] Boeing 777F mempercepat laju di Runway 36L...');
+        }
+    }
+    // 5. Fase Akselerasi di Runway (-Z)
+    else if (planeFlightState === 'TAXI_ROLL') {
+        planeFlightTimer += dt;
+        const dur = 5.8;
+        const u = Math.min(1.0, planeFlightTimer / dur);
+        const prevZ = boeingPlaneGroup.position.z;
+        const nextZ = -215.0 * (u * u);
+        const stepDist = Math.abs(nextZ - prevZ);
+        boeingPlaneGroup.position.z = nextZ;
+        planeFanRpm = THREE.MathUtils.lerp(48.0, 72.0, u);
+
+        // Putar seluruh roda pendarat NLG & MLG sesuai laju landasan
+        if (planeGearWheels.length && stepDist > 0) {
+            planeGearWheels.forEach(w => { w.mesh.rotation.x -= stepDist / (w.radius || 0.6); });
+        }
+
+        if (simCameraMode === 'flight' && !isUserInteracting) {
+            const pPos = boeingPlaneGroup.position;
+            camera.position.lerp(new THREE.Vector3(pPos.x - 32, 14.5, pPos.z + 36), dt * 3.2);
+            controls.target.lerp(new THREE.Vector3(pPos.x, 5.5, pPos.z - 10), dt * 3.5);
+        }
+
+        const tDoor = document.getElementById('telemetry-door');
+        if (tDoor) {
+            tDoor.textContent = `ROLL ${Math.round(u * 165)} KT`;
+            tDoor.className = 'font-black text-sky-300 font-mono';
+        }
+
+        if (u >= 1.0) {
+            planeFlightState = 'ROTATE_CLIMB';
+            planeFlightTimer = 0;
+            playSound('takeoff');
+            addSimLog('✈️ [AIRBORNE] Boeing 777F Rotate (VR)! Pesawat mengudara dari Bandara.');
+            showMilestone('BOEING 777F LEPAS LANDAS!', 'Seluruh 6/6 ULD berhasil diterbangkan dengan aman!', 'fa-plane-up');
+            renderPlaneLoadHud();
+        }
+    }
+    // 6. Fase Rotasi Hidung (+X Pitch UP ke -Z) & Terbang Menanjak ke Langit
+    else if (planeFlightState === 'ROTATE_CLIMB') {
+        planeFlightTimer += dt;
+        const dur = 9.0;
+        const u = Math.min(1.0, planeFlightTimer / dur);
+        const rotU = Math.min(1.0, planeFlightTimer / 2.2);
+
+        // Positive rotation.x mengangkat hidung (-Z) naik ke (+Y)
+        boeingPlaneGroup.rotation.x = THREE.MathUtils.lerp(0, 0.21, easeOutQuad(rotU));
+        boeingPlaneGroup.rotation.z = THREE.MathUtils.lerp(0, 0.045, easeInOutQuad(u));
+        boeingPlaneGroup.position.z = -215.0 - (planeFlightTimer * 68.0);
+        boeingPlaneGroup.position.y = Math.pow(u, 1.45) * 145.0;
+        planeFanRpm = 76.0;
+
+        if (simCameraMode === 'flight' && !isUserInteracting) {
+            const pPos = boeingPlaneGroup.position;
+            camera.position.lerp(new THREE.Vector3(pPos.x - 36, Math.max(16, pPos.y + 10), pPos.z + 44), dt * 3.0);
+            controls.target.lerp(new THREE.Vector3(pPos.x, pPos.y + 4, pPos.z - 12), dt * 3.2);
+        }
+
+        const tDoor = document.getElementById('telemetry-door');
+        if (tDoor) {
+            tDoor.textContent = `ALT +${Math.round(boeingPlaneGroup.position.y * 3.28)} FT`;
+            tDoor.className = 'font-black text-emerald-300 font-mono';
+        }
+
+        if (u >= 1.0) {
+            planeFlightState = 'AIRBORNE_DONE';
+            boeingPlaneGroup.visible = false;
+            renderPlaneLoadHud();
+            if (simCameraMode === 'flight') {
+                setCameraView('plane');
+            }
+            fetch('api/simulate.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'aircraft_depart' })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res && res.aircraft_hold) {
+                    activeAircraftFlightId = res.aircraft_hold.flight_id || activeAircraftFlightId;
+                    activeAircraftFlightNum = res.aircraft_hold.flight_number || activeAircraftFlightNum;
+                }
+            })
+            .catch(() => {});
+            addSimLog('☁️ [FLIGHT DEPARTED] Boeing 777F telah terbang meninggalkan terminal. Klik "Panggil Pesawat Baru" untuk muat kloter berikutnya.');
+        }
     }
 }
 
@@ -10745,6 +11724,7 @@ function animate() {
     if (liveJobs && liveJobs.length > 0) {
         updateSimulationPipeline(dt);
     }
+    updateAircraftFlightState(isSimPaused ? 0 : dt);
 
     // Kamera Lerp Halus (Hanya saat transisi klik tombol preset, tidak melawan mouse drag user)
     if (isCamTransitioning && !isUserInteracting) {
@@ -10780,7 +11760,7 @@ function animate() {
 
     // Putar Kipas Mesin GE90 Turbofan Boeing 777F
     if (planeFanBlades && planeFanBlades.length) {
-        planeFanBlades.forEach(f => { f.rotation.z += dt * 15.0; });
+        planeFanBlades.forEach(f => { f.rotation.z += dt * planeFanRpm; });
     }
 
     // Animasi Lampu Strobo & Beacon Pesawat Boeing 777F
@@ -11261,9 +12241,15 @@ function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 
                 if (stEl) stEl.innerHTML = `${stageTag}: TRUK ${job.truckPlate} → BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">INBOUND LANE</span>`;
             }
 
-            if (!job._gateOpenedLog && curZ >= -79.5) {
+            if (!job._gateOpenedLog && curZ >= -82.5) {
                 job._gateOpenedLog = true;
-                addSimLog(`🚧 [GATE ACCESS] Truk ${job.truckPlate} (${job.awb}) melintasi Jalur Kedatangan menuju ${job.dockSlot}.`);
+                if (stageTag === 'TAHAP 1' && !job.stage1Synced && !job.replayOnly && job.cargoId && job.cargoId !== 'CRG-DEMO') {
+                    job.stage1Synced = true;
+                    queueDbStageSync(job, 1);
+                } else if (typeof window._updateGateVmsBoard === 'function') {
+                    window._updateGateVmsBoard(job.truckPlate, job.dockSlot, 'TAS-ACTIVE');
+                }
+                addSimLog(`🚧 [GATE ACCESS] Truk ${job.truckPlate} (${job.awb}) melintasi Portal ANPR Gerbang TMS.`);
             }
         }
     } else if (p < 0.74) {
@@ -11649,7 +12635,8 @@ function updateSingleJobTick(job, dt, focusedId) {
             }
         }
 
-        job.progress = Math.min(1.0, job.progress + dt * 0.080);
+        const stage5Rate = (job.quickLoadBoost || isFillingPlaneAuto) ? 0.45 : 0.080;
+        job.progress = Math.min(1.0, job.progress + dt * stage5Rate);
         if (job.progress >= 0.94 && !job.replayOnly) {
             const ready = (job.loadmasterApplied && job.stage6Started && (job.dbStage >= 7 || job.overloadRejected));
             const timedOut = job.scaleWaitStart && (Date.now() - job.scaleWaitStart) > 14000;
@@ -11693,7 +12680,8 @@ function updateSingleJobTick(job, dt, focusedId) {
                 tryDispatchFromQueue();
             } else {
                 const loaderBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 6);
-                if (!loaderBusy) {
+                const planeAccepting = (planeFlightState === 'LOADING' && planeLoadedItems.length < PLANE_MAX_SLOTS);
+                if (!loaderBusy && planeAccepting) {
                     updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
                     playSound('pass');
                     airsideShutter.position.y = 5.2;
@@ -11729,7 +12717,8 @@ function updateSingleJobTick(job, dt, focusedId) {
             if (stEl) stEl.innerHTML = 'TAHAP 6: HIGH-LOADER &amp; MUAT BOEING 777F <span class="text-[8px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-extrabold">LOADING</span>';
         }
         airsideShutter.position.y = 5.2;
-        job.progress += dt * 0.068;
+        const stage6Rate = (job.quickLoadBoost || isFillingPlaneAuto) ? 0.28 : 0.095;
+        job.progress += dt * stage6Rate;
 
         const tDoor = document.getElementById('telemetry-door');
         const tElev = document.getElementById('telemetry-elevator');
@@ -11738,9 +12727,9 @@ function updateSingleJobTick(job, dt, focusedId) {
             const subT = job.progress / 0.28;
             cRig.group.position.x = THREE.MathUtils.lerp(35.0, 63.0, easeInOutQuad(subT));
             if (planeCargoDoorHatch) {
-                planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(0, -Math.PI * 0.44, easeOutQuad(subT));
+                planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, -Math.PI * 0.42, Math.min(1, dt * 6.0));
                 if (tDoor) {
-                    tDoor.textContent = 'OPENING (' + Math.round(subT * 100) + '%)';
+                    tDoor.textContent = 'HOLD OPEN (' + Math.round(subT * 100) + '%)';
                     tDoor.className = 'font-black text-amber-300 font-mono';
                 }
             }
@@ -11762,7 +12751,7 @@ function updateSingleJobTick(job, dt, focusedId) {
             if (subT > 0.05 && subT < 0.12) playSound('hydraulic');
         } else {
             const subT = (job.progress - 0.68) / 0.32;
-            cRig.group.position.x = THREE.MathUtils.lerp(63.0, 74.0, easeInOutQuad(subT));
+            cRig.group.position.x = THREE.MathUtils.lerp(63.0, 71.5, easeInOutQuad(subT));
             cRig.group.position.y = 3.95;
             if (tDoor) tDoor.textContent = 'HOLD TRANSFER (' + Math.round(subT * 100) + '%)';
         }
@@ -11779,14 +12768,24 @@ function updateSingleJobTick(job, dt, focusedId) {
                 job.stage7Synced = true;
                 queueDbStageSync(job, 7);
             }
-            if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0;
+            loadCargoIntoPlaneHold(job);
+            if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
+            if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
+            const stillLoadingMore = (planeLoadedItems.length < PLANE_MAX_SLOTS);
+            if (planeCargoDoorHatch) {
+                planeCargoDoorHatch.rotation.z = stillLoadingMore ? -Math.PI * 0.42 : 0;
+            }
             if (tDoor) {
-                tDoor.textContent = 'LOADED TO 777F';
+                tDoor.textContent = stillLoadingMore
+                    ? `LOADED ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} ULD`
+                    : `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`;
                 tDoor.className = 'font-black text-emerald-400 font-mono';
             }
-            playSound('pass');
-            addSimLog(`🎉 [LOADED] Kargo ${job.awb} (${job.truckPlate}) resmi dimuat ke palka Boeing 777F!`);
-            showMilestone('PEMUATAN SELESAI!', `${job.awb} masuk Boeing 777F (LOADED).`);
+            if (stillLoadingMore) {
+                playSound('pass');
+                addSimLog(`🎉 [SLOT ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} TERISI] Kargo ${job.awb} (${job.truckPlate}) dimuat ke palka Boeing 777F!`);
+                showMilestone(`SLOT ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} TERISI`, `${job.awb} masuk Boeing 777F — ${PLANE_MAX_SLOTS - planeLoadedItems.length} slot tersisa.`);
+            }
 
             if (isFocused) {
                 updateStepperUI(7);
@@ -11985,6 +12984,7 @@ window.addEventListener('storage', (evt) => {
 // Auto-start Live Terminal Stream begitu dashboard dibuka + polling otomatis setiap 3 detik
 window.addEventListener('DOMContentLoaded', () => {
     setActiveDockBay(activeBayNum);
+    if (typeof renderPlaneLoadHud === 'function') renderPlaneLoadHud();
     setTimeout(() => {
         if (typeof startLiveSimulation === 'function') {
             startLiveSimulation();

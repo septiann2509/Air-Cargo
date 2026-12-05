@@ -430,23 +430,50 @@ function renderStageGraphic(stage) {
             </div>
         `;
     } else if (stage === 4) {
+        const cargoStage = parseInt(c.current_stage || 1, 10);
         const isSuspect = c.status === 'SUSPECT';
+        const isReturned = c.status === 'RETURNED_TO_TRUCK';
+        const isCleared = c.status === 'CLEARED' || (cargoStage >= 5 && !isSuspect && !isReturned);
+        const boxClass = isSuspect
+            ? 'border-rose-300 bg-rose-50 shadow-md'
+            : (isReturned ? 'border-slate-300 bg-slate-100 shadow-md'
+                : (isCleared ? 'border-emerald-200 bg-emerald-50/80 shadow-md' : 'border-violet-200 bg-violet-50/80 shadow-md'));
+        const iconWrap = isSuspect
+            ? 'bg-rose-100 text-rose-600'
+            : (isReturned ? 'bg-slate-200 text-slate-700'
+                : (isCleared ? 'bg-emerald-100 text-emerald-600' : 'bg-violet-100 text-violet-600'));
+        const iconCls = isSuspect
+            ? 'fa-triangle-exclamation animate-bounce'
+            : (isReturned ? 'fa-truck-arrow-right'
+                : (isCleared ? 'fa-check-double' : 'fa-robot animate-pulse'));
+        const statusText = isSuspect
+            ? 'SUSPECT OTONOM AI: INDIKASI ANOMALI / DG'
+            : (isReturned ? 'DITOLAK & DIKEMBALIKAN KE TRUK'
+                : (isCleared ? 'CLEARED OTONOM AI: AMAN & LOLOS (CSD TERBIT)'
+                    : (cargoStage === 4 ? 'AI AGENT SEDANG MEMINDAI DATA & X-RAY...' : 'STANDBY: OTONOM AI SETELAH TAHAP 3')));
+        const statusColor = isSuspect
+            ? 'text-rose-700 font-extrabold'
+            : (isReturned ? 'text-slate-700 font-bold'
+                : (isCleared ? 'text-emerald-700 font-bold' : 'text-violet-700 font-bold'));
+        const badgeClass = isSuspect
+            ? 'bg-rose-200 text-rose-800'
+            : (isReturned ? 'bg-slate-300 text-slate-800'
+                : (isCleared ? 'bg-emerald-200 text-emerald-800' : 'bg-violet-200 text-violet-800'));
+        const badgeText = isSuspect ? 'BLOCKED' : (isReturned ? 'EXPELLED' : (isCleared ? 'AVSEC PASS' : 'AI AUTO'));
         wrap.innerHTML = `
             <div class="flex flex-col items-center justify-center">
-                <div class="w-80 p-4 rounded-xl border ${isSuspect ? 'border-rose-300 bg-rose-50 shadow-md' : 'border-emerald-200 bg-emerald-50/80 shadow-md'} flex items-center justify-between">
+                <div class="w-96 max-w-full p-4 rounded-xl border ${boxClass} flex items-center justify-between gap-2">
                     <div class="flex items-center space-x-3">
-                        <div class="w-12 h-12 rounded-lg ${isSuspect ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center text-2xl">
-                            <i class="fa-solid ${isSuspect ? 'fa-triangle-exclamation animate-bounce' : 'fa-check-double'}"></i>
+                        <div class="w-12 h-12 rounded-lg ${iconWrap} flex items-center justify-center text-2xl shrink-0">
+                            <i class="fa-solid ${iconCls}"></i>
                         </div>
                         <div class="text-left">
-                            <div class="text-xs font-bold text-[#0D1C42]">Dual-View 320kV Sinar-X</div>
-                            <div class="text-[10px] ${isSuspect ? 'text-rose-700 font-extrabold' : 'text-emerald-700 font-bold'}">
-                                ${isSuspect ? 'SUSPECT: DETEKSI DANGEROUS GOODS' : 'CLEARED: AMAN & LOLOS (CSD ISSUED)'}
-                            </div>
+                            <div class="text-xs font-bold text-[#0D1C42]">Dual-View 320kV Sinar-X + Hybrid AI Agent</div>
+                            <div class="text-[10px] ${statusColor}">${statusText}</div>
                         </div>
                     </div>
-                    <span class="text-[10px] font-mono px-2 py-1 rounded ${isSuspect ? 'bg-rose-200 text-rose-800 font-bold' : 'bg-emerald-200 text-emerald-800 font-bold'}">
-                        ${isSuspect ? 'BLOCKED' : 'AVSEC PASS'}
+                    <span class="text-[10px] font-mono px-2 py-1 rounded ${badgeClass} font-bold shrink-0">
+                        ${badgeText}
                     </span>
                 </div>
             </div>
@@ -546,28 +573,25 @@ function renderStageActionButtons(stage) {
     const isLoaded = (c.status === 'LOADED' && currentCargoStage === 7);
     container.innerHTML = '';
 
-    // ── TAHAP 4: SCREENING X-RAY AVSEC (OTONOM AI AGENT) ──
+    // ── TAHAP 4: SCREENING X-RAY AVSEC (100% OTONOM AI AGENT DARI DATA INPUT) ──
     if (stage === 4) {
         if (c.status === 'CLEARED' || (currentCargoStage > 4 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK')) {
+            const engLabel = (currentAgentDecision && currentAgentDecision.engine) ? currentAgentDecision.engine : 'AI Hybrid AVSEC';
             container.innerHTML = `
-                <div class="w-full mb-1 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
-                    <span class="font-bold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> AI Agent AVSEC Menyatakan Lolos (CLEARED) &mdash; Sertifikat CSD Diterbitkan</span>
-                    <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">CLEARED</span>
-                </div>
-                <div class="w-full mb-1">
-                    <label class="inline-flex items-center gap-2 text-[11.5px] text-slate-600 cursor-pointer select-none">
-                        <input type="checkbox" id="stage4-inject-anomaly" class="w-3.5 h-3.5 text-rose-600 rounded border-gray-300">
-                        <span>Sisipkan anomali berbahaya tersembunyi di sensor X-Ray (jika ingin menguji ulang skenario penyelundupan)</span>
-                    </label>
+                <div class="w-full mb-1 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                        <span>AI Agent AVSEC Menyatakan Lolos (CLEARED) Secara Otonom &mdash; Sertifikat CSD Diterbitkan</span>
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] bg-white text-violet-700 px-2 py-0.5 rounded-full font-mono font-bold border border-violet-200">${escapeHtml(engLabel)}</span>
+                        <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">CLEARED</span>
+                    </div>
                 </div>
                 <button onclick="selectStageView(5)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-scale-balanced mr-2 text-sm"></i>
                     <span>Lanjut ke Tahap 5 (Penimbangan Smart Scale)</span>
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
-                </button>
-                <button onclick="executeStageAction(4, document.getElementById('stage4-inject-anomaly')?.checked ? 'SUSPECT' : 'AUTO')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-violet-50 text-violet-700 text-xs font-bold border border-violet-300 shadow-sm transition-all flex items-center cursor-pointer">
-                    <i class="fa-solid fa-robot mr-1.5 text-xs"></i>
-                    <span>Screening Ulang AI Agent AVSEC</span>
                 </button>
                 <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
@@ -577,8 +601,8 @@ function renderStageActionButtons(stage) {
             return;
         } else if (c.status === 'SUSPECT') {
             container.innerHTML = `
-                <div class="w-full mb-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
-                    <span class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600 animate-pulse"></i> Kargo Berstatus SUSPECT &mdash; Dikunci di Ruang Khusus Karantina AVSEC</span>
+                <div class="w-full mb-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600 animate-pulse"></i> AI Agent AVSEC Memblokir Kargo (SUSPECT Otonom) &mdash; Dikunci di Ruang Khusus Karantina Zone 3B</span>
                     <span class="text-[10px] bg-rose-200/80 px-2 py-0.5 rounded font-mono font-bold text-rose-800">VAULT LOCKOUT</span>
                 </div>
                 <button onclick="executeStageAction(4, 'RELEASE')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
@@ -597,7 +621,7 @@ function renderStageActionButtons(stage) {
             return;
         } else if (c.status === 'RETURNED_TO_TRUCK') {
             container.innerHTML = `
-                <div class="w-full mb-2 p-2.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs flex items-center justify-between">
+                <div class="w-full mb-2 p-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
                     <span class="font-bold"><i class="fa-solid fa-truck-arrow-right mr-1.5 text-slate-600"></i> Kargo Ditolak di AVSEC &amp; Telah Dikembalikan ke Armada Truk Semula (${escapeHtml(c.truck_plate || 'Truk')})</span>
                     <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded font-mono font-bold text-slate-700">EXPELLED</span>
                 </div>
@@ -605,35 +629,32 @@ function renderStageActionButtons(stage) {
                     <i class="fa-solid fa-truck mr-1.5"></i>
                     <span>Kembali ke TMS &amp; Verifikasi Armada Baru</span>
                 </button>
-                <button onclick="executeStageAction(4, 'AUTO')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-violet-50 text-violet-700 text-xs font-bold border border-violet-300 shadow-sm transition-all flex items-center cursor-pointer">
-                    <i class="fa-solid fa-robot mr-1.5 text-xs"></i>
-                    <span>Screening Ulang AI Agent AVSEC</span>
+            `;
+            return;
+        } else if (currentCargoStage < 4) {
+            container.innerHTML = `
+                <div class="w-full mb-1 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-semibold"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1.5"></i> Menunggu Tahap 3 (Registrasi CMS). Setelah CMS terverifikasi, AI Agent AVSEC akan berjalan otomatis mendeteksi status kargo dari data input.</span>
+                    <span class="text-[10px] bg-white text-amber-800 px-2 py-0.5 rounded font-mono font-bold border border-amber-200">AUTO ON ENTRY</span>
+                </div>
+                <button onclick="selectStageView(${currentCargoStage})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-teal-50 text-[#0D1C42] hover:text-[#087F8A] text-xs font-bold border border-teal-300 shadow-sm transition-all flex items-center cursor-pointer">
+                    <i class="fa-solid fa-arrow-left mr-1.5 text-xs text-[#087F8A]"></i>
+                    <span>Buka Tahap Aktif (${currentCargoStage})</span>
                 </button>
             `;
             return;
         } else {
-            // Belum screening X-Ray — diputuskan sepenuhnya oleh AI Agent
+            // Sedang di Tahap 4 (SECURITY_CHECK): AI Agent otomatis mengeksekusi screening tanpa klik manual
             container.innerHTML = `
-                <div class="w-full mb-1">
-                    <label class="inline-flex items-center gap-2 text-[11.5px] text-slate-600 cursor-pointer select-none">
-                        <input type="checkbox" id="stage4-inject-anomaly" class="w-3.5 h-3.5 text-rose-600 rounded border-gray-300">
-                        <span>Sisipkan anomali berbahaya tersembunyi di sensor X-Ray (opsional uji penyelundupan)</span>
-                    </label>
+                <div class="w-full p-3.5 rounded-xl bg-violet-50 border border-violet-200 text-violet-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 font-bold">
+                        <i class="fa-solid fa-spinner fa-spin text-violet-600 text-sm"></i>
+                        <span>AI Agent AVSEC sedang menjalankan screening otonom dari data input manifes &amp; X-Ray...</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-violet-700 border border-violet-200">RUNNING AUTONOMOUSLY</span>
                 </div>
-                <button onclick="executeStageAction(4, document.getElementById('stage4-inject-anomaly')?.checked ? 'SUSPECT' : 'AUTO')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-[#087F8A] hover:from-violet-500 hover:to-[#0CA1AF] text-white font-bold text-xs shadow-md shadow-violet-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                    <i class="fa-solid fa-robot mr-2"></i>
-                    <span>Jalankan Screening Otonom AI Agent AVSEC</span>
-                </button>
-                <button onclick="selectStageView(5)" class="px-4 py-2.5 rounded-xl bg-white hover:bg-teal-50 text-[#0D1C42] hover:text-[#087F8A] text-xs font-bold border border-teal-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                    <i class="fa-solid fa-scale-balanced mr-1.5 text-xs text-[#087F8A]"></i>
-                    <span>Lihat Tahap 5</span>
-                    <i class="fa-solid fa-arrow-right ml-1.5 text-xs text-[#087F8A]"></i>
-                </button>
-                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
-                    <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
-                    <span>Lihat Tahap 3</span>
-                </button>
             `;
+            maybeAutoRunAvsecStage4(c);
             return;
         }
     }
@@ -805,13 +826,107 @@ function executeStageAction(stage, avsecDecision) {
     doExecuteStageAction(stage, avsecDecision);
 }
 
+const autoAvsecInFlightCargoIds = new Set();
+const autoAvsecLastAttemptMap = {};
+
+function maybeAutoRunAvsecStage4(c) {
+    if (!c || !c.id) return;
+    const stageNum = parseInt(c.current_stage || 1, 10);
+    if (stageNum !== 4 || c.status !== 'SECURITY_CHECK') return;
+    if (autoAvsecInFlightCargoIds.has(c.id)) return;
+
+    const nowMs = Date.now();
+    if (autoAvsecLastAttemptMap[c.id] && (nowMs - autoAvsecLastAttemptMap[c.id]) < 4000) return;
+
+    autoAvsecInFlightCargoIds.add(c.id);
+    autoAvsecLastAttemptMap[c.id] = nowMs;
+
+    const idempKey = `IDEMP-AUTO-AVSEC-${c.id}-${nowMs}`;
+    fetch('api/simulate.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
+        body: JSON.stringify({
+            cargo_id: c.id,
+            stage: 4,
+            action: 'advance',
+            avsec_decision: 'AUTO',
+            idempotency_key: idempKey
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        autoAvsecInFlightCargoIds.delete(c.id);
+        if (!res || !res.success || !res.cargo) {
+            return;
+        }
+        if (currentCargoData && currentCargoData.id !== c.id) {
+            return;
+        }
+        currentCargoData = res.cargo;
+        if (res.tms_data) currentTmsData = res.tms_data;
+        applyTmsPayloadFromResponse(res);
+        if (res.payload) currentMasterPayload = res.payload;
+        if (res.agent) currentAgentDecision = res.agent;
+        if (res.loadmaster_agent) currentLoadmasterDecision = res.loadmaster_agent;
+        if (Array.isArray(res.ulds)) currentUldsList = res.ulds;
+
+        renderCargoHeader(currentCargoData);
+        updateStepperState(currentCargoData.current_stage, currentCargoData.status);
+        renderAVSECDashboard(currentCargoData);
+        if (currentStageView === 4) {
+            renderStageGraphic(4);
+            renderStageActionButtons(4);
+            updatePayloadInspector(4);
+        } else {
+            selectStageView(currentStageView);
+        }
+
+        // Refresh audit timeline logs dari backend tanpa reload halaman
+        fetch(`api/cargo.php?action=detail&id=${encodeURIComponent(c.id)}`)
+            .then(r => r.json())
+            .then(detailRes => {
+                if (detailRes && detailRes.success && detailRes.data && Array.isArray(detailRes.data.logs)) {
+                    renderAuditTimeline(detailRes.data.logs);
+                }
+            })
+            .catch(() => {});
+
+        const isAutoSuspect = (currentCargoData.status === 'SUSPECT');
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: isAutoSuspect ? 'warning' : 'success',
+            title: isAutoSuspect
+                ? 'AI Agent AVSEC: SUSPECT (Dikarantina Zone 3B)'
+                : 'AI Agent AVSEC: CLEARED (CSD Diterbitkan)',
+            text: (currentAgentDecision && currentAgentDecision.headline) ? currentAgentDecision.headline : (res.message || ''),
+            showConfirmButton: false,
+            timer: 4500,
+            timerProgressBar: true,
+            background: '#ffffff',
+            color: '#0D1C42',
+            customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
+        });
+    })
+    .catch(() => {
+        autoAvsecInFlightCargoIds.delete(c.id);
+    });
+}
+
 function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
-    let actionParam = 'advance';
-    if (avsecDecision === 'SUSPECT') actionParam = 'force_suspect';
+    const actionParam = 'advance';
+    const decisionParam = (stage === 4 && (avsecDecision === 'RELEASE' || avsecDecision === 'RETURN_TO_TRUCK'))
+        ? avsecDecision
+        : 'AUTO';
 
     let loadingTitle = `Memproses Tahap ${stage}...`;
-    if (avsecDecision === 'RELEASE') loadingTitle = 'Pemeriksaan Fisik Sekunder di Karantina...';
-    if (avsecDecision === 'RETURN_TO_TRUCK') loadingTitle = 'Mengembalikan Kargo ke Truk Semula...';
+    if (stage === 3) loadingTitle = 'Memproses Tahap 3 (CMS) & Screening Otonom AI AVSEC...';
+    if (stage === 4 && decisionParam === 'AUTO') loadingTitle = 'Menjalankan AI Agent AVSEC Secara Otonom...';
+    if (decisionParam === 'RELEASE') loadingTitle = 'Pemeriksaan Fisik Sekunder di Karantina...';
+    if (decisionParam === 'RETURN_TO_TRUCK') loadingTitle = 'Mengembalikan Kargo ke Truk Semula...';
 
     Swal.fire({
         title: loadingTitle,
@@ -823,7 +938,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
-    const idempKey = `IDEMP-${currentCargoData.id}-S${stage}-${avsecDecision}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const idempKey = `IDEMP-${currentCargoData.id}-S${stage}-${decisionParam}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     fetch('api/simulate.php', {
         method: 'POST',
@@ -835,7 +950,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
             cargo_id: currentCargoData.id,
             stage: stage,
             action: actionParam,
-            avsec_decision: avsecDecision,
+            avsec_decision: decisionParam,
             idempotency_key: idempKey
         })
     })
@@ -861,7 +976,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
                 currentUldsList = res.ulds;
             }
 
-            const resultIsSuspect = (avsecDecision === 'SUSPECT') || (stage === 4 && res.cargo && res.cargo.status === 'SUSPECT');
+            const resultIsSuspect = (res.cargo && res.cargo.status === 'SUSPECT');
             const resultIsCca = (stage === 5 && res.loadmaster_agent && res.loadmaster_agent.decision === 'CCA_AMENDMENT');
             const wasAlreadyLoaded = (currentCargoData && currentCargoData.status === 'LOADED');
             const resultIsStage7 = (stage === 7 && res.cargo && res.cargo.status === 'LOADED');
@@ -871,7 +986,13 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
             if (resultIsSuspect) {
                 iconType = 'warning';
                 btnColor = '#e11d48';
-                alertTitle = 'Peringatan AVSEC: SUSPECT!';
+                alertTitle = res.auto_screened_stage4
+                    ? 'Tahap 3 Selesai · AI Agent AVSEC: SUSPECT!'
+                    : 'Peringatan AI Agent AVSEC: SUSPECT!';
+            } else if (res.auto_screened_stage4) {
+                iconType = 'success';
+                btnColor = '#059669';
+                alertTitle = 'Tahap 3 Selesai · AI Agent AVSEC: CLEARED!';
             } else if (resultIsCca) {
                 iconType = 'warning';
                 btnColor = '#d97706';
@@ -880,7 +1001,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
                 iconType = 'success';
                 btnColor = '#059669';
                 alertTitle = 'Selesai & Terkirim ke Pesawat!';
-            } else if (avsecDecision === 'RETURN_TO_TRUCK') {
+            } else if (decisionParam === 'RETURN_TO_TRUCK') {
                 iconType = 'info';
                 btnColor = '#0f172a';
             }
@@ -936,10 +1057,13 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
                     return;
                 }
                 let nextView = stage;
-                if (!resultIsSuspect && (avsecDecision === 'CLEARED' || avsecDecision === 'RELEASE') && stage < 7) {
-                    nextView = stage + 1;
-                } else if (avsecDecision === 'RETURN_TO_TRUCK') {
+                const cargoStageAfter = res.cargo ? parseInt(res.cargo.current_stage || stage, 10) : stage;
+                if (res.auto_screened_stage4) {
+                    nextView = 4;
+                } else if (decisionParam === 'RETURN_TO_TRUCK') {
                     nextView = 1;
+                } else if (!resultIsSuspect && cargoStageAfter > stage && stage < 7) {
+                    nextView = stage + 1;
                 }
                 initSimulation(currentCargoData.id, nextView, currentSystemDashboard);
             });
@@ -1451,7 +1575,7 @@ function renderAuditTimeline(logs) {
 // =========================================================================
 
 function switchSystemDashboard(systemKey, updateUrl = true) {
-    const validKeys = ['all', 'tms', 'cms', 'avsec', 'load_balance'];
+    const validKeys = ['all', 'tms', 'cms', 'avsec', 'load_balance', 'flight_dispatch'];
     if (!validKeys.includes(systemKey)) systemKey = 'all';
     currentSystemDashboard = systemKey;
 
@@ -1488,7 +1612,8 @@ function switchSystemDashboard(systemKey, updateUrl = true) {
             'tms': 'Dashboard TMS (Tahap 1)',
             'cms': 'Dashboard CMS (Tahap 2-3)',
             'avsec': 'Dashboard AVSEC System (Tahap 4)',
-            'load_balance': 'Dashboard Load & Balance (Tahap 5-7)'
+            'load_balance': 'Dashboard Load & Balance (Tahap 5-6)',
+            'flight_dispatch': 'Dashboard Flight Dispatch, CEISA & ERP (Tahap 7)'
         };
         indicatorText.textContent = labelMap[systemKey] || 'Alur Terpadu End-to-End';
     }
@@ -1516,6 +1641,7 @@ function switchSystemDashboard(systemKey, updateUrl = true) {
         renderCMSDashboard(currentCargoData);
         renderAVSECDashboard(currentCargoData);
         renderLoadBalanceDashboard(currentCargoData);
+        renderFlightDispatchDashboard(currentCargoData);
     }
 }
 
@@ -2008,20 +2134,13 @@ function submitTMSCheckIn() {
     }
 
     const tms = getResolvedTmsData();
-    const dockInfo = dockLiveState[tms.dock_slot];
-    if (dockInfo && dockInfo.occupied && dockInfo.truckId !== tms.truck_id && dockInfo.plate !== tms.truck_plate) {
-        Swal.fire({
-            title: `${tms.dock_slot} Sedang Digunakan!`,
-            text: `Slot ${tms.dock_slot} sedang terisi armada ${dockInfo.plate}. Tunggu armada selesai bongkar atau daftarkan slot baru.`,
-            icon: 'warning',
-            confirmButtonColor: '#087F8A'
-        });
-        return;
-    }
+    const isPendingAutoDock = (!tms.dock_slot || tms.dock_slot === 'PENDING_TMS' || tms.dock_slot === 'AUTO');
 
     Swal.fire({
-        title: 'Verifikasi Truk di Gate TMS...',
-        text: `Memvalidasi kedatangan armada ${tms.truck_plate} di ${tms.dock_slot} (${tms.booking_code})...`,
+        title: 'Scan ANPR & TAS Gate Check-In...',
+        text: isPendingAutoDock
+            ? `Memvalidasi ${tms.truck_plate} (${tms.booking_code}) & mencari dock kosong di Terminal TMS...`
+            : `Memvalidasi kedatangan armada ${tms.truck_plate} di ${tms.dock_slot} (${tms.booking_code})...`,
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
@@ -2054,15 +2173,20 @@ function submitTMSCheckIn() {
             if (res.payload) currentMasterPayload = res.payload;
 
             const updatedTms = getResolvedTmsData();
+            const vmsInfo = res.driver_dispatch_instruction || {};
+            const vmsBoardText = vmsInfo.vms_gate_board || `${updatedTms.truck_plate} -> ${updatedTms.dock_slot}`;
             renderTMSDashboard(currentCargoData, updatedTms, recentTrucksList, totalTrucksCount);
 
             Swal.fire({
-                title: 'Truk Berhasil Diverifikasi di Gate TMS!',
+                title: 'Gerbang Terbuka · VMS LED Mengarahkan Supir!',
                 html: `
-                    <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-1.5 mt-2">
+                    <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-2 mt-2">
+                        <div class="p-2.5 rounded-lg bg-[#0D1C42] text-emerald-300 font-mono text-center font-extrabold tracking-wide border border-slate-700">
+                            📺 LED VMS GATE: ${escapeHtml(vmsBoardText)}
+                        </div>
                         <div class="flex justify-between items-center pb-1.5 border-b border-gray-200">
-                            <span class="text-slate-500 font-bold uppercase text-[10px]">Armada &amp; Dock</span>
-                            <span class="text-[#0D1C42] font-mono font-black text-sm">${escapeHtml(updatedTms.truck_plate)} (${escapeHtml(updatedTms.dock_slot)})</span>
+                            <span class="text-slate-500 font-bold uppercase text-[10px]">Armada &amp; Dock Alokasi</span>
+                            <span class="text-[#0D1C42] font-mono font-black text-sm">${escapeHtml(updatedTms.truck_plate)} &rarr; ${escapeHtml(updatedTms.dock_slot)}</span>
                         </div>
                         <div class="flex justify-between items-center text-[11px]">
                             <span class="text-slate-500">Nama Supir:</span>
@@ -2137,7 +2261,8 @@ function renderTMSDashboard(c, tmsData = currentTmsData, trucksList = recentTruc
         transEl.textContent = tms.transporter_company || '-';
         transEl.title = tms.transporter_company || '-';
     }
-    setElText('tms-view-dock', tms.dock_slot);
+    const isDockPending = (!tms.dock_slot || tms.dock_slot === 'PENDING_TMS' || tms.dock_slot === 'AUTO');
+    setElText('tms-view-dock', isDockPending ? 'AUTO TMS (Menunggu Gate)' : tms.dock_slot);
     setElText('tms-view-booking', tms.booking_code);
     setElText('tms-view-truck-id', tms.truck_id);
     setElText('tms-view-arrival', tms.arrival_time);
@@ -2150,6 +2275,22 @@ function renderTMSDashboard(c, tmsData = currentTmsData, trucksList = recentTruc
 
     const stage = parseInt(c.current_stage || 1);
     const gateVerified = (stage >= 2 || (tms.status && tms.status !== 'SCHEDULED'));
+
+    const vmsTxtEl = document.getElementById('tms-driver-vms-text');
+    const vmsBdgEl = document.getElementById('tms-driver-vms-badge');
+    if (vmsTxtEl && vmsBdgEl) {
+        if (gateVerified && !isDockPending) {
+            vmsTxtEl.textContent = `✓ [ANPR + TAS] ${tms.truck_plate || 'TRUK'} -> SILAKAN MASUK KE ${tms.dock_slot} (Booking: ${tms.booking_code || '-'})`;
+            vmsTxtEl.className = 'font-mono font-bold text-emerald-300 text-xs block mt-0.5';
+            vmsBdgEl.textContent = 'VMS LED AKTIF';
+            vmsBdgEl.className = 'text-[9.5px] font-mono px-2.5 py-1 rounded-lg bg-emerald-900/70 text-emerald-200 border border-emerald-500/40 font-bold shrink-0';
+        } else {
+            vmsTxtEl.textContent = `Booking ${tms.booking_code || '-'} (${tms.truck_plate || 'Truk'}) — Dock kosong dialokasikan & tampil di LED Gerbang saat truk tiba.`;
+            vmsTxtEl.className = 'font-mono font-bold text-amber-300 text-xs block mt-0.5';
+            vmsBdgEl.textContent = 'PRE-GATE (TAS)';
+            vmsBdgEl.className = 'text-[9.5px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 font-bold shrink-0';
+        }
+    }
 
     const stageBadge = document.getElementById('tms-cargo-stage-badge');
     if (stageBadge) {
@@ -2930,6 +3071,66 @@ function renderAVSECDashboard(c) {
     }
     renderAvsecAgentPanelBox(currentAgentDecision);
 
+    const autoStatusPanel = document.getElementById('avsec-auto-status-panel');
+    if (autoStatusPanel) {
+        const engineTag = escapeHtml((currentAgentDecision && currentAgentDecision.engine) ? currentAgentDecision.engine : 'Hybrid AI AVSEC');
+        if (isSuspect) {
+            autoStatusPanel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-rose-800 font-bold">
+                        <i class="fa-solid fa-robot text-rose-600"></i>
+                        <span>AI Agent AVSEC (${engineTag}) mendeteksi anomali dari data input &rarr; Status SUSPECT (Karantina Zone 3B).</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-rose-700 border border-rose-200">OTONOM · SUSPECT</span>
+                </div>
+            `;
+        } else if (isReturned) {
+            autoStatusPanel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-slate-800 font-bold">
+                        <i class="fa-solid fa-truck-arrow-right text-slate-600"></i>
+                        <span>Kargo telah ditolak dan dikembalikan ke truk pengangkut asal (${escapeHtml(c.truck_plate || '-')}).</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-300">EXPELLED</span>
+                </div>
+            `;
+        } else if (isCleared) {
+            autoStatusPanel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2 text-emerald-900 font-bold">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                        <span>Screening AI Agent AVSEC (${engineTag}) selesai otonom &rarr; Status CLEARED &amp; CSD resmi diterbitkan.</span>
+                    </div>
+                    <button type="button" onclick="switchSystemDashboard('load_balance'); selectStageView(5);" class="px-3.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                        <span>Lanjut ke Load &amp; Balance (Tahap 5)</span>
+                    </button>
+                </div>
+            `;
+        } else if (stage < 4) {
+            autoStatusPanel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-amber-900 font-semibold">
+                        <i class="fa-solid fa-hourglass-half text-amber-600"></i>
+                        <span>Menunggu validasi Tahap 1-3 (CMS). AI Agent AVSEC akan berjalan otomatis segera setelah kargo memasuki Tahap 4.</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-amber-800 border border-amber-200">AUTO ON STAGE 4</span>
+                </div>
+            `;
+        } else {
+            autoStatusPanel.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-violet-50 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-violet-900 font-bold">
+                        <i class="fa-solid fa-spinner fa-spin text-violet-600"></i>
+                        <span>AI Agent AVSEC sedang menganalisis data manifes &amp; X-Ray secara otonom (tanpa klik manual)...</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-violet-700 border border-violet-200">SCREENING...</span>
+                </div>
+            `;
+            maybeAutoRunAvsecStage4(c);
+        }
+    }
+
     if (jsonDisplay) jsonDisplay.textContent = JSON.stringify(avsecJson, null, 2);
     const avsecDisp = document.getElementById('avsecPayloadDisplay');
     if (avsecDisp) avsecDisp.textContent = JSON.stringify(avsecJson, null, 2);
@@ -3146,7 +3347,7 @@ function renderLoadBalanceDashboard(c) {
             "thermal_zone": lbThermalZone,
             "rack_cell_assigned": `ASRS-${uldType.slice(0, 3)}-${String(c.id || '01').slice(-2)}`
         },
-        "aircraft_flight_criteria": {
+        "weight_and_balance_envelope": {
             "aircraft_model": aircraftType,
             "flight_number": flightNum,
             "max_aircraft_payload_capacity_kg": maxAircraftPayloadKg,
@@ -3155,22 +3356,7 @@ function renderLoadBalanceDashboard(c) {
             "center_of_gravity_mac": (currentLoadmasterDecision && currentLoadmasterDecision.cg_mac) ? currentLoadmasterDecision.cg_mac : 28.4,
             "safe_cg_envelope": "18.0% - 34.0% MAC",
             "flight_trim_status": "OPTIMAL_SAFETY_TRIM",
-            "electronic_loadsheet": (c.status === 'LOADED') ? "ISSUED_TO_EFB_COCKPIT" : "PENDING_FINAL_DISPATCH"
-        },
-        "customs_ceisa_40": {
-            "portal": isIntlFlight ? "CEISA 4.0 Bea Cukai RI (NPE/PEB)" : "Domestik Non-Kepabeanan",
-            "customs_ref": ceisaRefLb,
-            "status": isIntlFlight ? "SPPB_NPE_GRANTED" : "EXEMPT_DOMESTIC_VERIFIED"
-        },
-        "erp_finance_settlement": {
-            "invoice_number": erpInvLb,
-            "chargeable_weight_kg": chargeableWt,
-            "is_heavy_cargo": isHea,
-            "heavy_cargo_surcharge_idr": heavySurchargeIdr,
-            "e_cca_adjustment_required": !isWithinTolerance,
-            "additional_payment_notification": heaPayFlag,
-            "total_charges_idr": erpTotalLb,
-            "settlement_status": (c.status === 'LOADED') ? "POSTED_AUTO_INVOICE" : (heaPayFlag ? "AWAITING_HEA_SURCHARGE_PAYMENT" : "READY_FOR_POSTING")
+            "ready_for_stage7_dispatch": (parseInt(c.current_stage || 1, 10) >= 7)
         }
     };
 
@@ -3195,6 +3381,11 @@ function renderLoadBalanceDashboard(c) {
         cgEl.textContent = `${cgMac}% MAC (Safe)`;
     }
 
+    const wcsThermalEl = document.getElementById('lb-wcs-thermal');
+    if (wcsThermalEl) {
+        wcsThermalEl.textContent = lbThermalZone;
+    }
+
     const isLoaded = (c.status === 'LOADED');
     const stageNum = parseInt(c.current_stage || 1);
 
@@ -3205,97 +3396,52 @@ function renderLoadBalanceDashboard(c) {
         if (isLoaded) {
             fOpsBadge.className = 'text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-300 font-bold flex items-center gap-1.5';
             fOpsDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-            fOpsText.textContent = '✓ Terkirim ke Kokpit & Flight Ops (Selesai)';
+            fOpsText.textContent = '✓ Tahap 5-6 Selesai · Lanjut Tahap 7';
+        } else if (stageNum >= 7) {
+            fOpsBadge.className = 'text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-300 font-bold flex items-center gap-1.5';
+            fOpsDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            fOpsText.textContent = '✓ ULD & CoG Siap · Masuk Flight Dispatch';
         } else if (stageNum >= 5) {
             fOpsBadge.className = 'text-xs font-mono text-[#087F8A] bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200 font-bold flex items-center gap-1.5';
             fOpsDot.className = 'w-2 h-2 rounded-full bg-teal-500 animate-ping';
-            fOpsText.textContent = stageNum === 7 ? 'Siap Kirim Manifes (Tahap 7)' : 'Proses Load & Balance Aktif';
+            fOpsText.textContent = 'Proses Scale & ULD Build-Up Aktif';
         } else {
             fOpsBadge.className = 'text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5';
             fOpsDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-            fOpsText.textContent = 'Menunggu Penimbangan & ULD';
+            fOpsText.textContent = 'Menunggu Penimbangan (Tahap 5)';
         }
     }
 
     const lbStatusTag = document.getElementById('lb-json-status-tag');
     if (lbStatusTag) {
-        if (isLoaded) {
+        if (stageNum >= 7) {
             lbStatusTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/80 font-bold';
-            lbStatusTag.textContent = 'DISPATCHED · SENT TO COCKPIT (LOADED)';
+            lbStatusTag.textContent = 'ULD BUILT & COG LOCKED (STAGE 5-6 OK)';
         } else {
             lbStatusTag.className = 'text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80';
-            lbStatusTag.textContent = 'SCALE SYNC ACTIVE';
+            lbStatusTag.textContent = 'SCALE & ULD SYNC ACTIVE';
         }
     }
 
-    const lsEl = document.getElementById('lb-loadsheet-status');
-    if (lsEl) {
-        if (isLoaded) {
-            lsEl.textContent = 'Terkirim ke Kokpit (SENT)';
-            lsEl.className = 'text-emerald-700 font-mono font-bold';
-        } else {
-            lsEl.textContent = stageNum >= 7 ? 'Siap Dikirim' : 'Menunggu Finalisasi';
-            lsEl.className = 'text-amber-600 font-mono';
-        }
-    }
-
-    const s7Banner = document.getElementById('lb-stage7-completed-banner');
-    const s7Detail = document.getElementById('lb-stage7-completed-detail');
-    const ceisaErpBox = document.getElementById('lb-ceisa-erp-badges');
-    if (s7Banner) {
-        if (isLoaded) {
-            s7Banner.classList.remove('hidden');
-            if (s7Detail) {
-                s7Detail.textContent = `Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) ${flightNum} & ULD ${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg) sudah dimuat ke pesawat.`;
-            }
-            if (ceisaErpBox) {
-                const ccaBadge = !isWithinTolerance
-                    ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold">e-CCA Diterbitkan</span>'
-                    : '';
-                const heaBadgeS7 = heaPayFlag
-                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-bold">HEA +Rp ${heavySurchargeIdr.toLocaleString('id-ID')}</span>`
-                    : '';
-                ceisaErpBox.innerHTML = `
-                    <span class="px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">CEISA 4.0: ${escapeHtml(ceisaRefLb)}</span>
-                    <span class="px-2 py-0.5 rounded bg-white text-[#087F8A] border border-teal-200 text-[10px] font-mono font-bold">${escapeHtml(erpInvLb)} &middot; Rp ${erpTotalLb.toLocaleString('id-ID')}</span>
-                    ${ccaBadge}
-                    ${heaBadgeS7}
-                `;
+    const s6Banner = document.getElementById('lb-stage6-ready-banner');
+    const s6Detail = document.getElementById('lb-stage6-ready-detail');
+    if (s6Banner) {
+        if (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK') {
+            s6Banner.classList.remove('hidden');
+            if (s6Detail) {
+                s6Detail.textContent = `ULD ${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg, Zona ${lbThermalZone}) sudah terkunci dengan CoG aman. Silakan lanjut ke Flight Dispatch (Tahap 7).`;
             }
         } else {
-            s7Banner.classList.add('hidden');
-            if (ceisaErpBox) ceisaErpBox.innerHTML = '';
+            s6Banner.classList.add('hidden');
         }
     }
 
-    const btnStage7 = document.getElementById('lb-btn-finalize-stage7');
-    if (btnStage7) {
-        if (isLoaded) {
-            btnStage7.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer';
-            btnStage7.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i><span>Sudah Terkirim &amp; Dimuat (Selesai)</span>';
-        } else {
-            btnStage7.className = 'px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer';
-            btnStage7.innerHTML = '<i class="fa-solid fa-plane-departure mr-1.5"></i><span>Finalisasi Manifes (Tahap 7)</span>';
-        }
-    }
-
-    const btnOpenLive = document.getElementById('lb-btn-open-live');
-    const lblOpenLive = document.getElementById('lb-btn-open-live-label');
-    if (btnOpenLive) {
-        const canSendOrOpen = isLoaded || (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK');
-        btnOpenLive.disabled = !canSendOrOpen;
-        if (lblOpenLive) {
-            if (isLoaded) {
-                lblOpenLive.textContent = 'Buka Simulasi Live (All-in-One)';
-                btnOpenLive.title = 'Semua 7 tahap selesai — buka visualisasi Simulasi Live 3D untuk kargo ini';
-            } else if (canSendOrOpen) {
-                lblOpenLive.textContent = 'Kirim & Buka Simulasi Live (All-in-One)';
-                btnOpenLive.title = 'Kirim Electronic Loadsheet (Tahap 7) & otomatis buka Simulasi Live 3D';
-            } else {
-                lblOpenLive.textContent = 'Kirim & Buka Simulasi Live (Tersedia di Tahap 7)';
-                btnOpenLive.title = 'Selesaikan Tahap 1 s/d 6 terlebih dahulu sebelum membuka Simulasi Live';
-            }
-        }
+    const btnGoDispatch = document.getElementById('lb-btn-go-dispatch');
+    if (btnGoDispatch) {
+        const canDispatch = isLoaded || (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK');
+        btnGoDispatch.className = canDispatch
+            ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
+            : 'px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer';
     }
 
     if (Array.isArray(currentUldsList) && currentUldsList.length) {
@@ -3308,6 +3454,258 @@ function renderLoadBalanceDashboard(c) {
     if (streamDisp) streamDisp.textContent = JSON.stringify(lbJson, null, 2);
     const lbDisp = document.getElementById('lbPayloadDisplay');
     if (lbDisp) lbDisp.textContent = JSON.stringify(lbJson, null, 2);
+}
+
+function renderFlightDispatchDashboard(c) {
+    if (!c) return;
+    const declaredWt = parseFloat(c.declared_weight_kg || 150.0);
+    const actualWt = c.actual_weight_kg ? parseFloat(c.actual_weight_kg) : (parseInt(c.current_stage || 1, 10) >= 6 ? declaredWt : 0.0);
+    const displayWt = actualWt > 0 ? actualWt : declaredWt;
+    const diff = displayWt - declaredWt;
+    const isWithinTolerance = declaredWt > 0 ? (Math.abs(diff / declaredWt) <= 0.05) : true;
+    const volCbm = parseFloat(c.volume_cbm || currentLoadmasterDecision?.volume_cbm || currentMasterPayload?.cargo_identity?.volume_cbm || 0)
+        || +(Math.max(0.15, ((parseInt(c.quantity || 1, 10) * 0.012) + (displayWt / 450.0))).toFixed(2));
+    const volumetricWt = +(volCbm * 166.67).toFixed(1);
+    const chargeableWt = +Math.max(displayWt, volumetricWt).toFixed(1);
+    const heavyByVolume = volCbm >= 0.90;
+    const heavyByWeight = declaredWt >= 150.0 || displayWt >= 150.0;
+    const isHea = heavyByVolume || heavyByWeight || !!(currentLoadmasterDecision && currentLoadmasterDecision.is_hea);
+    const payNotif = (currentLoadmasterDecision && currentLoadmasterDecision.payment_notification)
+        || currentMasterPayload?.virtual_hardware_layer1_feed?.smart_floor_scale?.payment_notification
+        || null;
+    const heavySurchargeIdr = isHea
+        ? (payNotif && payNotif.amount_idr ? parseInt(payNotif.amount_idr, 10) : (250000 + Math.round(Math.max(0, chargeableWt - 150) * 500)))
+        : 0;
+
+    const uldType = (c.uld_type || 'AKE').toUpperCase();
+    const tareWt = (uldType === 'PMC') ? 110.0 : 75.0;
+    const grossUldWt = displayWt + tareWt;
+    const flightNum = c.flight_number || 'GA-707';
+    const aircraftType = c.aircraft_type || (flightNum === 'SQ-801' ? 'Boeing 777F' : 'Boeing 737-800F');
+    const lbDest = c.flight_destination || ((c.consignee && /singapore|sg/i.test(c.consignee)) ? 'SIN' : 'DPS');
+    const commUpper = (c.commodity_type || 'GENERAL').toUpperCase();
+    const coldChainFeeIdr = (commUpper === 'PHARMA') ? 350000 : 0;
+    const isIntlFlight = (/SIN/i.test(lbDest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+
+    const mS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload)
+        ? currentMasterPayload.stages['7'].request_payload
+        : null;
+    const mS7Resp = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].response_payload)
+        ? currentMasterPayload.stages['7'].response_payload
+        : null;
+
+    const isLoaded = (c.status === 'LOADED');
+    const stageNum = parseInt(c.current_stage || 1, 10);
+    const canDispatch = isLoaded || (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK');
+
+    const loadsheetNo = (mS7Req && mS7Req.loadsheet_number)
+        ? mS7Req.loadsheet_number
+        : `LS-${flightNum.replace(/[^A-Z0-9]/gi, '')}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+    const ceisaRef = (mS7Req && mS7Req.customs_ceisa_40 && mS7Req.customs_ceisa_40.document_number)
+        ? mS7Req.customs_ceisa_40.document_number
+        : ((isIntlFlight ? 'NPE-CEISA4-' : 'REL-DOM-') + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + (String(c.id || '').slice(-5) || '00001'));
+    const erpInv = (mS7Req && mS7Req.erp_finance_settlement && mS7Req.erp_finance_settlement.invoice_number)
+        ? mS7Req.erp_finance_settlement.invoice_number
+        : `INV-ERP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(c.id || '').slice(-5) || '00001'}`;
+    const erpTotal = (mS7Req && mS7Req.erp_finance_settlement && mS7Req.erp_finance_settlement.total_amount_idr)
+        ? parseInt(mS7Req.erp_finance_settlement.total_amount_idr, 10)
+        : Math.round((chargeableWt * 1850) + coldChainFeeIdr + heavySurchargeIdr);
+    const heaPayFlag = isHea || (payNotif && payNotif.required);
+
+    // Header status badge
+    const fdBadge = document.getElementById('fd-dispatch-status-badge');
+    const fdDot = document.getElementById('fd-dispatch-dot');
+    const fdText = document.getElementById('fd-dispatch-text');
+    if (fdBadge && fdDot && fdText) {
+        if (isLoaded) {
+            fdBadge.className = 'text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-300 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            fdText.textContent = '✓ LOADED · EFB, CEISA & ERP Terkirim';
+        } else if (canDispatch) {
+            fdBadge.className = 'text-xs font-mono text-[#087F8A] bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-teal-500 animate-ping';
+            fdText.textContent = 'Siap Finalisasi Manifes (Tahap 7)';
+        } else {
+            fdBadge.className = 'text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            fdText.textContent = 'Menunggu Tahap 6 (Build-Up ULD)';
+        }
+    }
+
+    // KPI Cards
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('fd-kpi-loadsheet', isLoaded ? loadsheetNo : (canDispatch ? `${loadsheetNo} (Draft)` : 'Menunggu Tahap 7'));
+    setTxt('fd-kpi-ceisa', ceisaRef);
+    setTxt('fd-kpi-ceisa-sub', isIntlFlight ? 'Ekspor CEISA 4.0 (NPE/PEB)' : 'Pelepasan Domestik');
+    setTxt('fd-kpi-erp-total', `Rp ${erpTotal.toLocaleString('id-ID')}`);
+    setTxt('fd-kpi-erp-inv', erpInv);
+    setTxt('fd-kpi-flight', `${flightNum} (${lbDest})`);
+    setTxt('fd-kpi-aircraft-status', `${aircraftType} · ${isLoaded ? 'LOADED' : (canDispatch ? 'READY RAMP' : 'PENDING ULD')}`);
+
+    // 3 Dedicated Stage 7 Cards
+    setTxt('fd-loadsheet-code', isLoaded ? loadsheetNo : (canDispatch ? `${loadsheetNo}` : 'LS-PENDING'));
+    setTxt('fd-flight-route', `CGK -> ${lbDest}`);
+    setTxt('fd-uld-loaded', `${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg)`);
+    const efbStatusEl = document.getElementById('fd-efb-status');
+    const efbBadgeEl = document.getElementById('fd-efb-badge');
+    if (efbStatusEl) {
+        efbStatusEl.textContent = isLoaded ? 'TERKIRIM KE KOKPIT' : (canDispatch ? 'SIAP KIRIM' : 'MENUNGGU ULD');
+        efbStatusEl.className = isLoaded ? 'text-emerald-700 font-mono font-bold' : 'text-amber-600 font-mono';
+    }
+    if (efbBadgeEl) {
+        efbBadgeEl.textContent = isLoaded ? 'SENT TO EFB' : (canDispatch ? 'DRAFT READY' : 'LOCKED');
+        efbBadgeEl.className = isLoaded
+            ? 'text-[9px] font-bold px-2 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'text-[9px] font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200';
+    }
+
+    setTxt('fd-ceisa-doc', ceisaRef);
+    setTxt('fd-ceisa-portal', isIntlFlight ? 'CEISA 4.0 (Bea Cukai)' : 'Domestik CGK-DPS');
+    setTxt('fd-ceisa-status', isIntlFlight ? 'SPPB_NPE_GRANTED' : 'DOMESTIC_VERIFIED');
+    const ceisaBadgeEl = document.getElementById('fd-ceisa-badge');
+    if (ceisaBadgeEl) ceisaBadgeEl.textContent = isIntlFlight ? 'INTL NPE' : 'DOMESTIC';
+
+    setTxt('fd-erp-total-detail', `Rp ${erpTotal.toLocaleString('id-ID')}`);
+    setTxt('fd-erp-invoice', erpInv);
+    setTxt('fd-erp-chargeable', `${chargeableWt.toFixed(1)} kg`);
+    const surParts = [];
+    if (coldChainFeeIdr > 0) surParts.push(`Cold Rp ${(coldChainFeeIdr / 1000).toFixed(0)}k`);
+    if (heaPayFlag && heavySurchargeIdr > 0) surParts.push(`HEA Rp ${heavySurchargeIdr.toLocaleString('id-ID')}`);
+    setTxt('fd-erp-surcharges', surParts.length ? surParts.join(' + ') : 'Reguler');
+    const erpBadgeEl = document.getElementById('fd-erp-badge');
+    if (erpBadgeEl) {
+        erpBadgeEl.textContent = isLoaded ? 'POSTED' : (heaPayFlag ? 'HEA + e-CCA' : 'READY');
+        erpBadgeEl.className = isLoaded
+            ? 'text-[9px] font-bold px-2 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200'
+            : (heaPayFlag
+                ? 'text-[9px] font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200'
+                : 'text-[9px] font-bold px-2 py-0.5 rounded border bg-slate-100 text-slate-700 border-gray-200');
+    }
+
+    // Stream tags & banners
+    const fdStatusTag = document.getElementById('fd-json-status-tag');
+    const fdPing = document.getElementById('fd-json-indicator-ping');
+    const fdDotEl = document.getElementById('fd-json-indicator-dot');
+    if (fdStatusTag) {
+        if (isLoaded) {
+            fdStatusTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/80 font-bold';
+            fdStatusTag.textContent = 'DISPATCHED · LOADED & SETTLED';
+            if (fdPing) fdPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+            if (fdDotEl) fdDotEl.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+        } else if (canDispatch) {
+            fdStatusTag.className = 'text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80';
+            fdStatusTag.textContent = 'READY FOR FINAL DISPATCH';
+        } else {
+            fdStatusTag.className = 'text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80';
+            fdStatusTag.textContent = 'AWAITING STAGE 5-6 COMPLETION';
+        }
+    }
+
+    const waitBanner = document.getElementById('fd-waiting-banner');
+    if (waitBanner) {
+        if (!isLoaded && !canDispatch) waitBanner.classList.remove('hidden');
+        else waitBanner.classList.add('hidden');
+    }
+
+    const fdDoneBanner = document.getElementById('fd-stage7-completed-banner');
+    const fdDoneDetail = document.getElementById('fd-stage7-completed-detail');
+    const fdBadgesBox = document.getElementById('fd-ceisa-erp-badges');
+    if (fdDoneBanner) {
+        if (isLoaded) {
+            fdDoneBanner.classList.remove('hidden');
+            if (fdDoneDetail) {
+                fdDoneDetail.textContent = `Electronic Loadsheet ${loadsheetNo} terkirim ke Kokpit (EFB) ${flightNum} & ULD ${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg) telah dimuat ke pesawat.`;
+            }
+            if (fdBadgesBox) {
+                const ccaBadge = !isWithinTolerance
+                    ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-mono font-bold">e-CCA Diterbitkan</span>'
+                    : '';
+                const heaBadgeS7 = heaPayFlag
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-mono font-bold">HEA +Rp ${heavySurchargeIdr.toLocaleString('id-ID')}</span>`
+                    : '';
+                fdBadgesBox.innerHTML = `
+                    <span class="px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">CEISA 4.0: ${escapeHtml(ceisaRef)}</span>
+                    <span class="px-2 py-0.5 rounded bg-white text-[#087F8A] border border-teal-200 text-[10px] font-mono font-bold">${escapeHtml(erpInv)} &middot; Rp ${erpTotal.toLocaleString('id-ID')}</span>
+                    ${ccaBadge}
+                    ${heaBadgeS7}
+                `;
+            }
+        } else {
+            fdDoneBanner.classList.add('hidden');
+            if (fdBadgesBox) fdBadgesBox.innerHTML = '';
+        }
+    }
+
+    const fdBtnStage7 = document.getElementById('fd-btn-finalize-stage7');
+    if (fdBtnStage7) {
+        fdBtnStage7.disabled = !canDispatch;
+        if (isLoaded) {
+            fdBtnStage7.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer';
+            fdBtnStage7.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i><span>Sudah Terkirim &amp; Dimuat (Selesai)</span>';
+        } else {
+            fdBtnStage7.className = 'px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none';
+            fdBtnStage7.innerHTML = '<i class="fa-solid fa-plane-departure mr-1.5"></i><span>Finalisasi Manifes, CEISA &amp; ERP (Tahap 7)</span>';
+        }
+    }
+
+    const fdBtnLive = document.getElementById('fd-btn-open-live');
+    const fdLblLive = document.getElementById('fd-btn-open-live-label');
+    if (fdBtnLive) {
+        fdBtnLive.disabled = !canDispatch;
+        if (fdLblLive) {
+            if (isLoaded) {
+                fdLblLive.textContent = 'Buka Simulasi Live 3D (Boeing 777F)';
+            } else if (canDispatch) {
+                fdLblLive.textContent = 'Kirim & Buka Simulasi Live 3D';
+            } else {
+                fdLblLive.textContent = 'Kirim & Buka Simulasi Live (Tersedia di Tahap 7)';
+            }
+        }
+    }
+
+    const fdJson = {
+        "event_type": "FLIGHT_MANIFEST_FINALIZATION",
+        "protocol": "IATA_ELECTRONIC_LOADSHEET_AND_CEISA_ERP",
+        "timestamp": new Date().toISOString(),
+        "cargo_identity": {
+            "cargo_id": c.id,
+            "awb_number": c.awb_number,
+            "sscc": c.sscc,
+            "commodity_type": c.commodity_type,
+            "chargeable_weight_kg": chargeableWt
+        },
+        "flight_and_efb": {
+            "flight_number": flightNum,
+            "aircraft_type": aircraftType,
+            "route": `CGK -> ${lbDest}`,
+            "loadsheet_number": loadsheetNo,
+            "uld_code": c.uld_code || 'AKE-12345-GA',
+            "gross_uld_weight_kg": parseFloat(grossUldWt.toFixed(1)),
+            "electronic_loadsheet_status": isLoaded ? "SENT_TO_COCKPIT_EFB" : (canDispatch ? "READY_FOR_EFB_DISPATCH" : "PENDING_ULD_ALLOCATION")
+        },
+        "customs_ceisa_40": mS7Req && mS7Req.customs_ceisa_40 ? mS7Req.customs_ceisa_40 : {
+            "portal": isIntlFlight ? "CEISA 4.0 Bea Cukai RI (NPE/PEB)" : "Domestik Non-Kepabeanan",
+            "document_number": ceisaRef,
+            "customs_status": isIntlFlight ? "SPPB_NPE_GRANTED" : "EXEMPT_DOMESTIC_VERIFIED"
+        },
+        "erp_finance_settlement": mS7Req && mS7Req.erp_finance_settlement ? mS7Req.erp_finance_settlement : {
+            "invoice_number": erpInv,
+            "chargeable_weight_kg": chargeableWt,
+            "cold_chain_surcharge_idr": coldChainFeeIdr,
+            "heavy_cargo_surcharge_idr": heavySurchargeIdr,
+            "total_amount_idr": erpTotal,
+            "payment_status": isLoaded ? "AUTO_BILLED_TO_SHIPPER" : (heaPayFlag ? "INCLUDES_HEA_SURCHARGE" : "READY_FOR_POSTING")
+        },
+        "dispatch_response": mS7Resp || {
+            "workflow_completed": isLoaded,
+            "aircraft_ramp_status": isLoaded ? "LOADED_AND_READY_FOR_PUSHBACK" : "STAGED_AT_AIRSIDE"
+        }
+    };
+
+    const fdStreamEl = document.getElementById('fd-json-stream-display');
+    if (fdStreamEl) fdStreamEl.textContent = JSON.stringify(fdJson, null, 2);
+    const fdDispEl = document.getElementById('fdPayloadDisplay');
+    if (fdDispEl) fdDispEl.textContent = JSON.stringify(fdJson, null, 2);
 }
 
 function renderUldContainersTable(ulds) {
@@ -3891,8 +4289,8 @@ async function runIdempotencyDuplicateTest() {
     const safeStage = (cargoStatus === 'LOADED')
         ? 7
         : (cargoStatus === 'SUSPECT' ? 4 : Math.max(1, parseInt(currentCargoData.current_stage || 1, 10)));
-    const decision = (cargoStatus === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
-    const actionName = (decision === 'SUSPECT') ? 'force_suspect' : 'advance';
+    const decision = (safeStage === 4) ? 'AUTO' : 'CLEARED';
+    const actionName = 'advance';
     const testKey = `IDEMP-LAB-${currentCargoData.id}-S${safeStage}-${Date.now()}`;
 
     Swal.fire({

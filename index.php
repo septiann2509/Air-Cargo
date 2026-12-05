@@ -159,7 +159,7 @@ $companyShort   = 'AC';
         </a>
     </nav>
 
-    <!-- Right Controls: Language Selector & Auth Portal -->
+    <!-- Right Controls: Language Selector & Direct Dashboard Access -->
     <div class="flex items-center gap-1.5 2xl:gap-2 flex-shrink-0">
         
         <!-- Language Switcher Pill (Compact) -->
@@ -168,21 +168,11 @@ $companyShort   = 'AC';
             <button id="lang-en" class="px-2 py-0.5 rounded-md text-white/80 hover:text-white text-xs">EN</button>
         </div>
 
-        <!-- Auth Button / User Status -->
-        <?php if ($user): ?>
-            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/15 backdrop-blur-md border border-white/25 text-xs text-white flex-shrink-0 whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-                <span class="font-bold text-white max-w-[105px] xl:max-w-[130px] 2xl:max-w-none truncate" title="<?= htmlspecialchars($user['full_name']) ?>"><?= htmlspecialchars($user['full_name']) ?></span>
-                <a href="logout.php" title="Keluar" class="ml-1 text-white/70 hover:text-white transition-colors">
-                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                </a>
-            </div>
-        <?php else: ?>
-            <a href="login.php" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#04AFBF] hover:bg-[#087F8A] text-white text-xs font-extrabold shadow-md transition-all whitespace-nowrap">
-                <i class="fa-solid fa-lock text-xs"></i>
-                <span>Masuk Portal</span>
-            </a>
-        <?php endif; ?>
+        <!-- Direct Access CTA (No Login Required) -->
+        <a href="dashboard.php" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#04AFBF] hover:bg-[#087F8A] text-white text-xs font-extrabold shadow-md transition-all whitespace-nowrap">
+            <i class="fa-solid fa-chart-pie text-xs"></i>
+            <span>Dashboard</span>
+        </a>
 
         <!-- Mobile Menu Toggle Button -->
         <button id="mobile-toggle" class="xl:hidden p-2 text-white hover:text-teal-200 text-lg focus:outline-none" aria-label="Toggle Navigation">

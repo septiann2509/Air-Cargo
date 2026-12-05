@@ -13,14 +13,47 @@ if ($method !== 'POST') {
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 $cargoId = $input['cargo_id'] ?? '';
 $targetStage = (int)($input['stage'] ?? 0);
-$actionType = $input['action'] ?? 'advance'; // 'advance' | 'auto_run' | 'force_suspect' | 'simulate_exception'
+$actionType = $input['action'] ?? 'advance'; // 'advance' | 'auto_run' | 'force_suspect' | 'simulate_exception' | 'load_aircraft_slot' | 'aircraft_depart' | 'aircraft_new_flight'
 $idempKey = trim((string)($_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ($input['idempotency_key'] ?? '')));
+
+$db = getDb();
+
+if ($actionType === 'load_aircraft_slot') {
+    ensureAircraftHoldSchema($db);
+    $slotRes = assignCargoToAircraftHoldSlot($db, [
+        'cargo_id'       => $cargoId ?: null,
+        'uld_code'       => $input['uld_code'] ?? '',
+        'awb_number'     => $input['awb_number'] ?? ('126-' . random_int(10000000, 99999999)),
+        'description'    => $input['description'] ?? 'Kargo Kontainer ULD Boeing 777F',
+        'weight_kg'      => (float)($input['weight_kg'] ?? 450.0),
+        'is_demo'        => !empty($input['is_demo']),
+        'reject_if_full' => !empty($input['reject_if_full']),
+    ]);
+    jsonResponse([
+        'success'        => empty($slotRes['full']),
+        'full'           => !empty($slotRes['full']),
+        'already_stowed' => !empty($slotRes['already_stowed']),
+        'slot_no'        => $slotRes['slot_no'] ?? null,
+        'slot_code'      => $slotRes['slot_code'] ?? null,
+        'aircraft_hold'  => $slotRes['aircraft_hold'] ?? getActiveAircraftHoldState($db),
+        'message'        => !empty($slotRes['full']) ? 'Palka pesawat aktif sudah penuh (6/6 ULD).' : 'ULD tersimpan ke slot palka pesawat aktif.',
+    ]);
+}
+
+if ($actionType === 'aircraft_depart' || $actionType === 'aircraft_new_flight') {
+    $holdState = departActiveAircraftFlight($db, true);
+    jsonResponse([
+        'success'       => true,
+        'aircraft_hold' => $holdState,
+        'message'       => ($actionType === 'aircraft_depart')
+            ? 'Penerbangan telah berangkat (DEPARTED). Pesawat Boeing 777F kosong baru siap di Stand 12R (0/6 ULD).'
+            : 'Pesawat Boeing 777F baru dibuka di Stand 12R (0/6 ULD).',
+    ]);
+}
 
 if (!$cargoId) {
     jsonResponse(['success' => false, 'message' => 'Cargo ID is required'], 400);
 }
-
-$db = getDb();
 
 // Real Idempotency-Key Guard (Mencegah duplicate write / double weight calculation)
 if ($idempKey !== '' && in_array($actionType, ['advance', 'force_suspect'], true)) {
@@ -79,13 +112,17 @@ try {
         $startStage = ($cargo['status'] === 'LOADED') ? 1 : max(1, (int)$cargo['current_stage']);
         $failedMessage = null;
         for ($s = $startStage; $s <= 7; $s++) {
-            $res = executeStage($db, $cargoId, $s, 'CLEARED', $input);
+            $stepOpts = $input;
+            if ($s === 3) {
+                $stepOpts['skip_auto_avsec'] = true;
+            }
+            $res = executeStage($db, $cargoId, $s, 'AUTO', $stepOpts);
             $results[] = $res;
             if (!$res['success']) {
                 $failedMessage = $res['message'] ?? 'Simulasi terhenti pada tahap ' . $s;
                 break;
             }
-            if ($s === 4 && (($res['cargo']['status'] ?? '') === 'SUSPECT')) {
+            if ($s === 4 && in_array(($res['cargo']['status'] ?? ''), ['SUSPECT', 'RETURNED_TO_TRUCK'], true)) {
                 break;
             }
         }
@@ -130,8 +167,9 @@ try {
             'history'          => $results
         ]);
     } else {
-        // Jalankan single stage tertentu (tanpa re-entry input)
-        $suspectParam = ($actionType === 'force_suspect') ? 'SUSPECT' : ($input['avsec_decision'] ?? 'CLEARED');
+        // Jalankan single stage tertentu — keputusan Stage 4 hanya otonom AI ('AUTO') atau SOP Karantina ('RELEASE'/'RETURN_TO_TRUCK')
+        $rawDecision = strtoupper(trim((string)($input['avsec_decision'] ?? 'AUTO')));
+        $suspectParam = in_array($rawDecision, ['RELEASE', 'RETURN_TO_TRUCK'], true) ? $rawDecision : 'AUTO';
         $stageToRun = ($targetStage > 0) ? $targetStage : ($cargo['current_stage'] + 1);
 
         $res = executeStage($db, $cargoId, $stageToRun, $suspectParam, $input);
@@ -211,6 +249,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
     if ((int)$stage === 5 || (int)$stage === 6) {
         ensureLoadmasterDecisionTable($db); // DDL sebelum transaksi dimulai
     }
+    if ((int)$stage === 7) {
+        ensureAircraftHoldSchema($db); // DDL sebelum transaksi dimulai
+    }
 
     // Validasi urutan tahapan agar tetap linear (tidak melompati tahap yang belum selesai)
     $currentStageInt = max(1, (int)$cargo['current_stage']);
@@ -225,30 +266,35 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
     try {
         switch ($stage) {
-            case 1: // TAHAP 1: Verifikasi Kedatangan Truk & Gate Check-In (TMS / TAS Gate — Zero Re-entry)
+            case 1: // TAHAP 1: Verifikasi Kedatangan Truk, Scan Gate (ANPR/TAS) & Auto-Alokasi Dock TMS
                 $truckId = $cargo['truck_arrival_id'];
+                $commodityType1 = (string)($cargo['commodity_type'] ?? 'GENERAL_CARGO');
 
                 if ($truckId) {
                     $truckPlate = $cargo['truck_plate'] ?: 'B 9482 KXT';
                     $driverName = $cargo['driver_name'] ?: 'Bambang Supriyanto';
                     $transporter = $cargo['transporter_company'] ?: 'PT Intermodal Logistik Sejahtera';
-                    $dockSlot = $cargo['dock_slot'] ?: 'DOCK-02';
                     $bookingCode = $cargo['booking_code'] ?: ('TAS-SLOT-' . rand(1000, 9999));
+
+                    $allocInfo = allocateTmsGateDock($db, (string)$truckId, $commodityType1, $cargo['dock_slot'] ?? null);
+                    $dockSlot = $allocInfo['assigned_dock'];
 
                     $stmtUpdateTruck = $db->prepare("
                         UPDATE truck_arrivals
-                        SET status = CASE WHEN status = 'SCHEDULED' THEN 'ARRIVED' ELSE status END,
+                        SET dock_slot = ?,
+                            status = CASE WHEN status = 'SCHEDULED' THEN 'ARRIVED' ELSE status END,
                             arrival_time = CASE WHEN status = 'SCHEDULED' THEN NOW() ELSE arrival_time END
                         WHERE id = ?
                     ");
-                    $stmtUpdateTruck->execute([$truckId]);
+                    $stmtUpdateTruck->execute([$dockSlot, $truckId]);
                 } else {
                     // Fallback aman jika ada kargo lama tanpa truck_arrival_id (tanpa menimpa data kargo)
                     $truckId = 'TRK-' . date('Ymd-His') . '-' . rand(10, 99);
                     $truckPlate = 'B 9482 KXT';
                     $driverName = 'Bambang Supriyanto';
                     $transporter = 'PT Indotruck Multimoda Logistik';
-                    $dockSlot = 'DOCK-02';
+                    $allocInfo = allocateTmsGateDock($db, $truckId, $commodityType1, null);
+                    $dockSlot = $allocInfo['assigned_dock'];
                     $bookingCode = 'TAS-SLOT-' . rand(1000, 9999);
 
                     $db->prepare("
@@ -283,23 +329,36 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     'status' => 'ARRIVED'
                 ];
 
+                $driverDispatchInstruction = [
+                    'vms_gate_board' => $newTruckRecord['truck_plate'] . ' -> ' . $newTruckRecord['dock_slot'],
+                    'booking_code' => $newTruckRecord['booking_code'],
+                    'assigned_dock' => $newTruckRecord['dock_slot'],
+                    'allocation_mode' => $allocInfo['mode'] ?? 'AUTO_TMS_FREE_DOCK',
+                    'occupied_docks' => $allocInfo['occupied_docks'] ?? [],
+                    'free_docks_before_checkin' => $allocInfo['free_docks'] ?? [],
+                    'driver_notification' => 'Gerbang terbuka (ANPR + TAS). Silakan masuk ke ' . $newTruckRecord['dock_slot'] . '.'
+                ];
+
                 // Payload Stage 1 HANYA berisi data yang dibutuhkan oleh TMS (Zero Re-entry & Data Minimization)
                 $jsonPayload = [
                     "cargo_payload_id" => "CMP-" . $cargoId,
                     "event_type" => "TMS_TRUCK_GATE_CHECKIN",
-                    "data_source" => "SINGLE_ENTRY_INPUT_KARGO (ZERO_REENTRY)",
+                    "data_source" => "SINGLE_ENTRY_PREGATE_TAS (ZERO_REENTRY)",
                     "filtered_domain" => "TMS_TRANSPORT_AND_DOCK_ONLY",
                     "truck_id" => $truckId,
                     "truck_plate" => $newTruckRecord['truck_plate'],
                     "driver_name" => $newTruckRecord['driver_name'],
                     "transporter_company" => $newTruckRecord['transporter_company'],
                     "assigned_dock" => $newTruckRecord['dock_slot'],
+                    "dock_allocation_mode" => $allocInfo['mode'] ?? 'AUTO_TMS_FREE_DOCK',
                     "booking_code" => $newTruckRecord['booking_code'],
                     "arrival_time" => $newTruckRecord['arrival_time'],
                     "tas_booking_status" => "CONFIRMED_VALID_TIMESLOT",
                     "gate_barrier_status" => "BARRIER_OPENED",
+                    "driver_dispatch_instruction" => $driverDispatchInstruction,
                     "hardware_specs" => [
-                        "rfid_gate_reader" => "TMS UHF Long-Range RFID Reader (902-928 MHz)",
+                        "rfid_anpr_gate_reader" => "TMS UHF Long-Range RFID + ANPR Camera Gate",
+                        "vms_driver_led_board" => "Overhead Gate VMS LED Board (" . $newTruckRecord['truck_plate'] . " -> " . $newTruckRecord['dock_slot'] . ")",
                         "barrier_gate" => "High-Speed Boom Barrier (1.2s opening speed)",
                         "dock_leveler" => "Hydraulic Pit Leveler 10-Ton Capacity"
                     ],
@@ -308,12 +367,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
                 $responsePayload = [
                     "status" => "200_OK",
-                    "message" => "Truk " . $newTruckRecord['truck_plate'] . " (" . $newTruckRecord['driver_name'] . ") berhasil diverifikasi otomatis di gerbang TAS & diarahkan ke " . $newTruckRecord['dock_slot'],
+                    "message" => "Truk " . $newTruckRecord['truck_plate'] . " (" . $newTruckRecord['driver_name'] . ") terverifikasi di Gerbang TMS (" . ($allocInfo['mode'] ?? 'AUTO_TMS_FREE_DOCK') . ") & diarahkan via VMS LED ke " . $newTruckRecord['dock_slot'],
+                    "assigned_dock" => $newTruckRecord['dock_slot'],
+                    "vms_gate_board" => $driverDispatchInstruction['vms_gate_board'],
+                    "driver_dispatch_instruction" => $driverDispatchInstruction,
                     "tms_pass_token" => "TAS-TOKEN-" . strtoupper(bin2hex(random_bytes(4))),
                     "next_stage" => "CMS_AIDC_JSON_INGEST"
                 ];
 
-                logTransaction($db, $cargoId, 1, "Kedatangan Truk & Booking Slot (TMS/TAS)", "TMS RFID Gate Reader & Barrier Gate", "Intermodal TMS / Truck Appointment System (TAS)", "Verifikasi Gate Otomatis dari Data Input Kargo (Zero Re-entry)", $jsonPayload, $responsePayload, 200, $input['_idemp_log_id'] ?? null);
+                logTransaction($db, $cargoId, 1, "Kedatangan Truk & Alokasi Dock TMS (ANPR/VMS)", "TMS ANPR/RFID Gate & LED VMS Display", "Intermodal TMS / Truck Appointment System (TAS)", "Verifikasi Gate Otomatis & Instruksi LED Dock untuk Supir", $jsonPayload, $responsePayload, 200, $input['_idemp_log_id'] ?? null);
                 break;
 
             case 2: // TAHAP 2: Pemindaian Data Inbound (JSON Ingestion)
@@ -443,7 +505,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                             $volCbm4 = (float)$decodedCargoPayload['system_metadata']['volume_cbm'];
                         }
                     }
-                    $scenarioParam = ($avsecDecision === 'SUSPECT' || $preAlertXray === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
+                    $scenarioParam = ($preAlertXray === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
                     $agentResult = avsecAgentInspect([
                         'cargo_id' => $cargoId,
                         'awb' => $cargo['awb_number'] ?? '',
@@ -940,7 +1002,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         $newFlightWeight = (float)$flightInfo['current_total_weight_kg'] + (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
                         $db->prepare("
                             UPDATE flight_manifests 
-                            SET current_total_weight_kg = ?, status = 'CLOSED' 
+                            SET current_total_weight_kg = ?,
+                                status = CASE WHEN status = 'OPEN' THEN 'LOADING' ELSE status END
                             WHERE id = ?
                         ")->execute([$newFlightWeight, $flightInfo['id']]);
                     }
@@ -959,8 +1022,19 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 ");
                 $updateCargo->execute([$cargoId]);
 
-                $loadsheetId = 'LS-' . ($flightInfo['flight_number'] ?? 'GA707') . '-' . date('YmdHi');
                 $billedWeightKg = (float)($cargo['actual_weight_kg'] ?? $cargo['declared_weight_kg']);
+                $holdAssign = assignCargoToAircraftHoldSlot($db, [
+                    'cargo_id'    => $cargoId,
+                    'uld_id'      => $cargo['uld_id'] ?? null,
+                    'uld_code'    => $flightInfo['uld_code'] ?? ($cargo['uld_code'] ?? ''),
+                    'awb_number'  => $cargo['awb_number'] ?? '',
+                    'description' => $cargo['description'] ?? '',
+                    'weight_kg'   => $billedWeightKg,
+                    'is_demo'     => 0,
+                ]);
+                $aircraftHoldState = $holdAssign['aircraft_hold'] ?? null;
+
+                $loadsheetId = 'LS-' . ($flightInfo['flight_number'] ?? 'GA707') . '-' . date('YmdHi');
                 $declaredWtKg = (float)$cargo['declared_weight_kg'];
                 $heaInfo7 = evaluateHeavyCargoByVolumeAndWeight($billedWeightKg, max(1, (int)($cargo['quantity'] ?? 1)), extractCargoVolumeCbm($cargo), (string)($cargo['awb_number'] ?? ''));
                 $devRatio = $declaredWtKg > 0 ? abs($billedWeightKg - $declaredWtKg) / $declaredWtKg : 0.0;
@@ -1102,12 +1176,38 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
         $db->commit();
         $msg = 'Tahap ' . $stage . ' berhasil diproses';
-        if (isset($agentResult)) {
+        if ((int)$stage === 1 && isset($driverDispatchInstruction)) {
+            $msg = 'Tahap 1 (TMS Gate Check-In): ' . $driverDispatchInstruction['driver_notification'] . ' [VMS LED: ' . $driverDispatchInstruction['vms_gate_board'] . ']';
+        } elseif (isset($agentResult)) {
             $msg = 'Tahap 4 (AI Agent AVSEC): ' . ($agentResult['headline'] ?? 'Diproses');
         } elseif (isset($loadmasterResult)) {
             $msg = 'Tahap ' . $stage . ' (AI Agent Loadmaster): ' . ($loadmasterResult['headline'] ?? 'Diproses');
         } elseif ((int)$stage === 7) {
-            $msg = 'SELESAI & TERKIRIM (Tahap 7): Kargo sudah dimuat ke pesawat ' . ($updatedCargo['flight_number'] ?? 'GA-707') . ' & Electronic Loadsheet resmi telah terkirim ke kokpit EFB!';
+            $holdSlotText = isset($holdAssign['slot_no']) && isset($aircraftHoldState['max_slots'])
+                ? (' · Slot Palka S' . $holdAssign['slot_no'] . '/' . $aircraftHoldState['max_slots'] . ' (' . ($aircraftHoldState['flight_number'] ?? 'GA-777F') . ')')
+                : '';
+            $msg = 'SELESAI & TERKIRIM (Tahap 7): Kargo sudah dimuat ke pesawat ' . ($updatedCargo['flight_number'] ?? ($aircraftHoldState['flight_number'] ?? 'GA-777F')) . $holdSlotText . ' & Electronic Loadsheet resmi terkirim ke kokpit EFB!';
+        }
+
+        // Otonom Penuh: Setelah Tahap 3 (CMS Verified) selesai, langsung jalankan AI Agent AVSEC Tahap 4 secara otomatis tanpa klik manual
+        if (
+            (int)$stage === 3 &&
+            empty($options['skip_auto_avsec']) &&
+            (int)($updatedCargo['current_stage'] ?? 0) === 4 &&
+            ($updatedCargo['status'] ?? '') === 'SECURITY_CHECK'
+        ) {
+            $autoStage4 = executeStage($db, $cargoId, 4, 'AUTO', ['auto_chained_from_stage3' => true]);
+            if (!empty($autoStage4['success'])) {
+                $autoStage4['stage3_cms_message'] = $msg;
+                $autoStage4['auto_screened_stage4'] = true;
+                $agentHead = $autoStage4['agent']['headline'] ?? ($autoStage4['cargo']['status'] ?? 'CLEARED');
+                if (($autoStage4['cargo']['status'] ?? '') === 'SUSPECT') {
+                    $autoStage4['message'] = 'Tahap 3 (CMS) Selesai & AI Agent AVSEC Otomatis Berjalan: ' . $agentHead . ' Kargo dikunci di Ruang Karantina Zone 3B.';
+                } else {
+                    $autoStage4['message'] = 'Tahap 3 (CMS) Selesai & AI Agent AVSEC Otomatis Berjalan: ' . $agentHead . ' Sertifikat CSD otomatis diterbitkan.';
+                }
+                return $autoStage4;
+            }
         }
         $res = [
             'success' => true,
@@ -1123,6 +1223,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             'ulds' => $uldsList,
             'payload' => $masterPayload
         ];
+        if (isset($driverDispatchInstruction)) {
+            $res['driver_dispatch_instruction'] = $driverDispatchInstruction;
+        }
+        if (isset($aircraftHoldState)) {
+            $res['aircraft_hold'] = $aircraftHoldState;
+        }
+        if (isset($holdAssign)) {
+            $res['hold_slot'] = $holdAssign;
+        }
         if (isset($agentResult)) {
             $res['agent'] = $agentResult;
         }

@@ -2,7 +2,6 @@
 // cargo_input.php
 // Form Input Data Kargo untuk Simulasi 3D Interaktif
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $user = getCurrentUser();
 $db = getDb();
@@ -263,15 +262,20 @@ if (!function_exists('getStatusBadgeClass')) {
                             </div>
                         </div>
 
-                        <!-- Group 3: Data Truk Pengangkut (Otomatis Masuk ke Dashboard TMS) -->
+                        <!-- Group 3: Data Pre-Gate Truk (Diisi Pengirim / Transporter sebelum tiba — Dock oleh TMS di Gate) -->
                         <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
-                                    <i class="fa-solid fa-truck text-[#087F8A]"></i>
-                                    Data Truk Pengangkut (Auto-Sync ke TMS)
-                                </h3>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Otomatis Masuk ke TMS
+                                <div>
+                                    <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
+                                        <i class="fa-solid fa-truck text-[#087F8A]"></i>
+                                        Data Truk &amp; Booking Pre-Gate (Forwarder / Transporter)
+                                    </h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">
+                                        Diisi sebelum truk berangkat ke bandara. Nomor dock diumumkan ke supir lewat <strong>LED VMS Gerbang</strong> saat check-in TMS (Tahap 1).
+                                    </p>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                    Auto-Sync ke TMS
                                 </span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -304,14 +308,16 @@ if (!function_exists('getStatusBadgeClass')) {
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="dock_slot">
-                                        Alokasi Dermaga (Dock Slot TMS)
+                                        Penentuan Dermaga (Dock Slot TMS)
                                     </label>
                                     <select id="dock_slot" name="dock_slot" 
                                             class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all font-semibold">
-                                        <option value="DOCK-01">Dermaga 01 (DOCK-01)</option>
-                                        <option value="DOCK-02">Dermaga 02 (DOCK-02)</option>
-                                        <option value="DOCK-03" selected>Dermaga 03 (DOCK-03)</option>
+                                        <option value="AUTO" selected>Otomatis Dialokasikan TMS di Gerbang (Rekomendasi)</option>
+                                        <option value="DOCK-01">Override Manual: Dermaga 01 (DOCK-01)</option>
+                                        <option value="DOCK-02">Override Manual: Dermaga 02 (DOCK-02)</option>
+                                        <option value="DOCK-03">Override Manual: Dermaga 03 (DOCK-03)</option>
                                     </select>
+                                    <p class="text-[10.5px] text-slate-500 mt-1">Dengan mode otomatis, TMS memilih bay kosong &amp; menampilkannya di papan LED Gerbang untuk supir saat tiba.</p>
                                 </div>
                             </div>
                         </div>
@@ -689,8 +695,11 @@ function updatePreview() {
     if (transEl && form.transporter_company) {
         transEl.textContent = form.transporter_company.value || 'PT Intermodal Logistik Sejahtera';
     }
-    const dockText = form.dock_slot ? form.dock_slot.options[form.dock_slot.selectedIndex]?.text : '';
-    document.getElementById('prev-plate').textContent = (form.truck_plate.value || 'Auto-assign') + (dockText ? ' • ' + dockText : '');
+    const rawDockVal = form.dock_slot ? form.dock_slot.value : 'AUTO';
+    const dockText = (rawDockVal === 'AUTO')
+        ? 'Dock: Auto TMS di Gate'
+        : rawDockVal;
+    document.getElementById('prev-plate').textContent = (form.truck_plate.value || 'Auto-assign') + ' • ' + dockText;
     
     // Analisis pra-cek lokal real-time (deteksi data buruk, DG terselubung, dan anomali kepadatan)
     const preCheck = evaluateLocalManifestSignals(form, wtVal, volVal);

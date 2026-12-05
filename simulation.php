@@ -3,7 +3,6 @@
 // Laboratorium Simulasi Interaktif 7 Tahapan Perpindahan Data Kargo (InJourney Airports Design System)
 // Dedicated System Dashboards: TMS, CMS, AVSEC System, Load & Balance / Load Planning System + Alur Terpadu
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $user = getCurrentUser();
 $db = getDb();
@@ -16,7 +15,7 @@ $cargos = $cargosStmt->fetchAll();
 $selectedCargoId = $_GET['cargo_id'] ?? ($cargos[0]['id'] ?? '');
 $initialStage = (int)($_GET['stage'] ?? 0);
 $activeSystem = $_GET['system'] ?? 'all';
-if (!in_array($activeSystem, ['all', 'tms', 'cms', 'avsec', 'load_balance'])) {
+if (!in_array($activeSystem, ['all', 'tms', 'cms', 'avsec', 'load_balance', 'flight_dispatch'])) {
     $activeSystem = 'all';
 }
 
@@ -189,11 +188,18 @@ include __DIR__ . '/includes/header.php';
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 4</span>
                 </button>
 
-                <!-- Tab 5: Dashboard Load & Balance System -->
+                <!-- Tab 5: Dashboard Load & Balance System (Tahap 5-6) -->
                 <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-scale-balanced text-sm"></i>
                     <span>Load &amp; Balance</span>
-                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-7</span>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-6</span>
+                </button>
+
+                <!-- Tab 6: Dashboard Flight Dispatch, CEISA & ERP (Tahap 7) -->
+                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                    <i class="fa-solid fa-plane-departure text-sm"></i>
+                    <span>Flight Dispatch &amp; ERP</span>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 7</span>
                 </button>
             </div>
 
@@ -701,6 +707,20 @@ include __DIR__ . '/includes/header.php';
                                 </span>
                                 <span id="tms-view-arrival" class="text-xs font-mono font-semibold text-slate-700 block mt-0.5">-</span>
                             </div>
+                        </div>
+
+                        <!-- Papan Instruksi LED VMS Gerbang Masuk untuk Supir Truk -->
+                        <div id="tms-driver-vms-banner" class="mb-4 p-3.5 rounded-xl bg-[#0D1C42] text-white border border-slate-700 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-lg bg-[#087F8A]/30 border border-teal-400/40 text-teal-300 flex items-center justify-center text-sm shrink-0">
+                                    <i class="fa-solid fa-tv"></i>
+                                </span>
+                                <div>
+                                    <span class="text-[9.5px] uppercase font-mono font-bold text-teal-300 tracking-wider block">Papan LED VMS Gerbang Masuk (Panduan Supir Truk)</span>
+                                    <span id="tms-driver-vms-text" class="font-mono font-bold text-amber-300 text-xs block mt-0.5">Menunggu Check-In ANPR / Scan TAS di Gerbang...</span>
+                                </div>
+                            </div>
+                            <span id="tms-driver-vms-badge" class="text-[9.5px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 font-bold shrink-0">PRE-GATE</span>
                         </div>
 
                         <!-- TMS Operational Action Buttons (Hanya Trigger Gate Verification, Tanpa Re-entry Form) -->
@@ -1346,17 +1366,14 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         </div>
 
-                        <!-- AVSEC AI Agent Trigger (Tanpa pilihan manual CLEARED/SUSPECT) -->
-                        <div class="pt-1 space-y-2.5">
-                            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                                <input type="checkbox" id="avsec-dash-inject-anomaly" class="w-3.5 h-3.5 text-rose-600 rounded border-gray-300">
-                                <span>Sisipkan anomali berbahaya tersembunyi di sensor X-Ray (opsional uji penyelundupan)</span>
-                            </label>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <button type="button" onclick="executeStageAction(4, document.getElementById('avsec-dash-inject-anomaly')?.checked ? 'SUSPECT' : 'AUTO')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-[#087F8A] hover:from-violet-500 hover:to-[#0CA1AF] text-white font-bold text-xs shadow-md shadow-violet-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                                    <i class="fa-solid fa-robot mr-2"></i>
-                                    <span>Jalankan Screening Otonom AI Agent AVSEC</span>
-                                </button>
+                        <!-- Status Otonom AI Agent AVSEC (Zero Manual SUSPECT / CLEARED Click) -->
+                        <div id="avsec-auto-status-panel" class="pt-1">
+                            <div class="p-3.5 rounded-xl bg-violet-50/90 border border-violet-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 text-violet-900 font-semibold">
+                                    <i class="fa-solid fa-robot text-violet-600"></i>
+                                    <span>Mode Otonom AI Agent Aktif — Evaluasi langsung dari data manifes &amp; fisik kargo (tanpa pemilihan manual CLEARED/SUSPECT).</span>
+                                </div>
+                                <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-violet-700 border border-violet-200">AUTONOMOUS AI</span>
                             </div>
                         </div>
                     </div>
@@ -1448,7 +1465,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- ================================================================================== -->
-        <!-- VIEW 5: DASHBOARD LOAD & BALANCE / LOAD PLANNING SYSTEM (TAHAP 5, 6, & 7)          -->
+        <!-- VIEW 5: DASHBOARD LOAD & BALANCE — SMART SCALE & ULD BUILD-UP (TAHAP 5 & 6)        -->
         <!-- ================================================================================== -->
         <div id="view-system-load_balance" class="system-view space-y-6 hidden">
             
@@ -1461,46 +1478,46 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div>
                             <div class="flex items-center space-x-2">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard Load Planning — Weight &amp; Balance &amp; Flight Loading</h2>
+                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Tahap 5, 6, &amp; 7 Operasional
+                                    Tahap 5 &amp; 6 Operasional
                                 </span>
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">
-                                Smart Floor Scale 15T, Konsolidasi Kontainer ULD (AKE/PMC), Kalkulasi Center of Gravity (CoG), &amp; Penerbitan Electronic Loadsheet Penerbangan.
+                                Smart Floor Scale 15T, Evaluasi Toleransi IATA &plusmn;5% (e-CCA), Deteksi Heavy Cargo (HEA), Konsolidasi Kontainer ULD (AKE/PMC), &amp; Kalkulasi Center of Gravity (CoG).
                             </p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
                         <span id="lb-flight-ops-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5">
                             <span id="lb-flight-ops-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                            <span id="lb-flight-ops-text">Menunggu Finalisasi</span>
+                            <span id="lb-flight-ops-text">Menunggu Penimbangan</span>
                         </span>
                     </div>
                 </div>
 
-                <!-- 4-Layer Architecture Pill Strip -->
+                <!-- 4-Layer Architecture Pill Strip (Tahap 5-6) -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
                         <span class="font-bold text-[#0D1C42] block mt-0.5">Smart Floor Scale 15T &amp; ULD Station</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
-                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Cockpit EFB Link &amp; Industrial Socket</span>
+                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Control)</span>
+                        <span class="font-bold text-[#0D1C42] block mt-0.5">WCS PLC &bull; ETV / AS-RS Rack</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Weight &amp; Balance / Load Planning</span>
+                        <span class="font-bold text-[#0D1C42] block mt-0.5">AI Loadmaster &amp; Weight Balance</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">OIML R76 &amp; IATA Electronic Loadsheet</span>
+                        <span class="font-bold text-[#087F8A] block mt-0.5">OIML R76 &amp; IATA ULD / e-CCA</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Load & Balance Live KPI Strip -->
+            <!-- Load & Balance Live KPI Strip (Tahap 5-6) -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
@@ -1522,39 +1539,39 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Batas Beban Lantai Kabin</span>
-                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">VALID <span class="text-xs text-emerald-600 font-sans font-bold">Structural</span></span>
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Batas Beban ULD AKE / PMC</span>
+                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">1.588 <span class="text-xs text-emerald-600 font-sans font-bold">kg AKE</span></span>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-layer-group"></i>
+                        <i class="fa-solid fa-boxes-packing"></i>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Penerbangan Manifes</span>
-                        <span class="text-2xl font-black text-emerald-700 font-mono mt-1 block">GA-707 <span class="text-xs text-slate-500 font-sans font-normal">CGK-DPS</span></span>
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Ambang Heavy Cargo (HEA)</span>
+                        <span class="text-2xl font-black text-amber-600 font-mono mt-1 block">&ge; 150 <span class="text-xs text-slate-500 font-sans font-normal">kg / 0.90 m&sup3;</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg">
-                        <i class="fa-solid fa-plane"></i>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-weight-hanging"></i>
                     </div>
                 </div>
             </div>
 
-            <!-- Load & Balance Main Grid -->
+            <!-- Load & Balance Main Grid (Tahap 5-6) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column: Workstation & Controls (7 cols) -->
                 <div class="lg:col-span-7 space-y-6">
                     
-                    <!-- Smart Floor Scale & ULD Build-Up Workstation Card (Menggantikan Timbangan Fisik dengan Data JSON) -->
+                    <!-- Smart Floor Scale & ULD Build-Up Workstation Card -->
                     <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2">
                                 <i class="fa-solid fa-scale-balanced text-[#087F8A] text-base"></i>
                                 <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
-                                    Penimbangan Smart Scale, ULD Consolidation, &amp; Parameter Muat Pesawat
+                                    Penimbangan Smart Scale (Tahap 5) &amp; Konsolidasi ULD / CoG (Tahap 6)
                                 </h3>
                             </div>
-                            <span class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">Tahap 5, 6, &amp; 7</span>
+                            <span class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">Tahap 5 &amp; 6</span>
                         </div>
 
                         <!-- Dark JSON Stream Console for Smart Scale -->
@@ -1565,19 +1582,19 @@ include __DIR__ . '/includes/header.php';
                                         <span id="lb-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
                                         <span id="lb-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
                                     </span>
-                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: SMART_SCALE_WEIGHT_ACQUISITION.json</span>
-                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">OIML R76 / TCP</span>
+                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: SMART_SCALE_ULD_BALANCE.json</span>
+                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">OIML R76 / WCS</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <span id="lb-json-status-tag" class="text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80">SCALE SYNC ACTIVE</span>
                                 </div>
                             </div>
 
-                            <!-- JSON Raw Viewer for Scale & Weight -->
-                            <pre id="lb-json-stream-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-56 scrollbar-thin select-all"><code>// Memuat stream penimbangan Smart Floor Scale...</code></pre>
+                            <!-- JSON Raw Viewer for Scale & ULD Weight -->
+                            <pre id="lb-json-stream-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-56 scrollbar-thin select-all"><code>// Memuat stream penimbangan Smart Floor Scale & ULD...</code></pre>
                         </div>
 
-                        <!-- AI Agent Loadmaster Reasoning Card (LangGraph Perceive → Think → Act) -->
+                        <!-- AI Agent Loadmaster Reasoning Card (LangGraph Perceive -> Think -> Act) -->
                         <div id="loadmaster-ai-agent-box" class="hidden p-4 rounded-2xl border border-teal-200 bg-teal-50/75 shadow-sm mb-5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-teal-200/70">
                                 <div class="flex items-center gap-2">
@@ -1597,10 +1614,10 @@ include __DIR__ . '/includes/header.php';
                             <div id="lm-agent-trace" class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]"></div>
                         </div>
 
-                        <!-- 3-Col Visual Cards: Parameter & Kriteria Batas Berat -->
+                        <!-- 3-Col Visual Cards: Smart Scale (Tahap 5), ULD (Tahap 6), & WCS AS-RS/CoG (Tahap 6) -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                             
-                            <!-- Scale Visual: Toleransi IATA ±5% & HEA Tag -->
+                            <!-- Scale Visual: Toleransi IATA +-5% & HEA Tag -->
                             <div class="p-4 rounded-xl bg-slate-50 border border-gray-200 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between">
@@ -1669,11 +1686,11 @@ include __DIR__ . '/includes/header.php';
                                 </div>
                             </div>
 
-                            <!-- Aircraft Limit & Center of Gravity (CoG) Visual -->
+                            <!-- WCS MHE AS-RS & Center of Gravity (CoG) Visual (Tahap 6) -->
                             <div class="p-4 rounded-xl bg-slate-50 border border-gray-200 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trim &amp; Beban Pesawat</span>
+                                        <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Trim CoG &amp; WCS AS-RS</span>
                                         <span id="lb-flight-code" class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-mono">
                                             GA-707
                                         </span>
@@ -1695,8 +1712,8 @@ include __DIR__ . '/includes/header.php';
                                         <strong id="lb-cg-mac" class="text-emerald-700 font-mono">28.4% MAC (Safe)</strong>
                                     </div>
                                     <div class="flex justify-between">
-                                        <span class="text-slate-500">Loadsheet Kokpit:</span>
-                                        <strong id="lb-loadsheet-status" class="text-slate-500 font-mono">Menunggu Finalisasi</strong>
+                                        <span class="text-slate-500">Zona WCS AS-RS:</span>
+                                        <strong id="lb-wcs-thermal" class="text-[#087F8A] font-mono">AMBIENT_HIGHBAY</strong>
                                     </div>
                                     <div class="flex justify-between text-[9px] text-slate-400">
                                         <span>Envelope Limit:</span>
@@ -1731,20 +1748,22 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         </div>
 
-                        <!-- Banner Status Selesai & Terkirim (Ditampilkan saat Tahap 7 LOADED) -->
-                        <div id="lb-stage7-completed-banner" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                        <!-- Banner Siap Masuk Tahap 7 (Ditampilkan saat Tahap 6 selesai ALLOCATED / LOADED) -->
+                        <div id="lb-stage6-ready-banner" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-sm">
                             <div class="flex items-center gap-2.5 text-xs">
-                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-paper-plane"></i></span>
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-circle-check"></i></span>
                                 <div>
-                                    <strong class="block text-emerald-900">MANIFES TERKIRIM &amp; KARGO DIMUAT KE PESAWAT (SELESAI)</strong>
-                                    <span id="lb-stage7-completed-detail" class="text-[11px] text-emerald-700 block">Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) &amp; Flight Operations.</span>
-                                    <div id="lb-ceisa-erp-badges" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
+                                    <strong class="block text-emerald-900">TAHAP 5 &amp; 6 SELESAI &mdash; ULD TERKONSOLIDASI &amp; CoG TERKUNCI</strong>
+                                    <span id="lb-stage6-ready-detail" class="text-[11px] text-emerald-700 block">Kargo siap dilanjutkan ke Dashboard Flight Dispatch, CEISA 4.0 &amp; ERP (Tahap 7).</span>
                                 </div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold bg-emerald-600 text-white uppercase tracking-wider">LOADED &bull; DISPATCHED</span>
+                            <button type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-3.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                <span>Lanjut ke Tahap 7 (Dispatch)</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
                         </div>
 
-                        <!-- Interactive Action Triggers for Stages 5, 6, 7 -->
+                        <!-- Interactive Action Triggers STRICTLY for Stages 5 & 6 -->
                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <button onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white text-xs font-bold shadow-md shadow-teal-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
@@ -1755,13 +1774,9 @@ include __DIR__ . '/includes/header.php';
                                     <i class="fa-solid fa-boxes-packing mr-1.5"></i>
                                     <span>Konsolidasi ULD &amp; Weight Balance (Tahap 6)</span>
                                 </button>
-                                <button id="lb-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                                    <i class="fa-solid fa-plane-departure mr-1.5"></i>
-                                    <span>Finalisasi Manifes (Tahap 7)</span>
-                                </button>
-                                <button id="lb-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-teal-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim & membuka Simulasi Live 3D">
-                                    <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
-                                    <span id="lb-btn-open-live-label">Kirim &amp; Buka Simulasi Live (All-in-One)</span>
+                                <button id="lb-btn-go-dispatch" type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer">
+                                    <i class="fa-solid fa-plane-departure"></i>
+                                    <span>Buka Flight Dispatch (Tahap 7)</span>
                                 </button>
                             </div>
                             <button onclick="openToleranceTestModal()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-[11px] font-bold border border-gray-200 hover:border-amber-300 transition-all flex items-center cursor-pointer" title="Opsional: Mode penguji untuk mensimulasikan kasus deviasi >5% atau overload ULD">
@@ -1771,12 +1786,12 @@ include __DIR__ . '/includes/header.php';
                         </div>
                     </div>
 
-                    <!-- ULD Containers & Flight Manifest Table -->
+                    <!-- ULD Containers Table -->
                     <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-plane-departure text-[#087F8A] mr-2 text-sm"></i>
-                                Status Kontainer ULD &amp; Manifes (Database: uld_containers)
+                                <i class="fa-solid fa-boxes-packing text-[#087F8A] mr-2 text-sm"></i>
+                                Status Kontainer ULD &amp; Kompartemen (Database: uld_containers)
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($ulds) ?> ULD</span>
                         </div>
@@ -1817,20 +1832,20 @@ include __DIR__ . '/includes/header.php';
 
                 </div>
 
-                <!-- Right Column: Dedicated Payload & Advisory (5 cols) -->
+                <!-- Right Column: Dedicated Weight & ULD Payload & Advisory (5 cols) -->
                 <div class="lg:col-span-5 space-y-6">
                     
-                    <!-- Load Planning JSON Payload Inspector -->
+                    <!-- Weight & Balance JSON Payload Inspector -->
                     <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">Weight &amp; Balance &amp; Loadsheet Payload</h3>
+                                <h3 class="text-xs font-bold text-[#0D1C42]">Weight &amp; Balance JSON Payload (Tahap 5-6)</h3>
                             </div>
-                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">OIML / IATA Cargo-IMP</span>
+                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">OIML / IATA ULD</span>
                         </div>
                         <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
-                            <pre id="lbPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Weight & Balance / Loadsheet...</pre>
+                            <pre id="lbPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Weight & Balance & ULD...</pre>
                         </div>
                     </div>
 
@@ -1838,15 +1853,348 @@ include __DIR__ . '/includes/header.php';
                     <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
                             <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
-                            <span>Rekomendasi Konsultan (To-Be Flight Safety &amp; Trim):</span>
+                            <span>Rekomendasi Konsultan (To-Be Weight &amp; ULD Engineering):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
-                            Penghitungan <strong>Center of Gravity (CoG)</strong> dan batas beban lantai kabin secara real-time memastikan pesawat terbang dalam kurva aerodinamis optimal (28.4% MAC). Dokumen <strong>Electronic Loadsheet</strong> resmi langsung terkirim secara nirkabel ke Electronic Flight Bag (EFB) pilot di kokpit, memangkas waktu pushback ramp kargo secara signifikan.
+                            Smart Floor Scale otomatis memverifikasi deviasi bobot terhadap toleransi <strong>IATA &plusmn;5%</strong> dan mendeteksi <strong>Heavy Cargo (HEA)</strong> sebelum AI Loadmaster mengunci konsolidasi ke kontainer <strong>AKE/PMC</strong> dengan titik keseimbangan optimal (<strong>28.4% MAC</strong>) di rak AS-RS, siap diteruskan ke Tahap 7.
                         </p>
                         <div class="pt-2 flex items-center gap-2">
                             <button onclick="switchSystemDashboard('avsec')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-arrow-left text-xs"></i>
                                 <span>AVSEC</span>
+                            </button>
+                            <button onclick="switchSystemDashboard('flight_dispatch')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
+                                <span>Flight Dispatch (Tahap 7)</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================================================================================== -->
+        <!-- VIEW 6: DASHBOARD FLIGHT DISPATCH, CEISA 4.0 & ERP SETTLEMENT (TAHAP 7 DEDICATED)  -->
+        <!-- ================================================================================== -->
+        <div id="view-system-flight_dispatch" class="system-view space-y-6 hidden">
+
+            <!-- Flight Dispatch Header Banner -->
+            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-center space-x-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-[#0D1C42]/5 border border-[#0D1C42]/20 text-[#0D1C42] flex items-center justify-center text-2xl shadow-sm">
+                            <i class="fa-solid fa-plane-departure text-[#087F8A]"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30">
+                                    Tahap 7 Finalisasi &amp; Airside Dispatch
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Penerbitan Electronic Loadsheet ke Kokpit EFB, Integrasi Kepabeanan CEISA 4.0, Settlement Auto-Invoice ERP Finance, &amp; Pemuatan ke Pesawat.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="fd-dispatch-status-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5">
+                            <span id="fd-dispatch-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span id="fd-dispatch-text">Menunggu Tahap 6 (Build-Up ULD)</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 4-Layer Architecture Pill Strip (Tahap 7) -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Airside)</span>
+                        <span class="font-bold text-[#0D1C42] block mt-0.5">High-Loader Ramp &amp; Cockpit EFB</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Integrasi)</span>
+                        <span class="font-bold text-[#0D1C42] block mt-0.5">Airline DCS, CEISA Host-to-Host &amp; ERP</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
+                        <span class="font-bold text-[#0D1C42] block mt-0.5">Flight Ops DCS, CEISA 4.0 &amp; ERP Finance</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                        <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Settlement)</span>
+                        <span class="font-bold text-[#087F8A] block mt-0.5">Electronic Loadsheet, NPE &amp; Auto-Invoice</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flight Dispatch Live KPI Strip (Tahap 7) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Nomor Loadsheet (EFB)</span>
+                        <span id="fd-kpi-loadsheet" class="text-base lg:text-lg font-black text-[#0D1C42] font-mono mt-1 block truncate">Menunggu Tahap 7</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-tablet-screen-button"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Ref. Kepabeanan CEISA 4.0</span>
+                        <span id="fd-kpi-ceisa" class="text-sm lg:text-base font-black text-[#087F8A] font-mono mt-1 block truncate">-</span>
+                        <span id="fd-kpi-ceisa-sub" class="text-[10px] text-slate-500 block truncate">Status Dokumen Pabean</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-landmark"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Auto-Invoice ERP Finance</span>
+                        <span id="fd-kpi-erp-total" class="text-base lg:text-lg font-black text-[#0D1C42] font-mono mt-1 block truncate">Rp 0</span>
+                        <span id="fd-kpi-erp-inv" class="text-[10px] text-slate-500 font-mono block truncate">INV-ERP-...</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Penerbangan &amp; Status Ramp</span>
+                        <span id="fd-kpi-flight" class="text-base lg:text-lg font-black text-emerald-700 font-mono mt-1 block truncate">GA-707</span>
+                        <span id="fd-kpi-aircraft-status" class="text-[10px] text-slate-500 block truncate">Boeing 737-800F</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-plane"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flight Dispatch Main Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Stage 7 Execution & Flight Manifests (7 cols) -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
+                            <div class="flex items-center space-x-2">
+                                <i class="fa-solid fa-plane-departure text-[#087F8A] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                    Finalisasi Manifes Penerbangan, CEISA 4.0 &amp; Auto-Billing ERP
+                                </h3>
+                            </div>
+                            <span class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">Tahap 7</span>
+                        </div>
+
+                        <!-- Dark JSON Stream Console for Stage 7 Flight Manifest Finalization -->
+                        <div class="p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
+                            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex items-center space-x-2">
+                                    <span class="flex h-2.5 w-2.5 relative">
+                                        <span id="fd-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                                        <span id="fd-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+                                    </span>
+                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: FLIGHT_MANIFEST_FINALIZATION.json</span>
+                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">DCS / CEISA / ERP</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span id="fd-json-status-tag" class="text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80">AWAITING DISPATCH</span>
+                                </div>
+                            </div>
+                            <pre id="fd-json-stream-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-56 scrollbar-thin select-all"><code>// Memuat payload finalisasi Tahap 7 (EFB, CEISA 4.0, ERP)...</code></pre>
+                        </div>
+
+                        <!-- 3 Dedicated Stage 7 Cards: Airline EFB, CEISA 4.0, ERP Finance -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                            <!-- Card A: Airline DCS & Cockpit EFB -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-gray-200 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Airline DCS &amp; EFB</span>
+                                        <span id="fd-efb-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">Menunggu</span>
+                                    </div>
+                                    <div id="fd-loadsheet-code" class="text-sm font-black font-mono text-[#0D1C42] my-2 text-center truncate">LS-PENDING</div>
+                                </div>
+                                <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Rute Flight:</span>
+                                        <strong id="fd-flight-route" class="text-[#0D1C42] font-mono">CGK &rarr; DPS</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">ULD Dimuat:</span>
+                                        <strong id="fd-uld-loaded" class="text-[#087F8A] font-mono">-</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Status Kokpit:</span>
+                                        <strong id="fd-efb-status" class="text-amber-600 font-mono">Siap Kirim</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card B: Kepabeanan CEISA 4.0 -->
+                            <div class="p-4 rounded-xl bg-teal-50/50 border border-teal-200 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[9px] uppercase tracking-wider text-[#087F8A] font-bold">Kepabeanan CEISA 4.0</span>
+                                        <span id="fd-ceisa-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-white text-[#087F8A] border-teal-200">DOM / INTL</span>
+                                    </div>
+                                    <div id="fd-ceisa-doc" class="text-xs font-black font-mono text-[#0D1C42] my-2 text-center truncate">-</div>
+                                </div>
+                                <div class="mt-2 text-[10px] text-slate-600 border-t border-teal-200/60 pt-1.5 space-y-0.5">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Portal:</span>
+                                        <strong id="fd-ceisa-portal" class="text-[#0D1C42] truncate max-w-[110px]">CEISA 4.0</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Status Pabean:</span>
+                                        <strong id="fd-ceisa-status" class="text-emerald-700 font-mono">VERIFIED</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card C: Auto-Billing ERP Finance -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-gray-200 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">ERP Finance Billing</span>
+                                        <span id="fd-erp-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-slate-100 text-slate-700 border-gray-200">AUTO-INV</span>
+                                    </div>
+                                    <div id="fd-erp-total-detail" class="text-base font-black font-mono text-emerald-700 my-1.5 text-center truncate">Rp 0</div>
+                                </div>
+                                <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">No. Invoice:</span>
+                                        <strong id="fd-erp-invoice" class="text-[#0D1C42] font-mono truncate max-w-[100px]">-</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Chargeable Wt:</span>
+                                        <strong id="fd-erp-chargeable" class="text-[#0D1C42] font-mono">-</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Biaya Khusus:</span>
+                                        <strong id="fd-erp-surcharges" class="text-amber-700 font-mono">-</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Banner Belum Masuk Tahap 7 -->
+                        <div id="fd-waiting-banner" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-semibold"><i class="fa-solid fa-lock text-amber-600 mr-1.5"></i> Selesaikan Tahap 5 (Penimbangan) &amp; Tahap 6 (Build-Up ULD) di Dashboard Load &amp; Balance terlebih dahulu sebelum finalisasi manifes pesawat.</span>
+                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-teal-50 text-[#087F8A] font-bold text-[11px] border border-teal-300 shadow-xs cursor-pointer">
+                                Buka Load &amp; Balance (Tahap 5-6)
+                            </button>
+                        </div>
+
+                        <!-- Banner Status Selesai & Terkirim (Ditampilkan saat Tahap 7 LOADED) -->
+                        <div id="fd-stage7-completed-banner" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                            <div class="flex items-center gap-2.5 text-xs">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-paper-plane"></i></span>
+                                <div>
+                                    <strong class="block text-emerald-900">MANIFES TERKIRIM &amp; KARGO DIMUAT KE PESAWAT (SELESAI)</strong>
+                                    <span id="fd-stage7-completed-detail" class="text-[11px] text-emerald-700 block">Electronic Loadsheet resmi telah terkirim ke Kokpit (EFB) &amp; Flight Operations.</span>
+                                    <div id="fd-ceisa-erp-badges" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold bg-emerald-600 text-white uppercase tracking-wider">LOADED &bull; DISPATCHED</span>
+                        </div>
+
+                        <!-- Stage 7 Interactive Action Buttons -->
+                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button id="fd-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                    <i class="fa-solid fa-plane-departure mr-1.5"></i>
+                                    <span>Finalisasi Manifes, CEISA &amp; ERP (Tahap 7)</span>
+                                </button>
+                                <button id="fd-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-teal-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim &amp; membuka Simulasi Live 3D">
+                                    <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
+                                    <span id="fd-btn-open-live-label">Kirim &amp; Buka Simulasi Live (All-in-One)</span>
+                                </button>
+                            </div>
+                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                                <span>Kembali ke Tahap 5-6</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Flight Manifests Table (Database: flight_manifests) -->
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                            <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-plane-up text-[#087F8A] mr-2 text-sm"></i>
+                                Jadwal &amp; Manifes Penerbangan Kargo (Database: flight_manifests)
+                            </h3>
+                            <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($flights) ?> Flight</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
+                                        <th class="py-2.5 px-3">Flight</th>
+                                        <th class="py-2.5 px-3">Pesawat &amp; Rute</th>
+                                        <th class="py-2.5 px-3">Muatan Total</th>
+                                        <th class="py-2.5 px-3">Berangkat</th>
+                                        <th class="py-2.5 px-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 text-slate-700">
+                                    <?php foreach ($flights as $fl): ?>
+                                        <tr class="hover:bg-slate-50/70 transition-colors">
+                                            <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($fl['flight_number']) ?></td>
+                                            <td class="py-2 px-3">
+                                                <span class="font-semibold"><?= htmlspecialchars($fl['aircraft_type']) ?></span>
+                                                <span class="text-[11px] text-slate-400 block">CGK &rarr; <?= htmlspecialchars($fl['destination']) ?></span>
+                                            </td>
+                                            <td class="py-2 px-3 font-mono text-[#087F8A] font-bold">
+                                                <?= number_format((float)$fl['current_total_weight_kg'], 1) ?> / <?= number_format((float)$fl['max_cargo_weight_kg'], 0) ?> kg
+                                            </td>
+                                            <td class="py-2 px-3 text-[11px] font-mono text-slate-500"><?= htmlspecialchars($fl['departure_time']) ?></td>
+                                            <td class="py-2 px-3">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= ($fl['status'] === 'CLOSED' || $fl['status'] === 'DEPARTED') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' ?>">
+                                                    <?= htmlspecialchars($fl['status']) ?>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Stage 7 Dedicated Payload & Advisory (5 cols) -->
+                <div class="lg:col-span-5 space-y-6">
+
+                    <!-- Flight Dispatch JSON Payload Inspector -->
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
+                                <h3 class="text-xs font-bold text-[#0D1C42]">Flight Loadsheet, CEISA &amp; ERP Payload (Tahap 7)</h3>
+                            </div>
+                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">IATA / CEISA 4.0</span>
+                        </div>
+                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                            <pre id="fdPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Flight Dispatch Tahap 7...</pre>
+                        </div>
+                    </div>
+
+                    <!-- To-Be Consultant Recommendation Card (Stage 7) -->
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
+                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                            <span>Rekomendasi Konsultan (To-Be Airside Dispatch &amp; Settlement):</span>
+                        </div>
+                        <p class="text-slate-600 text-[11.5px] leading-relaxed">
+                            Pemisahan <strong>Dashboard Flight Dispatch (Tahap 7)</strong> menyatukan koordinasi pelepasan sisi udara: <strong>Electronic Loadsheet</strong> terkirim nirkabel ke EFB kokpit, dokumen pabean sinkron dengan <strong>CEISA 4.0</strong>, dan komponen tarif (termasuk <em>Heavy Cargo HEA</em> &amp; <em>Cold Chain</em>) langsung masuk ke <strong>ERP Finance</strong> tanpa input ulang.
+                        </p>
+                        <div class="pt-2 flex items-center gap-2">
+                            <button onclick="switchSystemDashboard('load_balance')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-arrow-left text-xs"></i>
+                                <span>Load &amp; Balance</span>
                             </button>
                             <button onclick="switchSystemDashboard('all')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
                                 <span>Alur Terpadu 7-Tahap</span>

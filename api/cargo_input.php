@@ -110,7 +110,8 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
     $truckPlate = strtoupper(trim((string)($input['truck_plate'] ?? ''))) ?: ('B ' . random_int(1000, 9999) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90)));
     $transporterCompany = trim((string)($input['transporter_company'] ?? '')) ?: 'PT Intermodal Logistik Sejahtera';
     $validDocks = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
-    $dock = in_array($input['dock_slot'] ?? '', $validDocks, true) ? $input['dock_slot'] : 'DOCK-02';
+    $rawDockReq = strtoupper(trim((string)($input['dock_slot'] ?? 'AUTO')));
+    $dock = in_array($rawDockReq, $validDocks, true) ? $rawDockReq : 'PENDING_TMS';
     $bookingCode = 'TAS-SLOT-' . random_int(1000, 9999);
 
     $isBatchMode = !empty($opts['is_batch']);
@@ -418,7 +419,7 @@ function buildPreGateBatchTemplates(int $count): array {
         $item['driver_name'] = $drivers[($idx + random_int(0, 7)) % count($drivers)];
         $item['truck_plate'] = 'B ' . random_int(1100, 9899) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90));
         $item['transporter_company'] = $transporters[$idx % count($transporters)];
-        $item['dock_slot'] = $docks[$idx % count($docks)];
+        $item['dock_slot'] = 'PENDING_TMS';
     }
     unset($item);
 

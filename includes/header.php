@@ -169,7 +169,14 @@ $companyShort   = 'AC';
                                     <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-scale-balanced"></i></span>
                                     <div>
                                         <span class="block font-bold">Load &amp; Balance System</span>
-                                        <span class="block text-[10px] text-slate-400 font-normal">Tahap 5-7 &bull; W&amp;B, ULD &amp; Flight</span>
+                                        <span class="block text-[10px] text-slate-400 font-normal">Tahap 5-6 &bull; Scale, HEA &amp; ULD</span>
+                                    </div>
+                                </a>
+                                <a href="simulation.php?system=flight_dispatch" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-teal-50 hover:text-[#087F8A] transition-colors">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs flex-shrink-0"><i class="fa-solid fa-plane-departure"></i></span>
+                                    <div>
+                                        <span class="block font-bold">Flight Dispatch, CEISA &amp; ERP</span>
+                                        <span class="block text-[10px] text-slate-400 font-normal">Tahap 7 &bull; Loadsheet, CEISA &amp; Ramp</span>
                                     </div>
                                 </a>
                             </div>
@@ -192,27 +199,17 @@ $companyShort   = 'AC';
                     </a>
                 </nav>
 
-                <!-- User & Action Controls -->
+                <!-- Action & Operational Controls -->
                 <div class="flex items-center gap-1.5 2xl:gap-2.5 flex-shrink-0">
-                    <?php if ($user): ?>
-                        <div class="hidden lg:flex items-center space-x-1.5 text-xs bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-white/25 text-white shadow-sm whitespace-nowrap flex-shrink-0">
-                            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse flex-shrink-0"></span>
-                            <span class="font-bold text-white max-w-[105px] xl:max-w-[130px] 2xl:max-w-none truncate" title="<?= htmlspecialchars($user['full_name']) ?>"><?= htmlspecialchars($user['full_name']) ?></span>
-                            <span class="text-[8px] 2xl:text-[9px] px-1.5 py-0.5 rounded bg-white text-[#087F8A] uppercase font-black tracking-wider flex-shrink-0"><?= htmlspecialchars($user['role']) ?></span>
-                        </div>
-                        <button onclick="confirmResetData()" title="Reset data simulasi ke awal demo" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-rose-900/50 text-white hover:text-rose-100 border border-white/25 hover:border-rose-400/40 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
-                            <i class="fa-solid fa-rotate-left text-amber-300 text-xs"></i>
-                            <span class="hidden 2xl:inline">Reset Demo</span>
-                        </button>
-                        <a href="logout.php" title="Keluar" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 shadow-sm transition-colors flex items-center justify-center flex-shrink-0">
-                            <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                        </a>
-                    <?php else: ?>
-                        <a href="login.php" class="px-3 py-1.5 rounded-lg bg-white text-[#087F8A] hover:bg-teal-50 font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap">
-                            <i class="fa-solid fa-lock text-xs"></i>
-                            <span>Masuk Portal</span>
-                        </a>
-                    <?php endif; ?>
+                    <div class="hidden lg:flex items-center space-x-1.5 text-xs bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-white/25 text-white shadow-sm whitespace-nowrap flex-shrink-0">
+                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse flex-shrink-0"></span>
+                        <span class="font-bold text-white max-w-[105px] xl:max-w-[130px] 2xl:max-w-none truncate" title="<?= htmlspecialchars($user['full_name']) ?>"><?= htmlspecialchars($user['full_name']) ?></span>
+                        <span class="text-[8px] 2xl:text-[9px] px-1.5 py-0.5 rounded bg-white text-[#087F8A] uppercase font-black tracking-wider flex-shrink-0"><?= htmlspecialchars($user['role']) ?></span>
+                    </div>
+                    <button onclick="confirmResetData()" title="Reset data simulasi ke awal demo" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-rose-900/50 text-white hover:text-rose-100 border border-white/25 hover:border-rose-400/40 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
+                        <i class="fa-solid fa-rotate-left text-amber-300 text-xs"></i>
+                        <span class="hidden 2xl:inline">Reset Demo</span>
+                    </button>
 
                     <!-- Mobile Menu Hamburger Button -->
                     <button id="mobile-nav-toggle" class="xl:hidden p-2 text-white hover:text-teal-200 focus:outline-none" aria-label="Toggle Mobile Menu">
@@ -236,6 +233,7 @@ $companyShort   = 'AC';
                     <a href="simulation.php?system=cms" class="py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1"><i class="fa-solid fa-laptop-code text-[10px]"></i> CMS</a>
                     <a href="simulation.php?system=avsec" class="py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1"><i class="fa-solid fa-shield-halved text-[10px]"></i> AVSEC</a>
                     <a href="simulation.php?system=load_balance" class="py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1"><i class="fa-solid fa-scale-balanced text-[10px]"></i> Load &amp; Balance</a>
+                    <a href="simulation.php?system=flight_dispatch" class="col-span-2 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-1"><i class="fa-solid fa-plane-departure text-[10px]"></i> Flight Dispatch, CEISA &amp; ERP</a>
                 </div>
             </div>
             <a href="simulation_live.php" class="py-2.5 rounded-xl <?= ($currentPage === 'simulation_live.php') ? 'bg-white text-[#087F8A]' : 'text-white hover:bg-white/15' ?>">Simulasi Live (Input &amp; 3D)</a>

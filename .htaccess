@@ -1,0 +1,5 @@
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /Air_Cargo_Intermodal_Terminal/
+RewriteRule ^(login|logout)\.php$ dashboard.php [R=302,L,NC]
+</IfModule>

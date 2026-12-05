@@ -28,9 +28,6 @@ if ($method === 'GET' && $action === 'decision') {
 }
 
 if ($method === 'POST' && ($action === 'save_config' || $action === 'test_gemini')) {
-    if (!isLoggedIn()) {
-        jsonResponse(['success' => false, 'message' => 'Sesi login diperlukan untuk mengubah atau menguji konfigurasi API Key.'], 401);
-    }
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $model = trim((string)($input['model'] ?? 'gemini-3.5-flash-lite')) ?: 'gemini-3.5-flash-lite';
     $rawKey = isset($input['api_key']) ? trim((string)$input['api_key']) : null;

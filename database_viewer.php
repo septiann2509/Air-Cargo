@@ -2,7 +2,6 @@
 // database_viewer.php
 // Penjelajah Database Relasional Kargo Udara (7 Tabel) — InJourney Airports Design System
 require_once __DIR__ . '/config/database.php';
-requireAuth();
 
 $activeTable = $_GET['table'] ?? 'cargo_shipments';
 $allowedTables = [

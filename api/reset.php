@@ -11,8 +11,12 @@ if ($method !== 'POST') {
 try {
     $db = getDb();
 
+    ensureCargoPayloadColumn($db);
+    ensureAircraftHoldSchema($db);
+
     // Disable foreign key checks momentarily for clean wipe
     $db->exec("SET FOREIGN_KEY_CHECKS = 0;");
+    $db->exec("TRUNCATE TABLE aircraft_hold_slots;");
     $db->exec("TRUNCATE TABLE scan_logs;");
     $db->exec("TRUNCATE TABLE weight_records;");
     $db->exec("TRUNCATE TABLE security_checks;");
