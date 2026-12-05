@@ -19,8 +19,13 @@ if ($action === '') {
 
 function buildLanUrls(string $lanIp, string $httpHost): array {
     $dir = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/Air_Cargo_Intermodal_Terminal/api/sync_config.php'))), '/');
-    $hostForLan = ($lanIp !== '' && $lanIp !== 'localhost') ? $lanIp : $httpHost;
-    $base = "http://{$hostForLan}{$dir}/";
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+    $scheme = $isHttps ? 'https' : 'http';
+    $hostForLan = isOnlineWebHost()
+        ? $httpHost
+        : (($lanIp !== '' && $lanIp !== 'localhost') ? $lanIp : $httpHost);
+    $base = "{$scheme}://{$hostForLan}{$dir}/";
     return [
         'base' => $base,
         'cargo_input' => $base . 'cargo_input.php',
@@ -51,9 +56,10 @@ function ensureLocalHubMySqlGrant(): array {
 }
 
 try {
-    $lanIp = getServerLanIp();
+    $lanIp = isOnlineWebHost() ? ($_SERVER['HTTP_HOST'] ?? 'online') : getServerLanIp();
     $httpHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $cfg = Database::getActiveConfig();
+    $isOnlineMode = ($cfg['mode'] === 'online') || isOnlineWebHost();
     $urls = buildLanUrls($lanIp, $httpHost);
 
     if ($action === 'status') {
@@ -62,7 +68,7 @@ try {
         $trucks = (int)$db->query("SELECT COUNT(*) FROM truck_arrivals")->fetchColumn();
         $holds = (int)$db->query("SELECT COUNT(*) FROM aircraft_hold_slots")->fetchColumn();
         $hubGrantActive = false;
-        if ($cfg['mode'] === 'local') {
+        if ($cfg['mode'] === 'local' && !isOnlineWebHost()) {
             try {
                 $cntGrant = (int)$db->query("SELECT COUNT(*) FROM mysql.user WHERE User = " . $db->quote(AIRCARGO_SYNC_USER) . " AND Host = '%'")->fetchColumn();
                 $hubGrantActive = ($cntGrant > 0);
@@ -72,7 +78,8 @@ try {
         }
         jsonResponse([
             'success' => true,
-            'mode' => $cfg['mode'],
+            'mode' => $isOnlineMode ? 'online' : $cfg['mode'],
+            'online_host' => $isOnlineMode,
             'active_db_host' => $cfg['host'],
             'active_db_port' => (int)$cfg['port'],
             'active_db_name' => $cfg['dbname'],
@@ -94,6 +101,15 @@ try {
     }
 
     if ($action === 'enable_hub') {
+        if ($isOnlineMode) {
+            jsonResponse([
+                'success' => true,
+                'mode' => 'online',
+                'lan_ip' => $lanIp,
+                'urls' => $urls,
+                'message' => 'Website sudah berjalan di Hosting Online — semua perangkat otomatis tersinkron ke 1 database yang sama.'
+            ]);
+        }
         if (file_exists(CLUSTER_CONFIG_FILE)) {
             @unlink(CLUSTER_CONFIG_FILE);
         }

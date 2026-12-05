@@ -210,12 +210,13 @@
                 const st = await resp.json();
                 if (!st.success) throw new Error(st.message || 'Gagal membaca status sinkronisasi');
 
-                const isRemote = (st.mode === 'remote');
+                const isOnline = (st.mode === 'online') || !!st.online_host;
+                const isRemote = (!isOnline && st.mode === 'remote');
                 const urls = st.urls || {};
                 const cargosCount = st.counts?.cargos ?? 0;
 
                 Swal.fire({
-                    title: 'Integrasi Database Live Multi-Laptop',
+                    title: isOnline ? 'Cloud Live Sync Aktif (Multi-Laptop)' : 'Integrasi Database Live Multi-Laptop',
                     width: '700px',
                     background: '#ffffff',
                     color: '#0D1C42',
@@ -225,27 +226,27 @@
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
                     html: `
                         <div class="text-left text-xs space-y-3.5">
-                            <div class="p-3 rounded-xl border ${isRemote ? 'bg-amber-50 border-amber-300' : 'bg-teal-50/70 border-teal-200'} flex flex-wrap items-center justify-between gap-2">
+                            <div class="p-3 rounded-xl border ${isOnline ? 'bg-emerald-50 border-emerald-300' : (isRemote ? 'bg-amber-50 border-amber-300' : 'bg-teal-50/70 border-teal-200')} flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <div class="font-extrabold text-[#0D1C42]">
-                                        ${isRemote ? '🔗 Mode Client Terhubung ke Server Master' : '🖥️ Mode Server Master Hub Lokal'}
+                                        ${isOnline ? '☁️ Mode Online Hosting — Terintegrasi di Semua Device' : (isRemote ? '🔗 Mode Client Terhubung ke Server Master' : '🖥️ Mode Server Master Hub Lokal')}
                                     </div>
                                     <div class="text-[11px] text-slate-600 mt-0.5">
                                         Database Aktif: <strong class="font-mono text-[#087F8A]">${escSyncHtml(st.active_db_host)}:${st.active_db_port} / ${escSyncHtml(st.active_db_name)}</strong>
                                         &bull; Kargo DB: <strong>${cargosCount}</strong>
                                     </div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full font-mono text-[10px] font-bold ${isRemote ? 'bg-amber-200/70 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">
-                                    LAN IP: ${escSyncHtml(st.lan_ip)}
+                                <span class="px-2.5 py-1 rounded-full font-mono text-[10px] font-bold ${isOnline ? 'bg-emerald-200/80 text-emerald-900' : (isRemote ? 'bg-amber-200/70 text-amber-900' : 'bg-emerald-100 text-emerald-800')}">
+                                    ${isOnline ? escSyncHtml(st.http_host || 'ONLINE') : ('LAN IP: ' + escSyncHtml(st.lan_ip))}
                                 </span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                                 <div class="font-extrabold text-[#0D1C42] flex items-center gap-1.5">
                                     <span class="w-5 h-5 rounded-full bg-[#087F8A] text-white text-[10px] inline-flex items-center justify-center font-black">1</span>
-                                    <span>Cara Termudah (Laptop 1 &amp; Laptop 2 Pakai 1 URL Server)</span>
+                                    <span>${isOnline ? 'Bagikan Link Ini ke Laptop 1 &amp; Laptop 2' : 'Cara Termudah (Laptop 1 &amp; Laptop 2 Pakai 1 URL Server)'}</span>
                                 </div>
-                                <p class="text-[11px] text-slate-600">Buka alamat IP server di browser Laptop 1 (<strong>jangan pakai localhost</strong>) agar semua input &amp; stage langsung masuk ke database yang sama:</p>
+                                <p class="text-[11px] text-slate-600">${isOnline ? 'Semua perangkat yang membuka alamat website ini langsung memakai database MySQL online yang sama secara real-time:' : 'Buka alamat IP server di browser Laptop 1 (<strong>jangan pakai localhost</strong>) agar semua input &amp; stage langsung masuk ke database yang sama:'}</p>
                                 <div class="space-y-1.5 font-mono text-[11px]">
                                     <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
                                         <span class="truncate text-[#0D1C42]"><strong>Laptop 1 (Input):</strong> ${escSyncHtml(urls.cargo_input || '')}</span>
@@ -262,6 +263,7 @@
                                 </div>
                             </div>
 
+                            ${isOnline ? '' : `
                             <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
                                 <div class="font-extrabold text-[#0D1C42] flex items-center gap-1.5">
                                     <span class="w-5 h-5 rounded-full bg-[#0D1C42] text-white text-[10px] inline-flex items-center justify-center font-black">2</span>
@@ -286,6 +288,7 @@
                             <p class="text-[10.5px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5">
                                 <i class="fa-solid fa-wifi mr-1"></i> <strong>Tips Wi-Fi Kampus / Publik:</strong> Jika Wi-Fi memblokir koneksi antar laptop (Client Isolation), hubungkan Laptop 1 &amp; Laptop 2 ke <strong>Hotspot HP yang sama</strong>.
                             </p>
+                            `}
                         </div>
                     `
                 });

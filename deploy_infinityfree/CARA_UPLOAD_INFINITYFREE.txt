@@ -1,0 +1,60 @@
+========================================================================
+PANDUAN SINGKAT UPLOAD KE INFINITYFREE (AGAR 2 LAPTOP TERINTEGRASI LIVE)
+========================================================================
+
+Semua file web sudah dibersihkan dari folder dokumentasi (.pptx/.pdf),
+node_modules, dan video >10MB agar lolos batas ukuran file InfinityFree.
+
+IKUTI 4 LANGKAH INI SECARA BERURUTAN:
+
+1. BUAT DATABASE DI INFINITYFREE
+   - Login ke Client Area / Control Panel (vPanel) InfinityFree Anda.
+   - Masuk menu "MySQL Databases".
+   - Buat 1 database baru (misal akhiran namanya: aircargo).
+   - Catat 4 info penting yang tampil di tabel halaman tersebut:
+     * MySQL Hostname  (contoh: sql305.infinityfree.com)
+     * MySQL DB Name   (contoh: if0_12345678_aircargo)
+     * MySQL Username  (contoh: if0_12345678)
+     * MySQL Password  (sama dengan password hosting/vPanel Anda)
+
+2. IMPORT DATABASE (0 KARGO BERSIH SIAP SIMULASI)
+   - Di halaman MySQL Databases tadi, klik tombol "phpMyAdmin" di samping
+     database baru Anda.
+   - Klik tab "Import" -> "Choose File" -> pilih file:
+     schema_infinityfree.sql
+   - Scroll ke bawah -> klik tombol "Import" / "Go".
+   - Pastikan sukses hijau (0 error).
+
+3. ISI KREDENSIAL MYSQL DI 1 FILE SAJA
+   - Buka file:
+     htdocs_upload\config\db_online.php
+     (pakai Notepad / VS Code)
+   - Ganti 4 baris berikut sesuai catatan langkah #1:
+     'host'     => '...',
+     'dbname'   => '...',
+     'username' => '...',
+     'password' => '...',
+   - Simpan (Ctrl+S).
+
+4. UPLOAD FILE WEB KE FOLDER /htdocs/ INFINITYFREE
+   - Buka FileZilla (FTP) atau Online File Manager di InfinityFree, masuk
+     ke folder: /htdocs/
+   - Upload SELURUH ISI di dalam folder "htdocs_upload\" ke dalam /htdocs/
+     (File .htaccess, index.php, dashboard.php, cargo_input.php, dll.
+      harus langsung berada di dalam /htdocs/).
+   - ATAU: jika ingin lebih cepat, upload "htdocs_upload_infinityfree.zip"
+     via Online File Manager lalu klik Extract ke /htdocs/, kemudian edit file
+     /htdocs/config/db_online.php langsung di File Manager sesuai langkah #3.
+
+SELESAI! CARA PAKAI 2 LAPTOP:
+- Laptop 1 buka: https://domainanda.infinityfreeapp.com/cargo_input.php
+  (lalu lanjut ke simulation.php untuk Stage 1-7)
+- Laptop 2 buka: https://domainanda.infinityfreeapp.com/simulation_live.php
+  (dan dashboard.php)
+
+CATATAN:
+- Jangan buka tab tambahan yang tidak dipakai saat demo agar kuota Hits
+  harian akun gratis InfinityFree lebih hemat.
+- Di pojok kanan atas akan muncul tombol hijau "Cloud Live" yang berisi
+  link siap salin untuk Laptop 1 dan Laptop 2.
+========================================================================

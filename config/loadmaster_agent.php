@@ -135,41 +135,43 @@ function loadmasterAgentEvaluate(array $cargo, float $actualWeight, array $uld =
         'stage'            => $stage,
     ], JSON_UNESCAPED_UNICODE);
 
-    $ctx = stream_context_create([
-        'http' => [
-            'method'        => 'POST',
-            'header'        => "Content-Type: application/json\r\nConnection: close\r\n",
-            'content'       => $body,
-            'timeout'       => 8,
-            'ignore_errors' => true,
-        ],
-    ]);
+    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'POST',
+                'header'        => "Content-Type: application/json\r\nConnection: close\r\n",
+                'content'       => $body,
+                'timeout'       => 8,
+                'ignore_errors' => true,
+            ],
+        ]);
 
-    $raw = @file_get_contents(LOADMASTER_AGENT_URL . '/evaluate-load', false, $ctx);
-    if ($raw !== false) {
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded) && !empty($decoded['success']) && isset($decoded['decision'])) {
-            $decoded['volume_cbm'] = $heaMeta['volume_cbm'];
-            $decoded['volume_threshold_cbm'] = $heaMeta['volume_threshold_cbm'];
-            $decoded['volumetric_weight_kg'] = $heaMeta['volumetric_weight_kg'];
-            $decoded['chargeable_weight_kg'] = $heaMeta['chargeable_weight_kg'];
-            $decoded['heavy_by_volume'] = $heaMeta['heavy_by_volume'];
-            $decoded['heavy_by_weight'] = $heaMeta['heavy_by_weight'];
-            $decoded['is_hea'] = !empty($decoded['is_hea']) || $heaMeta['is_hea'];
-            $decoded['hea_trigger_reason'] = $heaMeta['hea_trigger_reason'];
-            $decoded['heavy_cargo_surcharge_idr'] = $decoded['is_hea']
-                ? ($heaMeta['heavy_cargo_surcharge_idr'] ?: HEAVY_CARGO_BASE_SURCHARGE_IDR)
-                : 0;
-            $decoded['payment_notification'] = $heaMeta['payment_notification'];
-            if ($decoded['is_hea'] && isset($decoded['actions']) && is_array($decoded['actions'])) {
-                $decoded['actions'][] = [
-                    'device'      => 'CMS_BILLING_ENGINE',
-                    'command'     => 'NOTIFY_HEA_PAYMENT',
-                    'target'      => $heaMeta['formatted_surcharge_idr'],
-                    'description' => $heaMeta['payment_notification']['message'],
-                ];
+        $raw = @file_get_contents(LOADMASTER_AGENT_URL . '/evaluate-load', false, $ctx);
+        if ($raw !== false) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && !empty($decoded['success']) && isset($decoded['decision'])) {
+                $decoded['volume_cbm'] = $heaMeta['volume_cbm'];
+                $decoded['volume_threshold_cbm'] = $heaMeta['volume_threshold_cbm'];
+                $decoded['volumetric_weight_kg'] = $heaMeta['volumetric_weight_kg'];
+                $decoded['chargeable_weight_kg'] = $heaMeta['chargeable_weight_kg'];
+                $decoded['heavy_by_volume'] = $heaMeta['heavy_by_volume'];
+                $decoded['heavy_by_weight'] = $heaMeta['heavy_by_weight'];
+                $decoded['is_hea'] = !empty($decoded['is_hea']) || $heaMeta['is_hea'];
+                $decoded['hea_trigger_reason'] = $heaMeta['hea_trigger_reason'];
+                $decoded['heavy_cargo_surcharge_idr'] = $decoded['is_hea']
+                    ? ($heaMeta['heavy_cargo_surcharge_idr'] ?: HEAVY_CARGO_BASE_SURCHARGE_IDR)
+                    : 0;
+                $decoded['payment_notification'] = $heaMeta['payment_notification'];
+                if ($decoded['is_hea'] && isset($decoded['actions']) && is_array($decoded['actions'])) {
+                    $decoded['actions'][] = [
+                        'device'      => 'CMS_BILLING_ENGINE',
+                        'command'     => 'NOTIFY_HEA_PAYMENT',
+                        'target'      => $heaMeta['formatted_surcharge_idr'],
+                        'description' => $heaMeta['payment_notification']['message'],
+                    ];
+                }
+                return $decoded;
             }
-            return $decoded;
         }
     }
     return loadmasterFallbackEvaluate($cargo, $actualWeight, $uld, $stage, $allowLlm);

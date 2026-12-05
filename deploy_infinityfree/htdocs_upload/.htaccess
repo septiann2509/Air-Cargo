@@ -1,0 +1,4 @@
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(login|logout)\.php$ dashboard.php [R=302,L,NC]
+</IfModule>

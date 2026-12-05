@@ -194,21 +194,23 @@ function avsecAgentInspect(array $cargo, string $scenario = 'CLEARED', bool $all
     $scenario = ($scenario === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
     $body = json_encode(['cargo' => $cargo, 'scenario' => $scenario], JSON_UNESCAPED_UNICODE);
 
-    $ctx = stream_context_create([
-        'http' => [
-            'method'        => 'POST',
-            'header'        => "Content-Type: application/json\r\nConnection: close\r\n",
-            'content'       => $body,
-            'timeout'       => 14,
-            'ignore_errors' => true,
-        ],
-    ]);
+    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'        => 'POST',
+                'header'        => "Content-Type: application/json\r\nConnection: close\r\n",
+                'content'       => $body,
+                'timeout'       => 14,
+                'ignore_errors' => true,
+            ],
+        ]);
 
-    $raw = @file_get_contents(AVSEC_AGENT_URL . '/inspect', false, $ctx);
-    if ($raw !== false) {
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded) && !empty($decoded['success']) && isset($decoded['decision'])) {
-            return $decoded;
+        $raw = @file_get_contents(AVSEC_AGENT_URL . '/inspect', false, $ctx);
+        if ($raw !== false) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && !empty($decoded['success']) && isset($decoded['decision'])) {
+                return $decoded;
+            }
         }
     }
     return avsecFallbackInspect($cargo, $scenario, $allowLlm);
@@ -217,8 +219,11 @@ function avsecAgentInspect(array $cargo, string $scenario = 'CLEARED', bool $all
 /** Status layanan agen (untuk badge di UI). */
 function avsecAgentHealth(): array {
     $gem = loadAvsecGeminiConfig();
-    $ctx = stream_context_create(['http' => ['timeout' => 1.5, 'ignore_errors' => true]]);
-    $raw = @file_get_contents(AVSEC_AGENT_URL . '/health', false, $ctx);
+    $raw = false;
+    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+        $ctx = stream_context_create(['http' => ['timeout' => 1.5, 'ignore_errors' => true]]);
+        $raw = @file_get_contents(AVSEC_AGENT_URL . '/health', false, $ctx);
+    }
     $d = $raw ? json_decode($raw, true) : null;
     if (is_array($d) && !empty($d['ok'])) {
         $llmOn = !empty($d['llm_enabled']) || $gem['configured'];
