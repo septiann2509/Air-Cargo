@@ -2273,6 +2273,9 @@ include __DIR__ . '/includes/header.php';
     // Inisialisasi simulasi dengan kargo terpilih, tahap awal, dan sistem awal
     document.addEventListener('DOMContentLoaded', () => {
         initSimulation('<?= htmlspecialchars($selectedCargoId) ?>', <?= $initialStage > 0 ? $initialStage : 'null' ?>, '<?= htmlspecialchars($activeSystem) ?>');
+        if (typeof startSimulationDbSyncWatcher === 'function') {
+            startSimulationDbSyncWatcher();
+        }
     });
 
     function changeCargo(cargoId) {

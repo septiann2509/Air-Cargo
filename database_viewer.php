@@ -186,6 +186,13 @@ include __DIR__ . '/includes/header.php';
                 loadTableData(q, true);
             }
         });
+
+        document.addEventListener('visibilitychange', () => {
+            if (dbLiveSyncEnabled && !document.hidden) {
+                const q = document.getElementById('tableSearchInput')?.value || '';
+                loadTableData(q, true);
+            }
+        });
     });
 
     function toggleDbLiveSync() {
@@ -223,7 +230,7 @@ include __DIR__ . '/includes/header.php';
             `;
         }
 
-        fetch(`api/tables.php?table=${encodeURIComponent(currentTable)}&search=${encodeURIComponent(search)}`)
+        fetch(`api/tables.php?table=${encodeURIComponent(currentTable)}&search=${encodeURIComponent(search)}&_t=${Date.now()}`, { cache: 'no-store' })
             .then(r => r.json())
             .then(res => {
                 if (res.success) {

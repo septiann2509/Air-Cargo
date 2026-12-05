@@ -201,6 +201,15 @@ $companyShort   = 'AC';
 
                 <!-- Action & Operational Controls -->
                 <div class="flex items-center gap-1.5 2xl:gap-2.5 flex-shrink-0">
+                    <?php
+                        $activeDbCfgHeader = Database::getActiveConfig();
+                        $isRemoteDbHeader = ($activeDbCfgHeader['mode'] === 'remote');
+                        $lanIpHeader = getServerLanIp();
+                    ?>
+                    <button type="button" onclick="openMultiDeviceSyncModal()" id="multiDeviceSyncNavBtn" title="Sinkronisasi Multi-Laptop (Hubungkan Database Laptop 1 &amp; 2): Server LAN <?= htmlspecialchars($lanIpHeader) ?>" class="px-2.5 py-1.5 rounded-lg <?= $isRemoteDbHeader ? 'bg-amber-400/25 border-amber-300/60 text-amber-100' : 'bg-white/15 border-white/25 text-white' ?> hover:bg-white/25 border text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-network-wired <?= $isRemoteDbHeader ? 'text-amber-300' : 'text-emerald-300' ?> text-xs"></i>
+                        <span class="hidden 2xl:inline"><?= $isRemoteDbHeader ? ('Hub: ' . htmlspecialchars($activeDbCfgHeader['host'])) : ('LAN Sync (' . htmlspecialchars($lanIpHeader) . ')') ?></span>
+                    </button>
                     <div class="hidden lg:flex items-center space-x-1.5 text-xs bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-white/25 text-white shadow-sm whitespace-nowrap flex-shrink-0">
                         <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse flex-shrink-0"></span>
                         <span class="font-bold text-white max-w-[105px] xl:max-w-[130px] 2xl:max-w-none truncate" title="<?= htmlspecialchars($user['full_name']) ?>"><?= htmlspecialchars($user['full_name']) ?></span>

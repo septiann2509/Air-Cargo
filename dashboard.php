@@ -491,7 +491,7 @@ include __DIR__ . '/includes/header.php';
                         <th class="py-3.5 px-5 text-center">Aksi Simulasi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 font-mono text-[11.5px]">
+                <tbody id="dashboard-cargo-tbody" class="divide-y divide-gray-100 font-mono text-[11.5px]">
                     <?php if (empty($cargos)): ?>
                         <tr>
                             <td colspan="7" class="py-12 text-center text-slate-400 font-sans">
@@ -1013,6 +1013,22 @@ include __DIR__ . '/includes/header.php';
     document.addEventListener('DOMContentLoaded', () => {
         refreshDashboardData();
         recalculateFinancials();
+        setInterval(() => {
+            if (!document.hidden && (typeof Swal === 'undefined' || !Swal.isVisible())) {
+                refreshDashboardData(false);
+            }
+        }, 4000);
+        try {
+            const dashCh = new BroadcastChannel('aircargo_live_sim');
+            dashCh.onmessage = (evt) => {
+                if (evt?.data?.type === 'NEW_CARGO' || evt?.data?.type === 'DB_STAGE_UPDATED') {
+                    refreshDashboardData(false);
+                }
+            };
+        } catch (e) {}
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshDashboardData(false);
+        });
     });
 
     function switchDashboardPanel(panelKey, scrollToPanel = false) {
@@ -1056,17 +1072,75 @@ include __DIR__ . '/includes/header.php';
         }
     }
 
-    function refreshDashboardData() {
+    function escapeDashHtml(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function refreshDashboardCargosTable() {
+        const tbody = document.getElementById('dashboard-cargo-tbody');
+        if (!tbody) return;
+        fetch(`api/cargo.php?action=list&_t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.json())
+            .then(res => {
+                if (!res || !res.success || !Array.isArray(res.data)) return;
+                const rows = res.data;
+                if (rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-400 font-sans"><i class="fa-solid fa-box-open text-3xl mb-2 text-slate-300 block"></i>Belum ada data kargo. Silakan klik tombol "Input Kargo Baru" di atas.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(c => {
+                    const wt = Number(c.actual_weight_kg ?? c.declared_weight_kg ?? 0).toFixed(1);
+                    let badgeClass = 'bg-slate-100 text-slate-700 border-slate-300';
+                    let statusLabel = c.status || 'REGISTERED';
+                    if (statusLabel === 'CLEARED') badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                    else if (statusLabel === 'SUSPECT') badgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
+                    else if (statusLabel === 'LOADED') {
+                        badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                        statusLabel = 'LOADED · Terkirim';
+                    } else if (statusLabel === 'ALLOCATED') badgeClass = 'bg-blue-100 text-blue-800 border-blue-300';
+                    return `
+                        <tr class="hover:bg-teal-50/40 transition-colors">
+                            <td class="py-3.5 px-5">
+                                <div class="font-extrabold text-[#0D1C42]">${escapeDashHtml(c.awb_number)}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="text-[10px] text-slate-400 font-mono">${escapeDashHtml(c.id)}</span>
+                                    <button type="button" onclick="viewDashboardMasterPayload('${escapeDashHtml(c.id)}', '${escapeDashHtml(c.awb_number)}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-[#087F8A] font-mono text-[9.5px] font-bold border border-teal-200 transition-colors cursor-pointer"><i class="fa-solid fa-code mr-1"></i>CMP-${escapeDashHtml(String(c.id).slice(-3))}</button>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-5"><span class="text-[#087F8A] font-bold">${escapeDashHtml(c.sscc)}</span><span class="text-[10px] text-slate-400 block font-mono">GTIN: ${escapeDashHtml(c.gtin)}</span></td>
+                            <td class="py-3.5 px-5 font-sans"><div class="text-slate-800 font-bold">${escapeDashHtml(c.shipper)}</div><div class="text-[11px] text-slate-500 truncate max-w-xs">${escapeDashHtml(c.description)}</div></td>
+                            <td class="py-3.5 px-5"><span class="text-slate-900 font-bold">${Number(c.quantity || 1)} koli</span><span class="text-[10.5px] text-slate-500 block">${wt} kg</span></td>
+                            <td class="py-3.5 px-5 font-sans"><div class="flex items-center space-x-2"><span class="w-6 h-6 rounded-full bg-teal-50 text-[#087F8A] border border-teal-200 text-[11px] font-bold flex items-center justify-center font-mono">${Number(c.current_stage || 1)}</span><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">${escapeDashHtml(statusLabel)}</span></div></td>
+                            <td class="py-3.5 px-5 font-sans"><div class="text-slate-700">Dock: <span class="text-[#087F8A] font-bold font-mono">${escapeDashHtml(c.dock_slot || '-')}</span></div><div class="text-[10.5px] text-slate-400 font-mono">ULD: ${escapeDashHtml(c.uld_code || 'Belum Di-build')}</div></td>
+                            <td class="py-3.5 px-5 text-center font-sans space-x-1">
+                                <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-[#087F8A] text-[#087F8A] hover:text-white border border-teal-200 hover:border-[#087F8A] text-xs font-bold transition-all shadow-sm"><i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Simulasi</a>
+                                <button type="button" onclick="viewDashboardMasterPayload('${escapeDashHtml(c.id)}', '${escapeDashHtml(c.awb_number)}')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-all shadow-sm cursor-pointer"><i class="fa-solid fa-file-code text-[#087F8A]"></i></button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            })
+            .catch(() => {});
+    }
+
+    let lastDashStatsSig = '';
+
+    function refreshDashboardData(forceChartRedraw = true) {
         const alphaEl = document.getElementById('forecastAlphaRange');
         const modeEl = document.getElementById('forecastSeriesMode');
         const alpha = alphaEl ? alphaEl.value : '0.35';
         const fcMode = modeEl ? modeEl.value : 'auto';
-        fetch(`api/stats.php?alpha=${encodeURIComponent(alpha)}&fc_mode=${encodeURIComponent(fcMode)}`)
+        refreshDashboardCargosTable();
+        fetch(`api/stats.php?alpha=${encodeURIComponent(alpha)}&fc_mode=${encodeURIComponent(fcMode)}&_t=${Date.now()}`, { cache: 'no-store' })
             .then(res => res.json())
             .then(response => {
                 if (response.success) {
                     const d = response.data;
+                    const newSig = JSON.stringify([d.total_shipments, d.total_logs, d.stages_breakdown, d.avsec_stats, d.uld_stats, d.commodities]);
+                    const dataChanged = (newSig !== lastDashStatsSig);
+                    lastDashStatsSig = newSig;
                     cachedDashboardStats = d;
+
+                    if (!dataChanged && !forceChartRedraw) return;
 
                     document.getElementById('stat-total-cargos').textContent = d.total_shipments;
                     document.getElementById('stat-avsec-cleared').textContent = d.avsec_stats.CLEARED || 0;

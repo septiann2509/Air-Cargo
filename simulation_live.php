@@ -10398,8 +10398,9 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
     try {
         const prio = priorityCargoId || INITIAL_PRIORITY_CARGO_ID || '';
         const trackIds = liveJobs
-            .filter(j => !j.replayOnly && j.cargoId && j.cargoId !== 'CRG-DEMO' && !String(j.id).startsWith('QUICK-LOAD-') && !j.returnedToTruck && j.dbStatus !== 'LOADED')
-            .map(j => j.cargoId);
+            .filter(j => !j.replayOnly && j.cargoId && j.cargoId !== 'CRG-DEMO' && !String(j.id).startsWith('QUICK-LOAD-'))
+            .map(j => j.cargoId)
+            .slice(0, 30);
         let url = 'api/cargo.php?action=live_queue' + (prio ? ('&cargo_id=' + encodeURIComponent(prio)) : '');
         if (trackIds.length > 0) {
             url += '&track_ids=' + encodeURIComponent(Array.from(new Set(trackIds)).join(','));
@@ -10430,6 +10431,28 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
         serverList.forEach(r => { if (r && r.id) latestById[r.id] = r; });
         holdsList.forEach(r => { if (r && r.id) latestById[r.id] = r; });
         if (res.priority_item && res.priority_item.id) latestById[res.priority_item.id] = res.priority_item;
+
+        // Bersihkan kargo yang terhapus / di-reset dari database (misal Reset Demo dari laptop lain)
+        let prunedCount = 0;
+        if (trackIds.length > 0) {
+            const queriedSet = new Set(trackIds);
+            const keptJobs = [];
+            liveJobs.forEach(j => {
+                if (!j.replayOnly && j.cargoId && queriedSet.has(j.cargoId) && !latestById[j.cargoId]) {
+                    disposeJobRigs(j);
+                    [1, 2, 3, 4].forEach(b => { if (bayTruckBusy[b] === j.id) bayTruckBusy[b] = null; });
+                    prunedCount++;
+                } else {
+                    keptJobs.push(j);
+                }
+            });
+            if (prunedCount > 0) {
+                liveJobs = keptJobs;
+                pendingDbQueue = pendingDbQueue.filter(q => !!latestById[q.id]);
+                if (focusedJobId && !liveJobs.some(j => j.id === focusedJobId)) focusedJobId = null;
+                addSimLog(`🔄 [DB SYNC] ${prunedCount} data kargo dibersihkan mengikuti reset database server.`);
+            }
+        }
 
         let updatedExistingCount = 0;
         liveJobs.forEach(j => {
@@ -10479,7 +10502,7 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         }
 
-        if (addedCount > 0 || updatedExistingCount > 0 || autoStartIfIdle) {
+        if (addedCount > 0 || updatedExistingCount > 0 || prunedCount > 0 || autoStartIfIdle) {
             tryDispatchFromQueue();
         } else {
             renderLiveQueueHud();
@@ -11129,10 +11152,11 @@ function hydrateAircraftHoldFromServer(holdState, isInitialHydration = false) {
     if (!holdState || !Array.isArray(holdState.slots) || !planeStowedMeshGroup) return;
 
     const flightChanged = (activeAircraftFlightId !== null && activeAircraftFlightId !== holdState.flight_id);
+    const holdClearedInDb = (holdState.slots.length === 0 && planeLoadedItems.some(it => !!it.cargoId));
     activeAircraftFlightId = holdState.flight_id || null;
     activeAircraftFlightNum = holdState.flight_number || 'GA-777F';
 
-    if (flightChanged) {
+    if (flightChanged || holdClearedInDb) {
         planeLoadedItems = [];
         while (planeStowedMeshGroup.children.length > 0) {
             planeStowedMeshGroup.remove(planeStowedMeshGroup.children[0]);

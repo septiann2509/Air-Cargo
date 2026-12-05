@@ -4394,3 +4394,82 @@ async function runIdempotencyDuplicateTest() {
         Swal.fire({ title: 'Uji Idempotency Gagal', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
     }
 }
+
+let simDbWatcherTimer = null;
+let simDbWatcherBusy = false;
+
+function refreshCargoDropdownOptions(listRows, preferredId = '') {
+    const sel = document.getElementById('cargoSelect');
+    if (!sel || !Array.isArray(listRows) || document.activeElement === sel) return;
+    const prevVal = preferredId || sel.value || '';
+    sel.innerHTML = listRows.map(cg => {
+        const isSel = (cg.id === prevVal) ? ' selected' : '';
+        return `<option value="${escapeHtml(cg.id)}" class="bg-white text-slate-800"${isSel}>${escapeHtml(cg.awb_number)} &bull; ${escapeHtml(cg.description)} (Tahap ${cg.current_stage})</option>`;
+    }).join('');
+}
+
+async function pollSimulationDbSync() {
+    if (simDbWatcherBusy || document.hidden) return;
+    if (typeof Swal !== 'undefined' && Swal.isVisible()) return;
+    if (currentCargoData && autoAvsecInFlightCargoIds.has(currentCargoData.id)) return;
+    simDbWatcherBusy = true;
+    try {
+        const listResp = await fetch('api/cargo.php?action=list&_t=' + Date.now(), { cache: 'no-store' });
+        const listRes = await listResp.json();
+        if (!listRes || !listRes.success || !Array.isArray(listRes.data)) return;
+        const rows = listRes.data;
+
+        if (!currentCargoData) {
+            refreshCargoDropdownOptions(rows);
+            if (rows.length > 0) {
+                initSimulation(rows[0].id, rows[0].current_stage || 1, currentSystemDashboard);
+            }
+            return;
+        }
+
+        const matched = rows.find(r => r.id === currentCargoData.id);
+        refreshCargoDropdownOptions(rows, matched ? matched.id : '');
+        if (!matched) {
+            if (rows.length > 0) {
+                initSimulation(rows[0].id, rows[0].current_stage || 1, currentSystemDashboard);
+            } else {
+                currentCargoData = null;
+            }
+            return;
+        }
+
+        const stageChanged = Number(matched.current_stage || 1) !== Number(currentCargoData.current_stage || 1);
+        const statusChanged = String(matched.status || '') !== String(currentCargoData.status || '');
+        const dockChanged = String(matched.dock_slot || '') !== String(currentCargoData.dock_slot || '');
+        const wtChanged = Number(matched.actual_weight_kg || 0) !== Number(currentCargoData.actual_weight_kg || 0);
+        if (stageChanged || statusChanged || dockChanged || wtChanged) {
+            const nextView = stageChanged ? Number(matched.current_stage || currentStageView) : currentStageView;
+            initSimulation(currentCargoData.id, nextView, currentSystemDashboard);
+        }
+    } catch (e) {
+    } finally {
+        simDbWatcherBusy = false;
+    }
+}
+
+function startSimulationDbSyncWatcher() {
+    if (simDbWatcherTimer) clearInterval(simDbWatcherTimer);
+    simDbWatcherTimer = setInterval(pollSimulationDbSync, 3000);
+    try {
+        const simSyncCh = new BroadcastChannel('aircargo_live_sim');
+        simSyncCh.onmessage = (evt) => {
+            const p = evt?.data || {};
+            if (p.type === 'NEW_CARGO' || p.type === 'DB_STAGE_UPDATED') {
+                pollSimulationDbSync();
+            }
+        };
+    } catch (e) {}
+    window.addEventListener('storage', (evt) => {
+        if (evt.key === 'aircargo_live_signal' || evt.key === 'aircargo_db_updated') {
+            pollSimulationDbSync();
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) pollSimulationDbSync();
+    });
+}

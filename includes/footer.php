@@ -139,6 +139,12 @@
                         .then(r => r.json())
                         .then(data => {
                             if (data.success) {
+                                try {
+                                    const ch = new BroadcastChannel('aircargo_live_sim');
+                                    ch.postMessage({ type: 'DB_STAGE_UPDATED', reset: true });
+                                    ch.close();
+                                    localStorage.setItem('aircargo_live_signal', String(Date.now()));
+                                } catch (e) {}
                                 Swal.fire({
                                     title: 'Berhasil!',
                                     text: data.message,
@@ -174,6 +180,167 @@
                         });
                 }
             });
+        }
+
+        function copySyncUrl(text, btnEl) {
+            if (!text) return;
+            navigator.clipboard?.writeText(text).then(() => {
+                if (btnEl) {
+                    const old = btnEl.innerHTML;
+                    btnEl.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Disalin';
+                    setTimeout(() => { btnEl.innerHTML = old; }, 1400);
+                }
+            }).catch(() => {});
+        }
+
+        function escSyncHtml(s) {
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        async function openMultiDeviceSyncModal() {
+            Swal.fire({
+                title: 'Memeriksa Status Multi-Laptop Hub...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading(),
+                background: '#ffffff',
+                color: '#0D1C42'
+            });
+            try {
+                const resp = await fetch('api/sync_config.php?action=status&_t=' + Date.now(), { cache: 'no-store' });
+                const st = await resp.json();
+                if (!st.success) throw new Error(st.message || 'Gagal membaca status sinkronisasi');
+
+                const isRemote = (st.mode === 'remote');
+                const urls = st.urls || {};
+                const cargosCount = st.counts?.cargos ?? 0;
+
+                Swal.fire({
+                    title: 'Integrasi Database Live Multi-Laptop',
+                    width: '700px',
+                    background: '#ffffff',
+                    color: '#0D1C42',
+                    showConfirmButton: true,
+                    confirmButtonText: 'Tutup',
+                    confirmButtonColor: '#087F8A',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+                    html: `
+                        <div class="text-left text-xs space-y-3.5">
+                            <div class="p-3 rounded-xl border ${isRemote ? 'bg-amber-50 border-amber-300' : 'bg-teal-50/70 border-teal-200'} flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-extrabold text-[#0D1C42]">
+                                        ${isRemote ? '🔗 Mode Client Terhubung ke Server Master' : '🖥️ Mode Server Master Hub Lokal'}
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 mt-0.5">
+                                        Database Aktif: <strong class="font-mono text-[#087F8A]">${escSyncHtml(st.active_db_host)}:${st.active_db_port} / ${escSyncHtml(st.active_db_name)}</strong>
+                                        &bull; Kargo DB: <strong>${cargosCount}</strong>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full font-mono text-[10px] font-bold ${isRemote ? 'bg-amber-200/70 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">
+                                    LAN IP: ${escSyncHtml(st.lan_ip)}
+                                </span>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="font-extrabold text-[#0D1C42] flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-full bg-[#087F8A] text-white text-[10px] inline-flex items-center justify-center font-black">1</span>
+                                    <span>Cara Termudah (Laptop 1 &amp; Laptop 2 Pakai 1 URL Server)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600">Buka alamat IP server di browser Laptop 1 (<strong>jangan pakai localhost</strong>) agar semua input &amp; stage langsung masuk ke database yang sama:</p>
+                                <div class="space-y-1.5 font-mono text-[11px]">
+                                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                        <span class="truncate text-[#0D1C42]"><strong>Laptop 1 (Input):</strong> ${escSyncHtml(urls.cargo_input || '')}</span>
+                                        <button type="button" onclick="copySyncUrl('${escSyncHtml(urls.cargo_input || '')}', this)" class="px-2 py-0.5 rounded bg-teal-50 text-[#087F8A] font-sans font-bold text-[10px] border border-teal-200 cursor-pointer flex-shrink-0">Salin</button>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                        <span class="truncate text-[#0D1C42]"><strong>Laptop 1 (Tahap 1-7):</strong> ${escSyncHtml(urls.simulation || '')}</span>
+                                        <button type="button" onclick="copySyncUrl('${escSyncHtml(urls.simulation || '')}', this)" class="px-2 py-0.5 rounded bg-teal-50 text-[#087F8A] font-sans font-bold text-[10px] border border-teal-200 cursor-pointer flex-shrink-0">Salin</button>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                        <span class="truncate text-[#0D1C42]"><strong>Laptop 2 (Live 3D):</strong> ${escSyncHtml(urls.simulation_live || '')}</span>
+                                        <button type="button" onclick="copySyncUrl('${escSyncHtml(urls.simulation_live || '')}', this)" class="px-2 py-0.5 rounded bg-teal-50 text-[#087F8A] font-sans font-bold text-[10px] border border-teal-200 cursor-pointer flex-shrink-0">Salin</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                                <div class="font-extrabold text-[#0D1C42] flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-full bg-[#0D1C42] text-white text-[10px] inline-flex items-center justify-center font-black">2</span>
+                                    <span>Atau Hubungkan XAMPP Lokal Laptop Ini ke MySQL Laptop Server</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600">Jika Anda tetap ingin membuka <code class="font-mono bg-slate-100 px-1 rounded">localhost</code> di Laptop 1, masukkan IP Laptop 2 (Server Hub) di bawah ini agar database MySQL-nya tersambung langsung:</p>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" id="sync-remote-host-input" value="${escSyncHtml(isRemote ? st.active_db_host : st.lan_ip)}" placeholder="IP Laptop Server (cth: 172.73.1.94)" class="flex-1 px-3 py-2 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:border-[#087F8A]">
+                                    <button type="button" onclick="connectToRemoteDbHub()" class="px-3.5 py-2 rounded-xl bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-xs cursor-pointer transition-all">
+                                        Hubungkan ke Server
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <button type="button" onclick="enableLocalMasterHub()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] cursor-pointer">
+                                        <i class="fa-solid fa-server mr-1"></i> Aktifkan Mode Master Hub di Laptop Ini
+                                    </button>
+                                    ${isRemote ? `<button type="button" onclick="resetToLocalDbHub()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] cursor-pointer">Kembali ke localhost</button>` : ''}
+                                </div>
+                                <div id="sync-config-feedback" class="hidden p-2.5 rounded-lg text-[11px] font-medium"></div>
+                            </div>
+
+                            <p class="text-[10.5px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                                <i class="fa-solid fa-wifi mr-1"></i> <strong>Tips Wi-Fi Kampus / Publik:</strong> Jika Wi-Fi memblokir koneksi antar laptop (Client Isolation), hubungkan Laptop 1 &amp; Laptop 2 ke <strong>Hotspot HP yang sama</strong>.
+                            </p>
+                        </div>
+                    `
+                });
+            } catch (err) {
+                Swal.fire({ title: 'Error', text: err.message || String(err), icon: 'error', confirmButtonColor: '#087F8A' });
+            }
+        }
+
+        async function connectToRemoteDbHub() {
+            const hostVal = document.getElementById('sync-remote-host-input')?.value?.trim() || '';
+            const fb = document.getElementById('sync-config-feedback');
+            if (!hostVal) return;
+            if (fb) {
+                fb.className = 'p-2.5 rounded-lg text-[11px] font-medium bg-sky-50 border border-sky-200 text-sky-800';
+                fb.textContent = `Menguji koneksi MySQL ke ${hostVal}:3306...`;
+                fb.classList.remove('hidden');
+            }
+            try {
+                const r = await fetch('api/sync_config.php?action=connect_remote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ host: hostVal, port: 3306 })
+                });
+                const res = await r.json();
+                if (fb) {
+                    fb.className = 'p-2.5 rounded-lg text-[11px] font-semibold ' + (res.success ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-rose-50 border border-rose-200 text-rose-800');
+                    fb.textContent = res.message || (res.success ? 'Berhasil terhubung!' : 'Gagal terhubung.');
+                }
+                if (res.success) {
+                    setTimeout(() => window.location.reload(), 1200);
+                }
+            } catch (err) {
+                if (fb) {
+                    fb.className = 'p-2.5 rounded-lg text-[11px] font-semibold bg-rose-50 border border-rose-200 text-rose-800';
+                    fb.textContent = 'Gagal menguji koneksi: ' + (err.message || err);
+                }
+            }
+        }
+
+        async function enableLocalMasterHub() {
+            const fb = document.getElementById('sync-config-feedback');
+            try {
+                const r = await fetch('api/sync_config.php?action=enable_hub', { method: 'POST' });
+                const res = await r.json();
+                if (fb) {
+                    fb.classList.remove('hidden');
+                    fb.className = 'p-2.5 rounded-lg text-[11px] font-semibold ' + (res.success ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-rose-50 border border-rose-200 text-rose-800');
+                    fb.textContent = res.message || '';
+                }
+            } catch (err) {}
+        }
+
+        async function resetToLocalDbHub() {
+            await fetch('api/sync_config.php?action=reset_local', { method: 'POST' });
+            window.location.reload();
         }
     </script>
 </body>

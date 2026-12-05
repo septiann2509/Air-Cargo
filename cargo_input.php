@@ -516,7 +516,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         <p class="text-xs text-slate-500">Daftar kargo hasil Single Entry Point yang otomatis terintegrasi ke Dashboard TMS, Simulasi 7-Tahap, dan Denah 3D.</p>
                     </div>
                 </div>
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/20 self-start sm:self-auto">
+                <span id="registered-cargo-count" class="px-3 py-1 rounded-full text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/20 self-start sm:self-auto">
                     <?= count($existingCargos) ?> Kargo Tersedia
                 </span>
             </div>
@@ -534,7 +534,7 @@ if (!function_exists('getStatusBadgeClass')) {
                             <th class="py-3 px-4 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody id="registered-cargo-tbody" class="divide-y divide-gray-100">
                         <?php if (empty($existingCargos)): ?>
                             <tr>
                                 <td colspan="7" class="py-8 text-center text-slate-400">
@@ -1810,7 +1810,92 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     } catch (e) {}
     renderOfflineBcpQueue();
+
+    startRegisteredCargoLiveSync();
 });
+
+function getInputStatusBadgeClassJs(status) {
+    switch (String(status || '').toUpperCase()) {
+        case 'REGISTERED': return 'bg-blue-50 text-blue-700 border-blue-200';
+        case 'SCANNED': return 'bg-teal-50 text-teal-700 border-teal-200';
+        case 'SECURITY_CHECK': return 'bg-amber-50 text-amber-700 border-amber-200';
+        case 'CLEARED': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'SUSPECT': return 'bg-rose-50 text-rose-700 border-rose-300';
+        case 'WEIGHED': return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        case 'ALLOCATED': return 'bg-cyan-50 text-cyan-700 border-cyan-200';
+        case 'LOADED': return 'bg-purple-50 text-purple-700 border-purple-200';
+        default: return 'bg-slate-50 text-slate-700 border-slate-200';
+    }
+}
+
+async function refreshRegisteredCargosTable() {
+    if (document.hidden) return;
+    try {
+        const resp = await fetch('api/cargo.php?action=list&_t=' + Date.now(), { cache: 'no-store' });
+        const res = await resp.json();
+        if (!res || !res.success || !Array.isArray(res.data)) return;
+        const rows = res.data.slice(0, 30);
+        const cntEl = document.getElementById('registered-cargo-count');
+        const tbody = document.getElementById('registered-cargo-tbody');
+        if (cntEl) cntEl.textContent = `${rows.length} Kargo Tersedia`;
+        if (!tbody) return;
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400"><i class="fa-solid fa-box-open text-2xl mb-2 text-slate-300 block"></i>Belum ada kargo terdaftar. Silakan isi formulir di atas untuk memulai simulasi.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = rows.map(c => {
+            const stUpper = String(c.status || 'REGISTERED').toUpperCase();
+            const isReg = stUpper === 'REGISTERED';
+            const wt = Number(c.declared_weight_kg || 0).toFixed(1);
+            let xrayHint = stUpper;
+            try {
+                const dec = c.cargo_payload ? JSON.parse(c.cargo_payload) : null;
+                if (dec?.system_metadata?.pre_alert_xray_scenario) xrayHint = dec.system_metadata.pre_alert_xray_scenario;
+            } catch (e) {}
+            return `
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-[#0D1C42] font-mono text-xs">${escHtmlInput(c.awb_number)}</div>
+                        <div class="text-[10px] text-slate-400 font-mono">${escHtmlInput(c.sscc)}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-medium text-slate-800 max-w-[220px] truncate">${escHtmlInput(c.description)}</div>
+                        <div class="text-[10px] text-slate-400 truncate max-w-[220px]">${escHtmlInput(c.shipper)} &rarr; ${escHtmlInput(c.consignee)}</div>
+                    </td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${escHtmlInput(c.commodity_type)}</span></td>
+                    <td class="py-3 px-4"><div class="font-bold text-slate-700">${wt} kg</div><div class="text-[10px] text-slate-400">${Number(c.quantity || 1)} koli</div></td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getInputStatusBadgeClassJs(stUpper)}">${isReg ? 'PRE-GATE · REGISTERED' : escHtmlInput(stUpper)}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-mono font-bold text-slate-700">${escHtmlInput(c.truck_plate || '-')}</div>
+                        <div class="text-[10px] text-slate-400">${escHtmlInput(c.dock_slot || '-')} &bull; ${escHtmlInput(c.booking_code || '-')}</div>
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                            <a href="simulation.php?system=tms&cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs"><i class="fa-solid fa-truck"></i><span>TMS</span></a>
+                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
+                            <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#087F8A]"></i><span>7-Tahap</span></a>
+                            <a href="layout_3d.php?cargo_id=${encodeURIComponent(c.id)}&xray=${encodeURIComponent(xrayHint)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] hover:bg-[#087F8A] hover:text-white transition-all shadow-xs"><i class="fa-solid fa-cubes"></i><span>Denah 3D</span></a>
+                        </div>
+                    </td>
+                </tr>`;
+        }).join('');
+    } catch (e) {}
+}
+
+function startRegisteredCargoLiveSync() {
+    setInterval(refreshRegisteredCargosTable, 3000);
+    try {
+        const ch = new BroadcastChannel('aircargo_live_sim');
+        ch.onmessage = (evt) => {
+            if (evt?.data?.type === 'NEW_CARGO' || evt?.data?.type === 'DB_STAGE_UPDATED') refreshRegisteredCargosTable();
+        };
+    } catch (e) {}
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshRegisteredCargosTable();
+    });
+}
 </script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
