@@ -66,14 +66,14 @@ if (!empty($_GET['xray'])) {
 }
 
 $pageTitle = 'Simulasi Kargo Live — Studio 3D Interaktif';
-$bodyClass = 'bg-[#08121E] text-white overflow-hidden';
+$bodyClass = 'bg-[#06132C] text-white overflow-hidden';
 include __DIR__ . '/includes/header.php';
 ?>
 
 <!-- STYLE SHEET STUDIO SIMULASI LIVE -->
 <style>
     body {
-        background: #08121E !important;
+        background: #06132C !important;
         overflow: hidden;
     }
     main {
@@ -103,10 +103,10 @@ include __DIR__ . '/includes/header.php';
         width: 36px;
         height: 40px;
         background: rgba(8, 18, 42, 0.95);
-        border: 1px solid rgba(12, 161, 175, 0.45);
+        border: 1px solid rgba(0, 123, 255, 0.45);
         border-left: none;
         border-radius: 0 12px 12px 0;
-        color: #38BDF8;
+        color: #BAE9F4;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -116,9 +116,9 @@ include __DIR__ . '/includes/header.php';
         transition: all 0.2s;
     }
     #sidebar-toggle-btn:hover {
-        background: linear-gradient(135deg, #0CA1AF, #087F8A);
+        background: linear-gradient(135deg, #1E4E79, #1E4E79);
         color: #fff;
-        box-shadow: 0 0 15px rgba(12, 161, 175, 0.5);
+        box-shadow: 0 0 15px rgba(0, 123, 255, 0.5);
     }
 
     /* Scrollable Area */
@@ -127,11 +127,11 @@ include __DIR__ . '/includes/header.php';
         overflow-y: auto;
         padding: 16px 18px;
         scrollbar-width: thin;
-        scrollbar-color: #0CA1AF rgba(8, 18, 38, 0.5);
+        scrollbar-color: #1E4E79 rgba(11, 37, 69, 0.5);
     }
     .sidebar-scroll::-webkit-scrollbar { width: 5px; }
     .sidebar-scroll::-webkit-scrollbar-thumb {
-        background: #0CA1AF;
+        background: #1E4E79;
         border-radius: 99px;
     }
 
@@ -140,7 +140,7 @@ include __DIR__ . '/includes/header.php';
         flex: 1;
         height: 100%;
         position: relative;
-        background: #08121E;
+        background: #06132C;
         overflow: hidden;
     }
     #three-canvas {
@@ -154,7 +154,7 @@ include __DIR__ . '/includes/header.php';
     /* Glass Cards */
     .card-glass {
         background: rgba(12, 25, 58, 0.82);
-        border: 1px solid rgba(12, 161, 175, 0.28);
+        border: 1px solid rgba(0, 123, 255, 0.28);
         border-radius: 14px;
         padding: 13px 14px;
         margin-bottom: 11px;
@@ -169,7 +169,7 @@ include __DIR__ . '/includes/header.php';
         left: 0;
         right: 0;
         height: 2px;
-        background: linear-gradient(90deg, #0CA1AF 0%, #04AFBF 45%, transparent 100%);
+        background: linear-gradient(90deg, #1E4E79 0%, #A1D0F7 45%, transparent 100%);
         opacity: 0.85;
     }
 
@@ -186,7 +186,7 @@ include __DIR__ . '/includes/header.php';
     .in-field {
         width: 100%;
         background: rgba(7, 16, 36, 0.9);
-        border: 1px solid rgba(12, 161, 175, 0.4);
+        border: 1px solid rgba(0, 123, 255, 0.4);
         border-radius: 10px;
         color: #FFFFFF;
         padding: 8px 12px;
@@ -196,8 +196,8 @@ include __DIR__ . '/includes/header.php';
         transition: all 0.2s ease;
     }
     .in-field:focus {
-        border-color: #04AFBF;
-        box-shadow: 0 0 10px rgba(4, 175, 191, 0.45);
+        border-color: #A1D0F7;
+        box-shadow: 0 0 10px rgba(25, 168, 255, 0.45);
         background: rgba(6, 14, 32, 0.98);
     }
 
@@ -216,8 +216,8 @@ include __DIR__ . '/includes/header.php';
         background: rgba(7, 16, 36, 0.7);
     }
     .radio-tile:hover {
-        border-color: #0CA1AF;
-        background: rgba(12, 161, 175, 0.15);
+        border-color: #1E4E79;
+        background: rgba(0, 123, 255, 0.15);
     }
     .radio-tile.selected-cleared {
         border-color: #10B981;
@@ -271,7 +271,7 @@ include __DIR__ . '/includes/header.php';
         background: rgba(255, 255, 255, 0.12);
     }
     .step-item.active-step:not(:last-child)::after {
-        background: linear-gradient(to bottom, #0CA1AF, rgba(255, 255, 255, 0.12));
+        background: linear-gradient(to bottom, #1E4E79, rgba(255, 255, 255, 0.12));
     }
     .step-item.done-step:not(:last-child)::after {
         background: #10B981;
@@ -294,10 +294,10 @@ include __DIR__ . '/includes/header.php';
         z-index: 2;
     }
     .step-item.active-step .step-circle {
-        background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 100%);
-        border-color: #04AFBF;
+        background: linear-gradient(135deg, #1E4E79 0%, #1E4E79 100%);
+        border-color: #A1D0F7;
         color: #FFFFFF;
-        box-shadow: 0 0 14px rgba(4, 175, 191, 0.65);
+        box-shadow: 0 0 14px rgba(25, 168, 255, 0.65);
         animation: pulseStep 1.5s infinite;
     }
     .step-item.done-step .step-circle {
@@ -312,8 +312,8 @@ include __DIR__ . '/includes/header.php';
         animation: pulseAlert 1s infinite;
     }
     @keyframes pulseStep {
-        0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(4, 175, 191, 0.5); }
-        50% { transform: scale(1.1); box-shadow: 0 0 18px rgba(4, 175, 191, 0.9); }
+        0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(25, 168, 255, 0.5); }
+        50% { transform: scale(1.1); box-shadow: 0 0 18px rgba(25, 168, 255, 0.9); }
     }
     @keyframes pulseAlert {
         0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
@@ -323,7 +323,7 @@ include __DIR__ . '/includes/header.php';
     /* Floating Top HUD */
     .hud-chip {
         background: rgba(8, 18, 42, 0.92);
-        border: 1px solid rgba(12, 161, 175, 0.35);
+        border: 1px solid rgba(0, 123, 255, 0.35);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         border-radius: 12px;
@@ -338,7 +338,7 @@ include __DIR__ . '/includes/header.php';
     .stage-pill {
         padding: 5px 11px;
         border-radius: 99px;
-        background: rgba(13, 28, 66, 0.8);
+        background: rgba(11, 37, 69, 0.8);
         border: 1px solid rgba(255, 255, 255, 0.14);
         color: rgba(255, 255, 255, 0.85);
         font-size: 10.5px;
@@ -351,22 +351,22 @@ include __DIR__ . '/includes/header.php';
         white-space: nowrap;
     }
     .stage-pill:hover {
-        background: rgba(12, 161, 175, 0.3);
-        border-color: #0CA1AF;
+        background: rgba(0, 123, 255, 0.3);
+        border-color: #1E4E79;
         color: #fff;
     }
     .stage-pill.active {
-        background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 100%);
-        border-color: #04AFBF;
+        background: linear-gradient(135deg, #1E4E79 0%, #1E4E79 100%);
+        border-color: #A1D0F7;
         color: #fff;
-        box-shadow: 0 0 12px rgba(12, 161, 175, 0.5);
+        box-shadow: 0 0 12px rgba(0, 123, 255, 0.5);
     }
 
     /* Camera Switch Buttons */
     .cam-btn {
         padding: 6px 10px;
         border-radius: 9px;
-        background: rgba(13, 28, 66, 0.88);
+        background: rgba(11, 37, 69, 0.88);
         border: 1px solid rgba(255, 255, 255, 0.16);
         color: #E2E8F0;
         font-size: 11px;
@@ -378,15 +378,15 @@ include __DIR__ . '/includes/header.php';
         gap: 5px;
     }
     .cam-btn:hover {
-        background: #0CA1AF;
-        border-color: #04AFBF;
+        background: #1E4E79;
+        border-color: #A1D0F7;
         color: #fff;
     }
     .cam-btn.active {
-        background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 100%);
-        border-color: #04AFBF;
+        background: linear-gradient(135deg, #1E4E79 0%, #1E4E79 100%);
+        border-color: #A1D0F7;
         color: #fff;
-        box-shadow: 0 0 10px rgba(12, 161, 175, 0.5);
+        box-shadow: 0 0 10px rgba(0, 123, 255, 0.5);
     }
 
     /* Milestone Notification Toast */
@@ -415,26 +415,26 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Header Panel -->
         <!-- Header Panel -->
-        <div class="p-3.5 border-b border-teal-500/25 bg-gradient-to-r from-teal-950/70 to-navy-950/80 flex items-center justify-between">
+        <div class="p-3.5 border-b border-blue-500/25 bg-gradient-to-r from-blue-950/70 to-navy-950/80 flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-[#0CA1AF] to-[#014D54] flex items-center justify-center text-white shadow-md shadow-teal-900/40 border border-teal-400/40">
+                <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-[#1E4E79] to-[#0F2942] flex items-center justify-center text-white shadow-md shadow-blue-900/40 border border-sky-400/40">
                     <i class="fa-solid fa-gamepad text-xs"></i>
                 </div>
                 <div>
                     <h2 class="text-xs font-black text-white tracking-tight flex items-center gap-1.5">
                         <span>STUDIO SIMULASI LIVE</span>
                     </h2>
-                    <p class="text-[9.5px] text-teal-200/80">Visualisasi 3D Real-Time</p>
+                    <p class="text-[9.5px] text-blue-200/80">Visualisasi 3D Real-Time</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-1.5">
-                <a href="cargo_input.php" class="px-2 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white border border-teal-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors" title="Input Kargo Baru">
+                <a href="cargo_input.php" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-sky-300 hover:text-white border border-blue-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors" title="Input Kargo Baru">
                     <i class="fa-solid fa-plus text-[9px]"></i>
                     <span>Input Kargo</span>
                 </a>
                 <button onclick="toggleAudio()" id="btn-audio" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors" title="Toggle Efek Audio">
-                    <i class="fa-solid fa-volume-high text-teal-300 text-[10px]"></i>
+                    <i class="fa-solid fa-volume-high text-sky-300 text-[10px]"></i>
                 </button>
             </div>
         </div>
@@ -446,10 +446,10 @@ include __DIR__ . '/includes/header.php';
             <div class="card-glass">
                 <div class="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
                     <span class="text-xs font-black text-white flex items-center gap-1.5">
-                        <i class="fa-solid fa-list-check text-teal-400"></i>
+                        <i class="fa-solid fa-list-check text-sky-400"></i>
                         <span>PROGRES ALUR TERMINAL</span>
                     </span>
-                    <span id="sim-progress-pct" class="text-[10px] font-mono text-teal-300 font-bold">0%</span>
+                    <span id="sim-progress-pct" class="text-[10px] font-mono text-sky-300 font-bold">0%</span>
                 </div>
 
                 <div class="space-y-1 text-xs">
@@ -525,13 +525,13 @@ include __DIR__ . '/includes/header.php';
             <div class="card-glass">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-black text-white flex items-center gap-1.5">
-                        <i class="fa-solid fa-terminal text-teal-400"></i>
+                        <i class="fa-solid fa-terminal text-sky-400"></i>
                         <span>LOG OPERASIONAL SISTEM</span>
                     </span>
-                    <button onclick="clearSimLogs()" class="text-[9px] text-teal-300 hover:text-white transition-colors">Hapus</button>
+                    <button onclick="clearSimLogs()" class="text-[9px] text-sky-300 hover:text-white transition-colors">Hapus</button>
                 </div>
                 <div id="sim-log-feed" class="h-28 overflow-y-auto space-y-1.5 font-mono text-[10px] pr-1" style="scrollbar-width: thin;">
-                    <div class="text-teal-400/80">[SYSTEM READY] Engine Simulasi 3D siap menerima input kargo.</div>
+                    <div class="text-sky-400/80">[SYSTEM READY] Engine Simulasi 3D siap menerima input kargo.</div>
                 </div>
             </div>
 
@@ -547,13 +547,13 @@ include __DIR__ . '/includes/header.php';
         <canvas id="three-canvas"></canvas>
 
         <!-- FLOATING TOP BAR 1: TAHAPAN QUICK-NAV BAR (INTERAKTIF KLIK LANGSUNG) -->
-        <div class="absolute top-3 left-4 z-20 flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-teal-500/30 shadow-2xl max-w-[calc(100vw-500px)] overflow-x-auto" style="scrollbar-width: none;">
+        <div class="absolute top-3 left-4 z-20 flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-2xl max-w-[calc(100vw-500px)] overflow-x-auto" style="scrollbar-width: none;">
             <button class="stage-pill active" id="spill-1" onclick="jumpToProcessStep(1)">
                 <i class="fa-solid fa-truck text-xs text-blue-400"></i>
                 <span>1. Truk</span>
             </button>
             <button class="stage-pill" id="spill-2" onclick="jumpToProcessStep(2)">
-                <i class="fa-solid fa-wifi text-xs text-teal-300"></i>
+                <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
                 <span>2. RFID</span>
             </button>
             <button class="stage-pill" id="spill-3" onclick="jumpToProcessStep(3)">
@@ -575,13 +575,13 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING TOP BAR 2: CAMERA PRESETS & FULLSCREEN (POJOK KANAN ATAS) -->
-        <div class="absolute top-3 right-4 z-20 flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-teal-500/30 shadow-2xl">
+        <div class="absolute top-3 right-4 z-20 flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-2xl">
             <button onclick="toggleAudio()" id="btn-audio" class="cam-btn text-white" title="Toggle Efek Audio">
-                <i class="fa-solid fa-volume-high text-teal-300 text-xs"></i>
+                <i class="fa-solid fa-volume-high text-sky-300 text-xs"></i>
             </button>
             <div class="h-4 w-px bg-white/20 mx-0.5"></div>
             <button onclick="setCameraView('follow')" id="cam-follow" class="cam-btn active" title="Kamera Otomatis Mengikuti Kargo">
-                <i class="fa-solid fa-video text-teal-300 text-xs"></i>
+                <i class="fa-solid fa-video text-sky-300 text-xs"></i>
                 <span class="hidden xl:inline">Ikuti Kargo</span>
             </button>
             <button onclick="setCameraView('iso')" id="cam-iso" class="cam-btn" title="Tampak 3D Isometrik Keseluruhan">
@@ -593,7 +593,7 @@ include __DIR__ . '/includes/header.php';
                 <span class="hidden 2xl:inline">Truk</span>
             </button>
             <button onclick="setCameraView('rfid')" id="cam-rfid" class="cam-btn" title="Fokus Gerbang Portal RFID">
-                <i class="fa-solid fa-wifi text-xs text-teal-300"></i>
+                <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
                 <span class="hidden 2xl:inline">RFID</span>
             </button>
             <button onclick="setCameraView('xray')" id="cam-xray" class="cam-btn" title="Fokus X-Ray AVSEC &amp; Karantina">
@@ -615,7 +615,7 @@ include __DIR__ . '/includes/header.php';
             <button onclick="resetCameraAngle()" class="cam-btn" title="Reset Sudut Kamera">
                 <i class="fa-solid fa-house text-slate-300 text-xs"></i>
             </button>
-            <button onclick="toggleVisualLabels()" id="btn-labels-toggle" class="cam-btn text-teal-300 hover:text-white active" title="Tampilkan/Sembunyikan Marka Lantai &amp; Label Arsitektur">
+            <button onclick="toggleVisualLabels()" id="btn-labels-toggle" class="cam-btn text-sky-300 hover:text-white active" title="Tampilkan/Sembunyikan Marka Lantai &amp; Label Arsitektur">
                 <i class="fa-solid fa-tags text-xs"></i>
                 <span class="hidden 2xl:inline">Marka 3D</span>
             </button>
@@ -625,24 +625,24 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING MOUSE CONTROLS HINT -->
-        <div id="mouse-hint-pill" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-teal-500/35 text-[10.5px] text-slate-200 shadow-2xl pointer-events-auto transition-opacity">
-            <i class="fa-solid fa-computer-mouse text-teal-400"></i>
+        <div id="mouse-hint-pill" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-blue-500/35 text-[10.5px] text-slate-200 shadow-2xl pointer-events-auto transition-opacity">
+            <i class="fa-solid fa-computer-mouse text-sky-400"></i>
             <span><strong class="text-white">Klik Kiri:</strong> Putar 360°</span>
-            <span class="text-teal-400/50">•</span>
+            <span class="text-sky-400/50">•</span>
             <span><strong class="text-white">Klik Kanan / Shift+Klik:</strong> Geser (Pan)</span>
-            <span class="text-teal-400/50">•</span>
+            <span class="text-sky-400/50">•</span>
             <span><strong class="text-white">Scroll:</strong> Zoom (2m - 650m)</span>
             <button onclick="document.getElementById('mouse-hint-pill').remove()" class="text-slate-400 hover:text-white ml-1 text-xs cursor-pointer" title="Tutup panduan">&times;</button>
         </div>
 
         <!-- FIDS FLIGHT & CARGO GLASS BILLBOARD + PILIHAN TRUK AKTIF -->
         <div class="absolute top-14 left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-none max-w-[calc(100vw-420px)]">
-            <div class="hud-chip flex items-center gap-3 bg-slate-900/90 border border-teal-500/40">
+            <div class="hud-chip flex items-center gap-3 bg-slate-900/90 border border-blue-500/40">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="hud-pulse-dot"></span>
                 <div>
-                    <div class="text-[9px] text-teal-300 uppercase font-black tracking-wider flex items-center gap-1.5" id="hud-stage-name">
+                    <div class="text-[9px] text-sky-300 uppercase font-black tracking-wider flex items-center gap-1.5" id="hud-stage-name">
                         <span>TAHAP 1: KEDATANGAN TRUK</span>
-                        <span class="text-[8px] px-1 py-0.2 rounded bg-teal-500/30 text-teal-200">INBOUND</span>
+                        <span class="text-[8px] px-1 py-0.2 rounded bg-blue-500/30 text-blue-200">INBOUND</span>
                     </div>
                     <div class="text-xs font-black text-white" id="hud-cargo-title">Memuat antrean kargo live...</div>
                 </div>
@@ -654,23 +654,23 @@ include __DIR__ . '/includes/header.php';
                     <div class="text-[11px] font-mono text-amber-300 font-extrabold" id="hud-awb-code">GA-777F &bull; 126-88492019</div>
                 </div>
             </div>
-            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-teal-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau jalankan simulasi manual">
-                <span class="text-[9px] text-teal-300 font-black uppercase tracking-wider mr-1 flex items-center"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
+            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau jalankan simulasi manual">
+                <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-1 flex items-center"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
                 <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 1</button>
-                <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-teal-300/60 bg-[#0CA1AF] text-white shadow transition-all cursor-pointer">Truk 2</button>
+                <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer">Truk 2</button>
                 <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 3</button>
             </div>
         </div>
 
         <!-- FLOATING LIVE MULTI-TRUCK QUEUE & DB SYNC HUD (TOP RIGHT) -->
-        <div id="live-queue-panel" class="absolute top-14 right-4 z-20 w-[330px] max-w-[calc(100vw-32px)] rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-teal-500/40 shadow-2xl text-white overflow-hidden">
-            <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-teal-950/90 to-slate-900/90">
+        <div id="live-queue-panel" class="absolute top-14 right-4 z-20 w-[330px] max-w-[calc(100vw-32px)] rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-blue-500/40 shadow-2xl text-white overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-blue-950/90 to-slate-900/90">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span class="text-[10.5px] font-black uppercase tracking-wider text-teal-200">Live Terminal Stream</span>
+                    <span class="text-[10.5px] font-black uppercase tracking-wider text-blue-200">Live Terminal Stream</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <span id="live-queue-summary" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 border border-teal-400/30">0 Aktif</span>
+                    <span id="live-queue-summary" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-sky-400/30">0 Aktif</span>
                     <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Lipat / Buka Panel">
                         <i id="live-queue-chevron" class="fa-solid fa-chevron-up"></i>
                     </button>
@@ -678,9 +678,9 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
                 <!-- LIVE SYNC MODE SWITCH (FOLLOW STAGE vs AUTOPILOT) -->
-                <div id="live-sync-mode-bar" class="rounded-xl px-2.5 py-1.5 bg-teal-950/80 border border-teal-400/45 flex items-center justify-between gap-2 shadow-sm">
+                <div id="live-sync-mode-bar" class="rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 text-[9.5px] font-black text-teal-200 tracking-wide" id="live-mode-title">
+                        <div class="flex items-center gap-1.5 text-[9.5px] font-black text-blue-200 tracking-wide" id="live-mode-title">
                             <i class="fa-solid fa-link text-emerald-400"></i>
                             <span>MODE: FOLLOW STAGE (LIVE)</span>
                         </div>
@@ -705,7 +705,7 @@ include __DIR__ . '/includes/header.php';
 
                     <div class="space-y-1">
                         <div class="w-full h-2 rounded-full bg-slate-900 border border-white/10 overflow-hidden">
-                            <div id="plane-load-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-[#0CA1AF] to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                            <div id="plane-load-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-[#1E4E79] to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
                         </div>
                         <div class="flex items-center justify-between text-[9px] font-mono">
                             <span id="plane-load-status-text" class="text-slate-300 font-sans font-semibold truncate">Palka kosong — muat 6 ULD agar siap terbang</span>
@@ -727,7 +727,7 @@ include __DIR__ . '/includes/header.php';
 
                     <!-- Actions: Muat Barang & Terbangkan Pesawat -->
                     <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-                        <button type="button" id="btn-quick-load-1" onclick="spawnQuickLoadCargo(1)" class="px-2 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[9.5px] shadow transition-all flex items-center justify-center gap-1 cursor-pointer">
+                        <button type="button" id="btn-quick-load-1" onclick="spawnQuickLoadCargo(1)" class="px-2 py-1.5 rounded-lg bg-[#1E4E79] hover:bg-[#1E4E79] text-white font-bold text-[9.5px] shadow transition-all flex items-center justify-center gap-1 cursor-pointer">
                             <i class="fa-solid fa-box-open"></i>
                             <span>+1 Muat Kargo</span>
                         </button>
@@ -749,10 +749,10 @@ include __DIR__ . '/includes/header.php';
                 <div class="pt-1.5 border-t border-white/10">
                     <div class="flex items-center justify-between text-[9px] uppercase font-bold text-slate-400 mb-1">
                         <span>Log Aktivitas &amp; Sync DB</span>
-                        <a href="cargo_input.php" class="text-teal-300 hover:text-white underline">+ Input Kargo</a>
+                        <a href="cargo_input.php" class="text-sky-300 hover:text-white underline">+ Input Kargo</a>
                     </div>
                     <div id="hud-mini-log-feed" class="space-y-1 font-mono text-[9.5px] max-h-24 overflow-y-auto pr-1" style="scrollbar-width: thin;">
-                        <div class="text-teal-300/80">[READY] Terminal Live siap memproses armada masuk...</div>
+                        <div class="text-sky-300/80">[READY] Terminal Live siap memproses armada masuk...</div>
                     </div>
                 </div>
             </div>
@@ -820,19 +820,19 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING MILESTONE BANNER TOAST -->
-        <div id="milestone-banner" class="hud-chip !px-6 !py-3 bg-gradient-to-r from-teal-950 via-slate-900 to-teal-950 border-2 border-teal-400 shadow-2xl flex items-center gap-3">
-            <div id="milestone-icon" class="w-8 h-8 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center text-sm font-black border border-teal-400">
+        <div id="milestone-banner" class="hud-chip !px-6 !py-3 bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 border-2 border-sky-400 shadow-2xl flex items-center gap-3">
+            <div id="milestone-icon" class="w-8 h-8 rounded-full bg-blue-500/20 text-sky-300 flex items-center justify-center text-sm font-black border border-sky-400">
                 <i class="fa-solid fa-bell"></i>
             </div>
             <div>
                 <div id="milestone-title" class="text-xs font-black text-white">CHECKPOINT TERCAPAI</div>
-                <div id="milestone-desc" class="text-[11px] text-teal-200">Keterangan checkpoint tampil di sini.</div>
+                <div id="milestone-desc" class="text-[11px] text-blue-200">Keterangan checkpoint tampil di sini.</div>
             </div>
         </div>
 
         <!-- FLOATING TIMELINE SCRUBBER & PLAYBACK CONTROLLER -->
-        <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2 p-2 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-teal-500/35 shadow-2xl max-w-lg w-[calc(100%-32px)] sm:w-auto">
-            <button onclick="togglePauseSimulation()" id="scrub-play-btn" class="w-8 h-8 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white flex items-center justify-center text-xs shadow-md shadow-teal-900/40 hover:scale-105 active:scale-95 transition-all cursor-pointer" title="Play / Pause Simulasi">
+        <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2 p-2 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-blue-500/35 shadow-2xl max-w-lg w-[calc(100%-32px)] sm:w-auto">
+            <button onclick="togglePauseSimulation()" id="scrub-play-btn" class="w-8 h-8 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white flex items-center justify-center text-xs shadow-md shadow-blue-900/40 hover:scale-105 active:scale-95 transition-all cursor-pointer" title="Play / Pause Simulasi">
                 <i class="fa-solid fa-play text-[11px]" id="scrub-play-icon"></i>
             </button>
             <button onclick="resetLiveSimulation()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Reset / Ulangi Simulasi">
@@ -840,11 +840,11 @@ include __DIR__ . '/includes/header.php';
             </button>
             <div class="flex-1 min-w-[170px] flex flex-col justify-center gap-1">
                 <div class="flex items-center justify-between text-[9.5px] font-mono">
-                    <span id="scrub-stage-label" class="text-teal-300 font-sans font-bold truncate">Tahap 1: Inbound Truk</span>
+                    <span id="scrub-stage-label" class="text-sky-300 font-sans font-bold truncate">Tahap 1: Inbound Truk</span>
                     <span id="scrub-pct-label" class="text-amber-300 font-bold ml-2">0%</span>
                 </div>
                 <div class="relative w-full h-2 bg-slate-800 rounded-full cursor-pointer overflow-hidden border border-white/10" onclick="onTimelineScrubClick(event, this)" title="Klik untuk melompat alur proses">
-                    <div id="timeline-progress-fill" class="h-full bg-gradient-to-r from-teal-500 via-teal-400 to-amber-400 rounded-full transition-all duration-150" style="width: 0%;"></div>
+                    <div id="timeline-progress-fill" class="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-amber-400 rounded-full transition-all duration-150" style="width: 0%;"></div>
                 </div>
             </div>
             <div class="flex items-center gap-1">
@@ -857,7 +857,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/10 ml-0.5">
                 <button type="button" onclick="setSpeed(0.5)" id="scrub-spd-05" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="0.5x Mode Detail">0.5x</button>
-                <button type="button" onclick="setSpeed(1)" id="scrub-spd-1" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#0CA1AF] text-white shadow" title="1x Realistis">1x</button>
+                <button type="button" onclick="setSpeed(1)" id="scrub-spd-1" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1E4E79] text-white shadow" title="1x Realistis">1x</button>
                 <button type="button" onclick="setSpeed(2)" id="scrub-spd-2" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="2x Cepat">2x</button>
                 <button type="button" onclick="setSpeed(4)" id="scrub-spd-4" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="4x Kilat">4x</button>
             </div>
@@ -865,29 +865,29 @@ include __DIR__ . '/includes/header.php';
 
         <!-- BOTTOM RIGHT TELEMETRY READOUT -->
         <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2 pointer-events-none">
-            <div class="hud-chip flex items-center gap-3.5 text-xs bg-slate-900/95 border border-teal-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+            <div class="hud-chip flex items-center gap-3.5 text-xs bg-slate-900/95 border border-blue-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
                 <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-teal-300 block font-black uppercase tracking-wider">RFID AIDC</span>
+                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">RFID AIDC</span>
                     <span id="telemetry-rfid" class="font-black text-emerald-400 font-mono text-xs">STANDBY</span>
                 </div>
-                <div class="h-6 w-px bg-teal-500/30"></div>
+                <div class="h-6 w-px bg-blue-500/30"></div>
                 <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-teal-300 block font-black uppercase tracking-wider">AVSEC X-RAY</span>
+                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">AVSEC X-RAY</span>
                     <span id="telemetry-xray" class="font-black text-emerald-400 font-mono text-xs">CLEARED</span>
                 </div>
-                <div class="h-6 w-px bg-teal-500/30"></div>
+                <div class="h-6 w-px bg-blue-500/30"></div>
                 <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-teal-300 block font-black uppercase tracking-wider">SCALE 15T</span>
+                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">SCALE 15T</span>
                     <span id="telemetry-scale" class="font-black text-amber-300 font-mono text-xs">0 kg</span>
                 </div>
-                <div class="h-6 w-px bg-teal-500/30"></div>
+                <div class="h-6 w-px bg-blue-500/30"></div>
                 <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-teal-300 block font-black uppercase tracking-wider">ELEVASI LIFT</span>
+                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">ELEVASI LIFT</span>
                     <span id="telemetry-elevator" class="font-black text-sky-400 font-mono text-xs">0.55 m</span>
                 </div>
-                <div class="h-6 w-px bg-teal-500/30"></div>
+                <div class="h-6 w-px bg-blue-500/30"></div>
                 <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-teal-300 block font-black uppercase tracking-wider">PINTU PALKA</span>
+                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">PINTU PALKA</span>
                     <span id="telemetry-door" class="font-black text-slate-300 font-mono text-xs">STANDBY</span>
                 </div>
             </div>
@@ -1000,7 +1000,7 @@ function toggleAudio() {
     isAudioEnabled = !isAudioEnabled;
     const btn = document.getElementById('btn-audio');
     if (isAudioEnabled) {
-        btn.innerHTML = '<i class="fa-solid fa-volume-high text-teal-300"></i>';
+        btn.innerHTML = '<i class="fa-solid fa-volume-high text-sky-300"></i>';
         playSound('beep');
     } else {
         btn.innerHTML = '<i class="fa-solid fa-volume-xmark text-slate-400"></i>';
@@ -1144,9 +1144,9 @@ function setAgentPanelTheme(mode) {
     const lt = document.getElementById('ai-label-think');
     const la = document.getElementById('ai-label-act');
     if (mode === 'loadmaster') {
-        if (panel) panel.className = 'absolute top-[122px] left-4 z-20 w-[345px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-teal-400/45 shadow-2xl text-white';
-        if (hdr) hdr.className = 'flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-teal-900/75 to-slate-900/60 sticky top-0 z-10';
-        if (icon) icon.className = 'w-6 h-6 rounded-lg bg-teal-500/25 border border-teal-300/40 flex items-center justify-center text-teal-200 text-xs';
+        if (panel) panel.className = 'absolute top-[122px] left-4 z-20 w-[345px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-sky-400/45 shadow-2xl text-white';
+        if (hdr) hdr.className = 'flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-blue-900/75 to-slate-900/60 sticky top-0 z-10';
+        if (icon) icon.className = 'w-6 h-6 rounded-lg bg-blue-500/25 border border-sky-300/40 flex items-center justify-center text-blue-200 text-xs';
         if (title) title.textContent = 'AI AGENT LOADMASTER';
         if (sub) sub.textContent = 'Smart Scale & Balance · IATA Res. 600b ±5%';
         if (lp) lp.textContent = '— baca e-AWB & IoT Scale';
@@ -1187,7 +1187,7 @@ function startLoadmasterAgentPanel() {
     const dec = document.getElementById('ai-decision-block');
     if (dec) { dec.classList.add('hidden'); dec.innerHTML = ''; }
     const eb = document.getElementById('ai-engine-badge');
-    if (eb) { eb.textContent = 'LangGraph'; eb.className = 'px-1.5 py-0.5 rounded text-[8px] font-extrabold bg-teal-500/25 text-teal-100 border border-teal-300/30'; }
+    if (eb) { eb.textContent = 'LangGraph'; eb.className = 'px-1.5 py-0.5 rounded text-[8px] font-extrabold bg-blue-500/25 text-blue-100 border border-sky-300/30'; }
 
     const declared = Number(activeCargoData.weight || 350);
     // Simulasi pembacaan fisik sensor Load Cell IoT (deviasi normal +1.8% s/d +3.2% bila tidak melebihi batas)
@@ -1272,7 +1272,7 @@ function applyLoadmasterDecision() {
     const bullets = (a.reasoning || []).slice(0, 3).map(r => `<li>${agentEsc(r)}</li>`).join('');
     setAgentStep('think', isOver ? 'alert' : 'done', `<ul class="list-disc pl-3.5 space-y-0.5">${bullets}</ul>`);
 
-    const acts = (a.actions || []).map(x => `<li><span class="font-mono text-[9.5px] text-teal-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b>${x.target ? ' · ' + agentEsc(x.target) : ''}</li>`).join('');
+    const acts = (a.actions || []).map(x => `<li><span class="font-mono text-[9.5px] text-blue-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b>${x.target ? ' · ' + agentEsc(x.target) : ''}</li>`).join('');
     setAgentStep('act', isOver ? 'alert' : 'done', `<ul class="list-none space-y-0.5">${acts}</ul>`);
 
     const eb = document.getElementById('ai-engine-badge');
@@ -1280,7 +1280,7 @@ function applyLoadmasterDecision() {
         const llmTxt = a.llm && a.llm.used ? ` + ${agentEsc(a.llm.model)}` : '';
         eb.textContent = a.engine === 'langgraph-js' ? ('LangGraph' + llmTxt) : 'Fallback';
         eb.className = 'px-1.5 py-0.5 rounded text-[8px] font-extrabold border ' + (a.engine === 'langgraph-js'
-            ? 'bg-teal-500/25 text-teal-100 border-teal-300/30'
+            ? 'bg-blue-500/25 text-blue-100 border-sky-300/30'
             : 'bg-amber-500/25 text-amber-100 border-amber-300/40');
     }
 
@@ -1297,7 +1297,7 @@ function applyLoadmasterDecision() {
             </div>
             <div>
                 <div class="flex justify-between text-[9.5px] text-white/70 mb-0.5"><span>Skor risiko muatan</span><span class="font-mono font-bold ${isOver ? 'text-rose-300' : 'text-emerald-300'}">${risk}%</span></div>
-                <div class="h-1.5 rounded-full bg-slate-700 overflow-hidden"><div class="h-full ${isOver ? 'bg-rose-500' : 'bg-teal-400'}" style="width:${risk}%"></div></div>
+                <div class="h-1.5 rounded-full bg-slate-700 overflow-hidden"><div class="h-full ${isOver ? 'bg-rose-500' : 'bg-sky-400'}" style="width:${risk}%"></div></div>
                 <div class="flex justify-between text-[9.5px] text-white/70 mt-1"><span>Keyakinan agen · CoG ${agentEsc(String(a.cg_mac ?? 28.4))}% MAC</span><span class="font-mono font-bold text-sky-300">${conf}%</span></div>
             </div>
             <div>${refs}</div>`;
@@ -1500,7 +1500,7 @@ function setSpeed(spd) {
         if (!el) return;
         const isMatch = Math.abs(item.val - spd) < 0.05;
         el.className = isMatch 
-            ? 'px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#0CA1AF] text-white shadow'
+            ? 'px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1E4E79] text-white shadow'
             : 'px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white';
     });
     addSimLog(`⏩ Kecepatan simulasi: ${spd}x.`);
@@ -1538,7 +1538,7 @@ function toggleLiveQueueCollapse() {
 
 function addSimLog(msg, isAlert = false) {
     const time = new Date().toTimeString().split(' ')[0];
-    const html = `<span class="text-teal-400/80">[${time}]</span> ${msg}`;
+    const html = `<span class="text-sky-400/80">[${time}]</span> ${msg}`;
     const feed = document.getElementById('sim-log-feed');
     if (feed) {
         const el = document.createElement('div');
@@ -1578,8 +1578,8 @@ function showMilestone(title, desc, iconClass = 'fa-bell', isAlert = false) {
         if (iEl) iEl.style.color = '#EF4444';
         playSound('alert');
     } else {
-        banner.style.borderColor = '#0CA1AF';
-        if (iEl) iEl.style.color = '#38BDF8';
+        banner.style.borderColor = '#1E4E79';
+        if (iEl) iEl.style.color = '#BAE9F4';
         playSound('pass');
     }
 
@@ -1613,7 +1613,7 @@ function updateStepperUI(currentStep, alertStep = null) {
                 item.classList.add('active-step');
                 if (statusSpan) {
                     statusSpan.textContent = 'ACTIVE';
-                    statusSpan.className = 'step-status text-[9px] text-teal-300 font-mono font-bold';
+                    statusSpan.className = 'step-status text-[9px] text-sky-300 font-mono font-bold';
                 }
             } else {
                 if (statusSpan) {
@@ -1706,7 +1706,7 @@ function setMouseDragMode(mode) {
         controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
         controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
         if (bPan) {
-            bPan.className = 'px-2 py-1 rounded text-[10px] font-bold bg-[#0CA1AF] text-white shadow flex items-center gap-1 transition-all cursor-pointer';
+            bPan.className = 'px-2 py-1 rounded text-[10px] font-bold bg-[#1E4E79] text-white shadow flex items-center gap-1 transition-all cursor-pointer';
         }
         if (bRot) {
             bRot.className = 'px-2 py-1 rounded text-[10px] font-bold text-slate-300 hover:text-white flex items-center gap-1 transition-all cursor-pointer';
@@ -1716,7 +1716,7 @@ function setMouseDragMode(mode) {
         controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
         controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
         if (bRot) {
-            bRot.className = 'px-2 py-1 rounded text-[10px] font-bold bg-[#0CA1AF] text-white shadow flex items-center gap-1 transition-all cursor-pointer';
+            bRot.className = 'px-2 py-1 rounded text-[10px] font-bold bg-[#1E4E79] text-white shadow flex items-center gap-1 transition-all cursor-pointer';
         }
         if (bPan) {
             bPan.className = 'px-2 py-1 rounded text-[10px] font-bold text-slate-300 hover:text-white flex items-center gap-1 transition-all cursor-pointer';
@@ -1922,7 +1922,7 @@ function createAircraftLiveryTexture() {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, 1024, 256);
 
-    ctx.fillStyle = '#0D1C42';
+    ctx.fillStyle = '#0F2942';
     ctx.beginPath();
     ctx.moveTo(0, 155);
     ctx.lineTo(820, 155);
@@ -1933,7 +1933,7 @@ function createAircraftLiveryTexture() {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#0CA1AF';
+    ctx.fillStyle = '#1E4E79';
     ctx.beginPath();
     ctx.moveTo(0, 183);
     ctx.lineTo(820, 183);
@@ -1947,11 +1947,11 @@ function createAircraftLiveryTexture() {
     ctx.fillStyle = '#334155';
     ctx.fillRect(0, 228, 1024, 28);
 
-    ctx.fillStyle = '#0D1C42';
+    ctx.fillStyle = '#0F2942';
     ctx.font = '900 32px Barlow, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('INJOURNEY', 280, 115);
-    ctx.fillStyle = '#0CA1AF';
+    ctx.fillStyle = '#1E4E79';
     ctx.font = 'bold 24px Barlow, sans-serif';
     ctx.fillText('AIR CARGO', 475, 115);
 
@@ -1977,7 +1977,7 @@ function createAircraftLiveryTexture() {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#38BDF8';
+    ctx.fillStyle = '#BAE9F4';
     for (let w = 0; w < 3; w++) {
         ctx.fillRect(70 + w * 22, 98, 18, 16);
     }
@@ -2045,11 +2045,11 @@ function createTailFinTexture() {
     ctx.bezierCurveTo(680, 790, 540, 940, 460, 1024);
     ctx.closePath();
     const tealGrad = ctx.createLinearGradient(400, 1000, 940, 220);
-    tealGrad.addColorStop(0.0, '#0CA1AF');
-    tealGrad.addColorStop(0.5, '#087F8A');
-    tealGrad.addColorStop(1.0, '#014D54');
+    tealGrad.addColorStop(0.0, '#1E4E79');
+    tealGrad.addColorStop(0.5, '#1E4E79');
+    tealGrad.addColorStop(1.0, '#0F2942');
     ctx.fillStyle = tealGrad;
-    ctx.shadowColor = 'rgba(12, 161, 175, 0.40)';
+    ctx.shadowColor = 'rgba(0, 123, 255, 0.40)';
     ctx.shadowBlur = 18;
     ctx.fill();
     ctx.restore();
@@ -2065,9 +2065,9 @@ function createTailFinTexture() {
     ctx.bezierCurveTo(735, 780, 610, 940, 530, 1024);
     ctx.closePath();
     const cyanGrad = ctx.createLinearGradient(480, 1000, 955, 240);
-    cyanGrad.addColorStop(0.0, '#38BDF8');
-    cyanGrad.addColorStop(0.6, '#0EA5E9');
-    cyanGrad.addColorStop(1.0, '#0284C7');
+    cyanGrad.addColorStop(0.0, '#BAE9F4');
+    cyanGrad.addColorStop(0.6, '#A1D0F7');
+    cyanGrad.addColorStop(1.0, '#A1D0F7');
     ctx.fillStyle = cyanGrad;
     ctx.shadowColor = 'rgba(56, 189, 248, 0.50)';
     ctx.shadowBlur = 14;
@@ -2096,8 +2096,8 @@ function createTailFinTexture() {
     // Ambient Luminous Radial Glow
     const haloGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 80);
     haloGrad.addColorStop(0.0, 'rgba(56, 189, 248, 0.45)');
-    haloGrad.addColorStop(0.4, 'rgba(12, 161, 175, 0.20)');
-    haloGrad.addColorStop(1.0, 'rgba(12, 161, 175, 0.0)');
+    haloGrad.addColorStop(0.4, 'rgba(0, 123, 255, 0.20)');
+    haloGrad.addColorStop(1.0, 'rgba(0, 123, 255, 0.0)');
     ctx.fillStyle = haloGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, 80, 0, Math.PI * 2);
@@ -2149,7 +2149,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - shoulder, cy + coreR * 0.7);
     ctx.lineTo(cx, cy + armLen);
     ctx.closePath();
-    ctx.fillStyle = '#0CA1AF';
+    ctx.fillStyle = '#1E4E79';
     ctx.fill();
 
     ctx.beginPath();
@@ -2166,7 +2166,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - coreR * 0.7, cy - shoulder);
     ctx.lineTo(cx - armLen, cy);
     ctx.closePath();
-    ctx.fillStyle = '#38BDF8';
+    ctx.fillStyle = '#BAE9F4';
     ctx.fill();
 
     ctx.beginPath();
@@ -2174,7 +2174,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - coreR * 0.7, cy + shoulder);
     ctx.lineTo(cx - armLen, cy);
     ctx.closePath();
-    ctx.fillStyle = '#0284C7';
+    ctx.fillStyle = '#A1D0F7';
     ctx.fill();
 
     // --- CENTER CORE DIAMOND (Brilliant Crisp White) ---
@@ -2222,7 +2222,7 @@ function createAviationSkyDome() {
     grad.addColorStop(0.0, '#0B1C33');
     grad.addColorStop(0.35, '#123854');
     grad.addColorStop(0.65, '#1E4E6E');
-    grad.addColorStop(0.85, '#38BDF8');
+    grad.addColorStop(0.85, '#BAE9F4');
     grad.addColorStop(1.0, '#0B1528');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
@@ -2317,7 +2317,7 @@ function toggleVisualLabels() {
 }
 
 // 1. High-Precision Painted Floor Decal / Zone Stencil (Lies flat on floor, ZERO camera occlusion)
-function makeFloorDecal(title, subtitle, width = 6, height = 3, strokeColor = '#FACC15', fillColor = 'rgba(8, 18, 38, 0.65)') {
+function makeFloorDecal(title, subtitle, width = 6, height = 3, strokeColor = '#FACC15', fillColor = 'rgba(11, 37, 69, 0.65)') {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 256;
@@ -2369,7 +2369,7 @@ function makeFloorDecal(title, subtitle, width = 6, height = 3, strokeColor = '#
 }
 
 // 2. Physical 3D Signboard (Flush on walls, canopy fascia, or portal crossbeams)
-function makeMountedSignboard(title, subtitle, width = 8, height = 1.4, accentColor = '#0CA1AF') {
+function makeMountedSignboard(title, subtitle, width = 8, height = 1.4, accentColor = '#1E4E79') {
     const group = new THREE.Group();
 
     const backing = new THREE.Mesh(
@@ -2409,7 +2409,7 @@ function makeMountedSignboard(title, subtitle, width = 8, height = 1.4, accentCo
 }
 
 // 3. Overhead Hanging Aisle Sign (Hung from steel roof trusses with cables)
-function makeHangingAisleSign(zoneName, desc, width = 4.2, height = 1.2, color = '#38BDF8') {
+function makeHangingAisleSign(zoneName, desc, width = 4.2, height = 1.2, color = '#BAE9F4') {
     const group = new THREE.Group();
 
     [-width * 0.38, width * 0.38].forEach(cx => {
@@ -2455,7 +2455,7 @@ function makeHangingAisleSign(zoneName, desc, width = 4.2, height = 1.2, color =
 }
 
 // 4. Compact Moving Cargo Tracking Badge (Small & Non-Intrusive)
-function makeLabelSprite(text, subtext, color = '#0CA1AF') {
+function makeLabelSprite(text, subtext, color = '#1E4E79') {
     const c = document.createElement('canvas');
     c.width = 384;
     c.height = 110;
@@ -2936,9 +2936,9 @@ const sci = signCanvasInbound.getContext('2d');
 
 const gradIn = sci.createLinearGradient(0, 0, 2048, 0);
 gradIn.addColorStop(0, '#013D43');
-gradIn.addColorStop(0.2, '#014D54');
-gradIn.addColorStop(0.5, '#087F8A');
-gradIn.addColorStop(0.8, '#0CA1AF');
+gradIn.addColorStop(0.2, '#0F2942');
+gradIn.addColorStop(0.5, '#1E4E79');
+gradIn.addColorStop(0.8, '#1E4E79');
 gradIn.addColorStop(1, '#013D43');
 sci.fillStyle = gradIn;
 sci.fillRect(0, 0, 2048, 256);
@@ -2984,8 +2984,8 @@ const sco = signCanvasOutbound.getContext('2d');
 
 const gradOut = sco.createLinearGradient(0, 0, 2048, 0);
 gradOut.addColorStop(0, '#0B1736');
-gradOut.addColorStop(0.3, '#014D54');
-gradOut.addColorStop(0.7, '#087F8A');
+gradOut.addColorStop(0.3, '#0F2942');
+gradOut.addColorStop(0.7, '#1E4E79');
 gradOut.addColorStop(1, '#0B1736');
 sco.fillStyle = gradOut;
 sco.fillRect(0, 0, 2048, 256);
@@ -3053,9 +3053,9 @@ ijFlagCanvas.width = 512;
 ijFlagCanvas.height = 341;
 const ijCtx = ijFlagCanvas.getContext('2d');
 const ijGrad = ijCtx.createLinearGradient(0, 0, 512, 341);
-ijGrad.addColorStop(0, '#014D54');
-ijGrad.addColorStop(0.5, '#087F8A');
-ijGrad.addColorStop(1, '#0CA1AF');
+ijGrad.addColorStop(0, '#0F2942');
+ijGrad.addColorStop(0.5, '#1E4E79');
+ijGrad.addColorStop(1, '#1E4E79');
 ijCtx.fillStyle = ijGrad;
 ijCtx.fillRect(0, 0, 512, 341);
 ijCtx.strokeStyle = '#FACC15';
@@ -3079,9 +3079,9 @@ const bumnFlagCanvas = document.createElement('canvas');
 bumnFlagCanvas.width = 512;
 bumnFlagCanvas.height = 341;
 const bCtx = bumnFlagCanvas.getContext('2d');
-bCtx.fillStyle = '#0D1C42';
+bCtx.fillStyle = '#0F2942';
 bCtx.fillRect(0, 0, 512, 341);
-bCtx.strokeStyle = '#0CA1AF';
+bCtx.strokeStyle = '#1E4E79';
 bCtx.lineWidth = 8;
 bCtx.strokeRect(8, 8, 496, 325);
 bCtx.fillStyle = '#FFFFFF';
@@ -3089,7 +3089,7 @@ bCtx.font = 'bold 44px sans-serif';
 bCtx.textAlign = 'center';
 bCtx.fillText('BUMN', 256, 140);
 bCtx.font = 'bold 22px sans-serif';
-bCtx.fillStyle = '#38BDF8';
+bCtx.fillStyle = '#BAE9F4';
 bCtx.fillText('AIR CARGO LOGISTICS', 256, 185);
 bCtx.font = 'bold 15px sans-serif';
 bCtx.fillStyle = '#94A3B8';
@@ -3332,7 +3332,7 @@ const sctx = signCanvas.getContext('2d');
 const signTex = new THREE.CanvasTexture(signCanvas);
 
 window._updateGateVmsBoard = function(plateText = '', dockText = '', bookingText = '') {
-    sctx.fillStyle = '#0D1C42';
+    sctx.fillStyle = '#0F2942';
     sctx.fillRect(0, 0, 1024, 128);
     if (plateText && dockText) {
         sctx.fillStyle = '#10B981';
@@ -3345,9 +3345,9 @@ window._updateGateVmsBoard = function(plateText = '', dockText = '', bookingText
         sctx.font = 'bold 40px monospace';
         sctx.fillText(`TRUK ${plateText}   ==>   MASUK KE ${dockText}`, 512, 102);
     } else {
-        sctx.fillStyle = '#0CA1AF';
+        sctx.fillStyle = '#1E4E79';
         sctx.fillRect(0, 0, 1024, 8);
-        sctx.fillStyle = '#38BDF8';
+        sctx.fillStyle = '#BAE9F4';
         sctx.font = 'bold 36px Barlow, sans-serif';
         sctx.textAlign = 'center';
         sctx.fillText('INJOURNEY AIR CARGO TERMINAL • TMS / ANPR GATE', 512, 50);
@@ -3562,7 +3562,7 @@ northDockGroup.add(headerWall, topFascia, topCornice);
 
     // Signboard Papan Nama Dermaga di Atas Tiap Pintu
     const bayLabels = [
-        { title: "DOCK BAY 01", sub: "PHARMA & COLD CHAIN", color: "#38BDF8" },
+        { title: "DOCK BAY 01", sub: "PHARMA & COLD CHAIN", color: "#BAE9F4" },
         { title: "DOCK BAY 02", sub: "INBOUND CARGO [ACTIVE]", color: "#10B981" },
         { title: "DOCK BAY 03", sub: "GENERAL EXPORT LOGISTICS", color: "#F59E0B" },
         { title: "REJECT RETURN BAY", sub: "PENGEMBALIAN KARANTINA 3B", color: "#EF4444" }
@@ -3880,7 +3880,7 @@ function createModernTerminalArchitecture() {
     archGroup.add(createPersonnelDoor(-49.8, 14.0, Math.PI / 2, "AKSES MEZZANINE"));
 
     // Signboard Megah Sisi Luar Dinding Barat Menghadap Akses Masuk
-    const westSign = makeMountedSignboard("INJOURNEY LOGISTICS TERMINAL", "INTERNATIONAL AIR CARGO HUB & CUSTOMS", 22.0, 2.0, "#0CA1AF");
+    const westSign = makeMountedSignboard("INJOURNEY LOGISTICS TERMINAL", "INTERNATIONAL AIR CARGO HUB & CUSTOMS", 22.0, 2.0, "#1E4E79");
     westSign.position.set(-50.35, 5.5, -3.375);
     westSign.rotation.y = -Math.PI / 2;
     signsGroup.add(westSign);
@@ -4159,10 +4159,10 @@ function createModernTerminalArchitecture() {
         // Header Bar Atas
         ctx.fillStyle = '#0A1C36';
         ctx.fillRect(0, 0, 1024, 48);
-        ctx.fillStyle = '#0CA1AF';
+        ctx.fillStyle = '#1E4E79';
         ctx.fillRect(0, 44, 1024, 4);
 
-        ctx.fillStyle = '#38BDF8';
+        ctx.fillStyle = '#BAE9F4';
         ctx.font = 'bold 20px "Segoe UI", sans-serif';
         ctx.fillText('INJOURNEY CARGO TERMINAL • TOC CENTRAL DISPATCH & AVSEC COMMAND', 24, 32);
 
@@ -4172,12 +4172,12 @@ function createModernTerminalArchitecture() {
 
         // 6 Panel Monitor CCTV & Telemetri
         const monitors = [
-            { x: 16,  y: 60, w: 312, h: 200, title: 'CAM-01 • INBOUND TRUCKS (BAY 1-3)', tag: 'REC 60FPS', col: '#0CA1AF', type: 'cctv' },
+            { x: 16,  y: 60, w: 312, h: 200, title: 'CAM-01 • INBOUND TRUCKS (BAY 1-3)', tag: 'REC 60FPS', col: '#1E4E79', type: 'cctv' },
             { x: 344, y: 60, w: 336, h: 200, title: 'RFID PORTAL • GS1 SSCC-18 AIDC', tag: 'VERIFIED', col: '#10B981', type: 'rfid' },
             { x: 696, y: 60, w: 312, h: 200, title: 'AVSEC DUAL-ENERGY X-RAY MATRIX', tag: 'CLEARED', col: '#F59E0B', type: 'xray' },
-            { x: 16,  y: 280, w: 312, h: 216, title: 'ZONE 4 • ULD BUILD-UP RACKS', tag: 'OPTIMAL', col: '#38BDF8', type: 'storage' },
+            { x: 16,  y: 280, w: 312, h: 216, title: 'ZONE 4 • ULD BUILD-UP RACKS', tag: 'OPTIMAL', col: '#BAE9F4', type: 'storage' },
             { x: 344, y: 280, w: 336, h: 216, title: 'SMART SCALE 15T TELEMETRY', tag: 'WEIGHT OK', col: '#A855F7', type: 'scale' },
-            { x: 696, y: 280, w: 312, h: 216, title: 'AIRSIDE APRON • BOEING 777F', tag: 'STAND 12R', col: '#0284C7', type: 'flight' }
+            { x: 696, y: 280, w: 312, h: 216, title: 'AIRSIDE APRON • BOEING 777F', tag: 'STAND 12R', col: '#A1D0F7', type: 'flight' }
         ];
 
         monitors.forEach(m => {
@@ -4204,7 +4204,7 @@ function createModernTerminalArchitecture() {
                 ctx.fillRect(m.x + 10, m.y + 36, m.w - 20, m.h - 48);
                 ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
                 ctx.strokeRect(m.x + 20, m.y + 46, m.w - 40, m.h - 68);
-                ctx.fillStyle = '#38BDF8';
+                ctx.fillStyle = '#BAE9F4';
                 ctx.font = '11px monospace';
                 ctx.fillText('LIVE DOCK FEED • 3 TRUCKS ACTIVE', m.x + 28, m.y + 70);
                 ctx.fillText('BAY 1: B 9281 XX [DOCKED]', m.x + 28, m.y + 92);
@@ -4235,7 +4235,7 @@ function createModernTerminalArchitecture() {
             } else if (m.type === 'storage') {
                 ctx.fillStyle = '#081D33';
                 ctx.fillRect(m.x + 10, m.y + 36, m.w - 20, m.h - 48);
-                ctx.fillStyle = '#38BDF8';
+                ctx.fillStyle = '#BAE9F4';
                 ctx.font = 'bold 12px monospace';
                 ctx.fillText('ULD MATRIX STORAGE', m.x + 25, m.y + 65);
                 ctx.font = '11px monospace';
@@ -4260,7 +4260,7 @@ function createModernTerminalArchitecture() {
             } else if (m.type === 'flight') {
                 ctx.fillStyle = '#091E36';
                 ctx.fillRect(m.x + 10, m.y + 36, m.w - 20, m.h - 48);
-                ctx.fillStyle = '#38BDF8';
+                ctx.fillStyle = '#BAE9F4';
                 ctx.font = 'bold 12px monospace';
                 ctx.fillText('FLIGHT OPS • GA-777F / ACF', m.x + 25, m.y + 65);
                 ctx.font = '11px monospace';
@@ -4697,7 +4697,7 @@ function createModernTerminalArchitecture() {
     tocGroup.add(stairGroup);
 
     // 11. PAPAN NAMA ARSITEKTURAL RAMPING FLUSH MOUNTED DI HEADER (TIDAK MENGHALANGI KACA)
-    const tocSign = makeMountedSignboard("TOC OPERATIONS CENTER", "AVSEC DISPATCH & AIRPORT CARGO CONTROL", 10.0, 0.75, "#0CA1AF");
+    const tocSign = makeMountedSignboard("TOC OPERATIONS CENTER", "AVSEC DISPATCH & AIRPORT CARGO CONTROL", 10.0, 0.75, "#1E4E79");
     tocSign.position.set(0, 7.0, -6.12);
     tocGroup.add(tocSign);
 
@@ -5920,7 +5920,7 @@ chargerBay.add(padCharger, chargerUnit, chargerScreen);
 chargerBay.add(createDetailedForklift(-0.2, 0, 0, false, 0xF59E0B));
 dockGroup.add(chargerBay);
 
-const dockDecal = makeFloorDecal("INBOUND DOCKS", "RECEIVING BAY 1 - 3", 8.0, 3.2, "#38BDF8");
+const dockDecal = makeFloorDecal("INBOUND DOCKS", "RECEIVING BAY 1 - 3", 8.0, 3.2, "#BAE9F4");
 dockDecal.position.set(-5.0, 0.03, -40.0);
 signsGroup.add(dockDecal);
 
@@ -6003,14 +6003,14 @@ rfidWaveMesh.rotation.x = Math.PI / 2;
 rfidWaveMesh.position.set(0, 0.05, 0);
 
 // Papan Nama Signboard Dua Sisi (Menghadap Selatan & Menghadap Utara)
-const rfidPlaqueSouth = makeMountedSignboard("AIDC RFID SCANNER", "GS1 SSCC-18 MANIFEST VALIDATOR", 5.2, 0.7, "#0CA1AF");
+const rfidPlaqueSouth = makeMountedSignboard("AIDC RFID SCANNER", "GS1 SSCC-18 MANIFEST VALIDATOR", 5.2, 0.7, "#1E4E79");
 rfidPlaqueSouth.position.set(0, 5.5, 0.25);
 
-const rfidPlaqueNorth = makeMountedSignboard("AIDC RFID SCANNER", "GS1 SSCC-18 MANIFEST VALIDATOR", 5.2, 0.7, "#0CA1AF");
+const rfidPlaqueNorth = makeMountedSignboard("AIDC RFID SCANNER", "GS1 SSCC-18 MANIFEST VALIDATOR", 5.2, 0.7, "#1E4E79");
 rfidPlaqueNorth.position.set(0, 5.5, -0.25);
 rfidPlaqueNorth.rotation.y = Math.PI;
 
-const rfidFloorDecal = makeFloorDecal("AIDC RFID PORTAL", "AUTOMATED SCANNER", 5.2, 2.2, "#0CA1AF");
+const rfidFloorDecal = makeFloorDecal("AIDC RFID PORTAL", "AUTOMATED SCANNER", 5.2, 2.2, "#1E4E79");
 rfidFloorDecal.position.set(-5.0, 0.035, -27.5);
 signsGroup.add(rfidFloorDecal);
 
@@ -6439,10 +6439,10 @@ const gantryTex = new THREE.CanvasTexture(gantryCanvas);
 function updateAvsecGantryStatus(activeLineNum = 2) {
     gCtx.fillStyle = '#081428';
     gCtx.fillRect(0, 0, 512, 90);
-    gCtx.strokeStyle = '#0CA1AF';
+    gCtx.strokeStyle = '#1E4E79';
     gCtx.lineWidth = 4;
     gCtx.strokeRect(4, 4, 504, 82);
-    gCtx.fillStyle = '#0CA1AF';
+    gCtx.fillStyle = '#1E4E79';
     gCtx.font = '900 24px Barlow, sans-serif';
     gCtx.textAlign = 'center';
     gCtx.fillText('AVSEC CLEARANCE GANTRY', 256, 38);
@@ -7323,7 +7323,7 @@ function createDetailedSmartScale() {
         const isPass = (status === 'PASS');
         const isOver = (status === 'OVERWEIGHT');
         const isWeigh = (status === 'WEIGHING');
-        const statusCol = isOver ? '#EF4444' : (isPass ? '#10B981' : (isWeigh ? '#F59E0B' : '#0CA1AF'));
+        const statusCol = isOver ? '#EF4444' : (isPass ? '#10B981' : (isWeigh ? '#F59E0B' : '#1E4E79'));
 
         // Bingkai Luar Neon
         scaleCtx.strokeStyle = statusCol;
@@ -7331,10 +7331,10 @@ function createDetailedSmartScale() {
         scaleCtx.strokeRect(6, 6, 500, 244);
 
         // Header Band InJourney
-        scaleCtx.fillStyle = 'rgba(12, 161, 175, 0.15)';
+        scaleCtx.fillStyle = 'rgba(0, 123, 255, 0.15)';
         scaleCtx.fillRect(10, 10, 492, 42);
 
-        scaleCtx.fillStyle = '#0CA1AF';
+        scaleCtx.fillStyle = '#1E4E79';
         scaleCtx.font = 'bold 20px monospace';
         scaleCtx.textAlign = 'left';
         scaleCtx.fillText('✈ SMART ULD FLOOR SCALE 15T (OIML R76)', 22, 38);
@@ -7351,7 +7351,7 @@ function createDetailedSmartScale() {
         scaleCtx.fillText(`TARE : 120.0 KG  |  NET : ${Math.max(0, weight - 120).toFixed(1)} KG`, 22, 185);
 
         // Badge Status Interaktif
-        scaleCtx.fillStyle = isOver ? 'rgba(239, 68, 68, 0.25)' : (isPass ? 'rgba(16, 185, 129, 0.25)' : 'rgba(12, 161, 175, 0.25)');
+        scaleCtx.fillStyle = isOver ? 'rgba(239, 68, 68, 0.25)' : (isPass ? 'rgba(16, 185, 129, 0.25)' : 'rgba(0, 123, 255, 0.25)');
         scaleCtx.fillRect(20, 202, 472, 36);
         scaleCtx.strokeStyle = statusCol;
         scaleCtx.lineWidth = 2;
@@ -7676,7 +7676,7 @@ function createAuthenticAkeUld(cfg = {}) {
     // Header Band Biru InJourney
     sctx.fillStyle = '#0A2540';
     sctx.fillRect(0, 0, 512, 44);
-    sctx.fillStyle = '#0CA1AF';
+    sctx.fillStyle = '#1E4E79';
     sctx.fillRect(0, 44, 512, 8);
 
     sctx.fillStyle = '#FFFFFF';
@@ -7723,9 +7723,9 @@ function createAuthenticAkeUld(cfg = {}) {
     const rctx = uldRoofCanvas.getContext('2d');
     rctx.fillStyle = '#0F172A';
     rctx.fillRect(0, 0, 256, 192);
-    rctx.fillStyle = '#0CA1AF';
+    rctx.fillStyle = '#1E4E79';
     rctx.fillRect(0, 0, 256, 38);
-    rctx.strokeStyle = '#38BDF8';
+    rctx.strokeStyle = '#BAE9F4';
     rctx.lineWidth = 6;
     rctx.strokeRect(3, 3, 250, 186);
     rctx.fillStyle = '#FFFFFF';
@@ -8215,13 +8215,13 @@ function createDetailedCargoPlane() {
         rc.width = 512;
         rc.height = 128;
         const rctx = rc.getContext('2d');
-        rctx.fillStyle = '#0D1C42';
+        rctx.fillStyle = '#0F2942';
         rctx.font = '900 68px "Barlow", "Arial Black", sans-serif';
         rctx.textAlign = 'center';
         rctx.textBaseline = 'middle';
         rctx.fillText('PK-ACF', 256, 48);
 
-        rctx.fillStyle = '#087F8A';
+        rctx.fillStyle = '#1E4E79';
         rctx.font = 'bold 24px monospace';
         rctx.letterSpacing = '3px';
         rctx.fillText('BOEING 777F', 256, 96);
@@ -8358,7 +8358,7 @@ function createDetailedCargoPlane() {
         const sctx = sc.getContext('2d');
         sctx.fillStyle = occupied ? '#064E3B' : '#0F172A';
         sctx.fillRect(0, 0, 256, 192);
-        sctx.strokeStyle = occupied ? '#10B981' : '#38BDF8';
+        sctx.strokeStyle = occupied ? '#10B981' : '#BAE9F4';
         sctx.lineWidth = 8;
         sctx.strokeRect(6, 6, 244, 180);
 
@@ -8371,7 +8371,7 @@ function createDetailedCargoPlane() {
         sctx.font = 'bold 24px sans-serif';
         sctx.fillText(occupied ? (awbText || 'TERISI') : 'KOSONG (SIAP MUAT)', 128, 108);
 
-        sctx.fillStyle = occupied ? '#FDE047' : '#38BDF8';
+        sctx.fillStyle = occupied ? '#FDE047' : '#BAE9F4';
         sctx.font = 'bold 20px monospace';
         sctx.fillText(occupied ? `${Number(wtKg).toFixed(0)} KG LOCKED` : 'MAX 1000 KG', 128, 152);
         return new THREE.CanvasTexture(sc);
@@ -9104,7 +9104,7 @@ function createDetailedCargoPlane() {
 airsideGroup.add(createDetailedCargoPlane());
 
 // Label Melayang LOKASI 6: PEMUATAN PESAWAT (AIRSIDE)
-const loadingLabel = makeLabelSprite("LOKASI 6", "PEMUATAN PESAWAT (AIRSIDE)", "#38BDF8");
+const loadingLabel = makeLabelSprite("LOKASI 6", "PEMUATAN PESAWAT (AIRSIDE)", "#BAE9F4");
 loadingLabel.position.set(66, 10.5, 8);
 airsideGroup.add(loadingLabel);
 
@@ -9142,17 +9142,17 @@ airsideGroup.add(envLine);
 airsideGroup.add(makeTarmacText("NOSE WHEEL STOP", 6.0, 2.0, "#EF4444"));
 airsideGroup.children[airsideGroup.children.length - 1].position.set(74.0, 0.025, -17.2);
 
-airsideGroup.add(makeTarmacText("INJOURNEY CARGO APRON", 10.0, 2.5, "#0CA1AF"));
+airsideGroup.add(makeTarmacText("INJOURNEY CARGO APRON", 10.0, 2.5, "#1E4E79"));
 airsideGroup.children[airsideGroup.children.length - 1].position.set(74.0, 0.025, 6.0);
 
 // Marka Cat Dermaga Truk (Landside Dock Markings)
-dockGroup.add(makeTarmacText("BAY 1", 3.2, 1.8, "#38BDF8"));
+dockGroup.add(makeTarmacText("BAY 1", 3.2, 1.8, "#BAE9F4"));
 dockGroup.children[dockGroup.children.length - 1].position.set(-26.0, 0.03, -33.2);
 
 dockGroup.add(makeTarmacText("BAY 2 - LIVE", 4.2, 1.8, "#10B981"));
 dockGroup.children[dockGroup.children.length - 1].position.set(-5.0, 0.03, -33.2);
 
-dockGroup.add(makeTarmacText("BAY 3", 3.2, 1.8, "#38BDF8"));
+dockGroup.add(makeTarmacText("BAY 3", 3.2, 1.8, "#BAE9F4"));
 dockGroup.children[dockGroup.children.length - 1].position.set(22.0, 0.03, -33.2);
 
 // Mobil Penarik Kargo Apron & Gandengan ULD Dolly (Airport Cargo Tug & Dollies)
@@ -9489,7 +9489,7 @@ function createDynamicTruckRig(plateText = 'B 9482 KXA', bayNum = 2, withSpotLig
     const bedBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), MAT.cardboardBox);
     bedBox.position.set(0, 1.33, -2.4);
 
-    const truckTag = makeLabelSprite(plateText || 'TRUK', `DOCK-0${bayNum}`, '#0CA1AF');
+    const truckTag = makeLabelSprite(plateText || 'TRUK', `DOCK-0${bayNum}`, '#1E4E79');
     truckTag.scale.set(4.0, 1.1, 1);
     truckTag.position.set(0, 5.2, 0.5);
 
@@ -9533,12 +9533,12 @@ function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText =
     akeMesh.position.set(0, 0.08, -0.75);
     const uldCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.45), MAT.uldCanvasBlue);
     uldCurtain.position.set(0, 0.85, 0.77);
-    const uldBadge = makeLabelSprite(`ULD ${awbText}`, `${Math.round(weightKg)} KG • IATA`, '#0CA1AF');
+    const uldBadge = makeLabelSprite(`ULD ${awbText}`, `${Math.round(weightKg)} KG • IATA`, '#1E4E79');
     uldBadge.scale.set(3.6, 1.0, 1);
     uldBadge.position.set(0, 2.3, 0);
     palUld.add(akeMesh, uldCurtain, uldBadge);
 
-    const cargoLabel = makeLabelSprite(awbText, `${plateText || 'CARGO'} • ${Math.round(weightKg)} KG`, '#38BDF8');
+    const cargoLabel = makeLabelSprite(awbText, `${plateText || 'CARGO'} • ${Math.round(weightKg)} KG`, '#BAE9F4');
     cargoLabel.scale.set(3.8, 1.05, 1);
     cargoLabel.position.set(0, 2.85, 0);
 
@@ -9638,7 +9638,7 @@ function setActiveDockBay(bayNum) {
         const btn = document.getElementById('bay-btn-' + idx);
         if (!btn) return;
         btn.className = (idx === b)
-            ? 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-teal-300/60 bg-[#0CA1AF] text-white shadow transition-all cursor-pointer'
+            ? 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer'
             : 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer';
     });
 }
@@ -9768,8 +9768,8 @@ function renderLiveSyncModeUi() {
         : '';
 
     if (liveSyncMode === 'follow') {
-        bar.className = 'rounded-xl px-2.5 py-1.5 bg-teal-950/80 border border-teal-400/45 flex items-center justify-between gap-2 shadow-sm';
-        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-teal-200 tracking-wide';
+        bar.className = 'rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm';
+        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-blue-200 tracking-wide';
         title.innerHTML = '<i class="fa-solid fa-link text-emerald-400"></i><span>MODE: FOLLOW STAGE (LIVE)</span>';
         desc.textContent = 'Ikuti Tahap 1→7 DB' + syncSuffix;
         btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all';
@@ -9779,7 +9779,7 @@ function renderLiveSyncModeUi() {
         title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-amber-200 tracking-wide';
         title.innerHTML = '<i class="fa-solid fa-robot text-amber-400"></i><span>MODE: AUTOPILOT (1→7)</span>';
         desc.textContent = 'Otomatis Tahap 1→7' + syncSuffix;
-        btn.className = 'px-2 py-1 rounded-lg bg-teal-500/25 hover:bg-teal-500/40 border border-teal-400/40 text-[9px] font-extrabold text-teal-200 flex-shrink-0 cursor-pointer transition-all';
+        btn.className = 'px-2 py-1 rounded-lg bg-blue-500/25 hover:bg-blue-500/40 border border-sky-400/40 text-[9px] font-extrabold text-blue-200 flex-shrink-0 cursor-pointer transition-all';
         btn.textContent = '⇄ Follow Stage';
     }
 }
@@ -10579,9 +10579,9 @@ function renderLiveQueueHud() {
         listEl.innerHTML = `
             <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
                 <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif (${lastDbPollCounts.total ?? 0} total di DB ${agentEsc(SERVER_CURRENT_HOST)}).</div>
-                <div class="text-[9px] text-slate-400 leading-relaxed">Jika memakai 2 laptop, buka <span class="font-mono text-teal-300 select-all">${agentEsc(SERVER_LAN_HINT)}</span> di kedua laptop agar memakai database yang sama.</div>
+                <div class="text-[9px] text-slate-400 leading-relaxed">Jika memakai 2 laptop, buka <span class="font-mono text-sky-300 select-all">${agentEsc(SERVER_LAN_HINT)}</span> di kedua laptop agar memakai database yang sama.</div>
                 <div class="flex items-center justify-center gap-2 pt-1">
-                    <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#0CA1AF] hover:bg-[#04AFBF] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
+                    <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#1E4E79] hover:bg-[#A1D0F7] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
                     <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
                 </div>
             </div>`;
@@ -10622,17 +10622,17 @@ function renderLiveQueueHud() {
                     : 'bg-emerald-500/25 text-emerald-300'));
         const cardStyle = isRet
             ? (isFoc ? 'bg-rose-950/90 border-rose-400 shadow-lg' : 'bg-rose-950/55 border-rose-500/40 hover:border-rose-400')
-            : (isFoc ? 'bg-teal-950/90 border-teal-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-teal-400/50');
-        const barStyle = isRet ? 'from-rose-500 to-amber-400' : (isWaitDb ? 'from-amber-400 to-teal-400' : 'from-teal-400 to-sky-400');
+            : (isFoc ? 'bg-blue-950/90 border-sky-400 shadow-lg' : 'bg-slate-800/75 border-white/10 hover:border-sky-400/50');
+        const barStyle = isRet ? 'from-rose-500 to-amber-400' : (isWaitDb ? 'from-amber-400 to-sky-400' : 'from-sky-400 to-sky-400');
         html += `
             <div onclick="focusJobById('${agentEsc(j.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${cardStyle}">
                 <div class="flex items-center justify-between gap-1.5">
-                    <span class="font-extrabold text-white truncate">${isRet ? '🚨 ' : (isWaitDb ? '⏸ ' : (isFoc ? '🎯 ' : '🚛 '))}${agentEsc(j.truckPlate)} <span class="${isRet ? 'text-rose-300' : 'text-teal-300'} font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
+                    <span class="font-extrabold text-white truncate">${isRet ? '🚨 ' : (isWaitDb ? '⏸ ' : (isFoc ? '🎯 ' : '🚛 '))}${agentEsc(j.truckPlate)} <span class="${isRet ? 'text-rose-300' : 'text-sky-300'} font-mono text-[9.5px]">(${agentEsc(j.dockSlot)})</span></span>
                     <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold ${topBadgeCls}">${agentEsc(topBadgeTxt)}</span>
                 </div>
                 <div class="text-[9.5px] text-slate-300 truncate mt-0.5">${agentEsc(j.awb)} · ${agentEsc(j.name)}</div>
                 ${j.isHea ? `<div class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[8.5px] font-mono font-bold flex items-center justify-between gap-1"><span>⚠ HEA (${Number(j.volumeCbm || 0).toFixed(2)} m³)</span><span>+Rp ${Number(j.heavySurchargeIdr || 250000).toLocaleString('id-ID')}</span></div>` : ''}
-                <div class="flex items-center justify-between text-[9px] ${isRet ? 'text-rose-200' : (isWaitDb ? 'text-amber-200 font-semibold' : 'text-teal-200/90')} mt-1 gap-1">
+                <div class="flex items-center justify-between text-[9px] ${isRet ? 'text-rose-200' : (isWaitDb ? 'text-amber-200 font-semibold' : 'text-blue-200/90')} mt-1 gap-1">
                     <span class="truncate">${agentEsc(statusSubLabel)}</span>
                     <span class="font-mono font-bold flex-shrink-0">${pct}%</span>
                 </div>
@@ -10738,7 +10738,7 @@ function renderAgentPanelForJob(job) {
             setAgentStep('perceive', 'done', `e-AWB: <b>${agentEsc(m.declared_weight_kg)} kg</b> (${agentEsc(m.quantity)} koli)${volVal != null ? ` · Vol: <b>${Number(volVal).toFixed(2)} m³</b>` : ''}. IoT Scale: <b>${agentEsc(st.actual_weight_kg)} kg</b>.`);
             const bullets = (a.reasoning || []).slice(0, 3).map(r => `<li>${agentEsc(r)}</li>`).join('');
             setAgentStep('think', isOver ? 'alert' : 'done', `<ul class="list-disc pl-3.5 space-y-0.5">${bullets}</ul>`);
-            const acts = (a.actions || []).slice(0, 3).map(x => `<li><span class="font-mono text-[9.5px] text-teal-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b></li>`).join('');
+            const acts = (a.actions || []).slice(0, 3).map(x => `<li><span class="font-mono text-[9.5px] text-blue-200">${agentEsc(x.device)}</span> → <b>${agentEsc(x.command)}</b></li>`).join('');
             setAgentStep('act', isOver ? 'alert' : 'done', `<ul class="list-none space-y-0.5">${acts}</ul>`);
             const dec = document.getElementById('ai-decision-block');
             if (dec) {
@@ -10843,7 +10843,7 @@ async function promptAndTriggerQuarantineReturn(jobId) {
                     <div>Kargo <strong>${agentEsc(job.name)}</strong> akan dialihkan ke <strong>Reject Return Bay 04</strong> dan dikembalikan ke armada truk <strong>${agentEsc(job.truckPlate)}</strong>.</div>
                 </div>
                 <div>
-                    <label for="live-reject-reason" class="block font-bold text-[#0D1C42] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
+                    <label for="live-reject-reason" class="block font-bold text-[#0F2942] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
                     <select id="live-reject-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-500">
                         <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
                         <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
@@ -10853,7 +10853,7 @@ async function promptAndTriggerQuarantineReturn(jobId) {
                     </select>
                 </div>
                 <div>
-                    <label for="live-reject-note" class="block font-bold text-[#0D1C42] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
+                    <label for="live-reject-note" class="block font-bold text-[#0F2942] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
                     <input type="text" id="live-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="Misal: Ditemukan aerosol bertekanan di koli #2">
                 </div>
             </div>
@@ -10865,7 +10865,7 @@ async function promptAndTriggerQuarantineReturn(jobId) {
         confirmButtonText: '🚛 Ya, Kembalikan ke Truk',
         cancelButtonText: 'Batal',
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
         preConfirm: () => ({
             rejectReason: document.getElementById('live-reject-reason')?.value || 'Tidak layak dimuat ke pesawat',
@@ -11178,8 +11178,8 @@ function renderPlaneLoadHud() {
     if (barEl) {
         barEl.style.width = pct + '%';
         barEl.className = isFull
-            ? 'h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300'
-            : 'h-full bg-gradient-to-r from-sky-400 via-[#0CA1AF] to-emerald-400 transition-all duration-300';
+            ? 'h-full bg-gradient-to-r from-emerald-400 to-sky-300 transition-all duration-300'
+            : 'h-full bg-gradient-to-r from-sky-400 via-[#1E4E79] to-emerald-400 transition-all duration-300';
     }
 
     if (wtEl) wtEl.textContent = `${Math.round(totalWt).toLocaleString('id-ID')} kg`;
@@ -11238,7 +11238,7 @@ function renderPlaneLoadHud() {
     if (btnFill) btnFill.disabled = isFull || inFlight;
     if (btnTakeoff) {
         if (planeFlightState === 'AIRBORNE_DONE') {
-            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white font-black text-[10px] shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+            btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white font-black text-[10px] shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer';
             btnTakeoff.innerHTML = '<i class="fa-solid fa-plane-arrival"></i><span>Panggil Pesawat Baru (Stand 12R)</span>';
         } else if (inFlight) {
             btnTakeoff.className = 'w-full px-2.5 py-1.5 rounded-lg bg-sky-600/80 text-white font-black text-[10px] shadow transition-all flex items-center justify-center gap-1.5 cursor-not-allowed';
@@ -12785,7 +12785,7 @@ function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 
         p = candP;
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
-            if (stEl) stEl.innerHTML = `${stageTag}: TRUK ${job.truckPlate} KE BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold">REVERSING</span>`;
+            if (stEl) stEl.innerHTML = `${stageTag}: TRUK ${job.truckPlate} KE BAY ${targetBayNum} <span class="text-[8px] px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-200 font-extrabold">REVERSING</span>`;
         }
         const uRev = easeInOutQuad(Math.min(1.0, (p - 0.74) / 0.26));
         const sample = evalTruckSpline(pathPlan.rev, uRev);
@@ -12882,7 +12882,7 @@ function updateSingleJobTick(job, dt, focusedId) {
 
         if (isFocused) {
             const stEl = document.getElementById('hud-stage-name');
-            if (stEl) stEl.innerHTML = 'TAHAP 2: VALIDASI RFID &amp; UNLOAD KARGO <span class="text-[8px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200 font-extrabold animate-pulse">SCANNING RFID</span>';
+            if (stEl) stEl.innerHTML = 'TAHAP 2: VALIDASI RFID &amp; UNLOAD KARGO <span class="text-[8px] px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-200 font-extrabold animate-pulse">SCANNING RFID</span>';
         }
         const catchup2 = (followMode2 && cp2.maxPhase > 2) ? 1.45 : 1.0;
         job.progress += dt * (bayNum === 2 ? 0.075 : 0.062) * catchup2;

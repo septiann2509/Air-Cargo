@@ -37,11 +37,11 @@ $secChecks = $db->query("SELECT s.*, c.awb_number, c.commodity_type, c.sscc FROM
 $weightRecords = $db->query("SELECT w.*, c.awb_number FROM weight_records w JOIN cargo_shipments c ON w.cargo_id = c.id ORDER BY w.weigh_time DESC LIMIT 6")->fetchAll();
 
 $pageTitle = 'Laboratorium Simulasi 7-Tahap & Dedicated System Dashboards';
-$bodyClass = 'bg-[#F8FAFC] text-slate-800';
+$bodyClass = 'bg-batik-canvas text-slate-800';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="relative w-full overflow-x-hidden min-h-screen bg-[#F8FAFC]">
+<div class="relative w-full overflow-x-hidden min-h-screen bg-batik-canvas">
 
     <!-- ═══════════════════════════════════════════════════════════════════════════
          MOTIF BATIK INJOURNEY RESMI (SISI KIRI & KANAN MENGALIR KE BAWAH)
@@ -51,14 +51,14 @@ include __DIR__ . '/includes/header.php';
     <!-- Kolom Motif Sisi Kiri (Full Height Mengalir ke Bawah, Mirrored Symmetrical) -->
     <div class="absolute inset-y-0 left-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90 transform -scale-x-100 origin-center"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
 
     <!-- Kolom Motif Sisi Kanan (Full Height Mengalir ke Bawah, Natural Orientation) -->
     <div class="absolute inset-y-0 right-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
 
@@ -66,11 +66,11 @@ include __DIR__ . '/includes/header.php';
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     
         <!-- Top Bar: Title & Cargo Selector (InJourney White Card) -->
-        <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-center space-x-2.5 flex-wrap gap-y-2">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
-                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0D1C42] tracking-tight">Laboratorium Simulasi Aliran Data (PoC)</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30 uppercase tracking-wider">
+                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Laboratorium Simulasi Aliran Data (PoC)</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider">
                     Interactive Engine
                 </span>
             </div>
@@ -79,7 +79,7 @@ include __DIR__ . '/includes/header.php';
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center space-x-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-gray-200 shadow-inner">
                     <label for="cargoSelect" class="text-xs text-slate-500 font-bold">Pilih Kargo:</label>
-                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="bg-transparent text-xs font-bold text-[#0D1C42] focus:outline-none cursor-pointer">
+                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="bg-transparent text-xs font-bold text-[#0F2942] focus:outline-none cursor-pointer">
                         <?php if (empty($cargos)): ?>
                             <option value="" class="bg-white text-slate-500">Belum ada kargo (0 data)</option>
                         <?php else: ?>
@@ -93,7 +93,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Auto-Run Demo Button -->
-                <button onclick="triggerAutoRun()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-lg shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
+                <button onclick="triggerAutoRun()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-lg shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>
                     <span>Auto-Run Demo (1-Click)</span>
                 </button>
@@ -110,11 +110,11 @@ include __DIR__ . '/includes/header.php';
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
                 <div>
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Nomor Air Waybill</span>
-                    <span id="card-awb" class="text-[#0D1C42] font-mono font-black text-sm tracking-tight">-</span>
+                    <span id="card-awb" class="text-[#0F2942] font-mono font-black text-sm tracking-tight">-</span>
                 </div>
                 <div>
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">GS1 SSCC (18-Digit)</span>
-                    <span id="card-sscc" class="text-[#087F8A] font-mono font-bold">-</span>
+                    <span id="card-sscc" class="text-[#1E4E79] font-mono font-bold">-</span>
                 </div>
                 <div>
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Shipper &amp; Penerima</span>
@@ -139,16 +139,16 @@ include __DIR__ . '/includes/header.php';
             <!-- Master Cargo JSON Payload Sub-Banner (Hardware Surrogate PoC) -->
             <div class="mt-3.5 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div class="flex items-center space-x-2">
-                    <span class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-[#087F8A] font-bold text-[11px] flex items-center gap-1.5">
-                        <i class="fa-solid fa-microchip text-[#0CA1AF]"></i>
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#1E4E79] font-bold text-[11px] flex items-center gap-1.5">
+                        <i class="fa-solid fa-microchip text-[#A1D0F7]"></i>
                         <span>Kode JSON Payload Kargo:</span>
-                        <span id="card-payload-id" class="font-mono font-black text-[#0D1C42]">-</span>
+                        <span id="card-payload-id" class="font-mono font-black text-[#0F2942]">-</span>
                     </span>
                     <span class="text-[11px] text-slate-500 hidden sm:inline">&bull; 1 Dokumen JSON Terpadu Pengganti Hardware Lapangan (Tahap 1 s/d 7)</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="openMasterCargoPayloadModal()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-[#087F8A] font-bold text-[11px] border border-gray-200 hover:border-teal-300 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
-                        <i class="fa-solid fa-code text-[#087F8A]"></i>
+                    <button type="button" onclick="openMasterCargoPayloadModal()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#1E4E79] font-bold text-[11px] border border-gray-200 hover:border-sky-300 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-code text-[#1E4E79]"></i>
                         <span>Lihat Master JSON Kargo</span>
                     </button>
                     <button type="button" onclick="copyMasterPayloadJson()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold border border-gray-200 transition-all cursor-pointer" title="Salin Master JSON Kargo">
@@ -159,45 +159,45 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- SYSTEM DASHBOARD SWITCHER TABS (Pembagian Khusus Sesuai Alur: Kedatangan Truk s/d Flight Loading) -->
-        <div class="bg-white p-3 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-3 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5" id="systemTabSwitcher">
                 <!-- Tab 1: Alur Terpadu 7-Tahap -->
-                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-[#087F8A] text-white shadow-md shadow-teal-500/20">
+                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15">
                     <i class="fa-solid fa-arrows-split-up-and-left text-sm"></i>
                     <span>Alur Terpadu 7-Tahap</span>
-                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold tracking-wide uppercase">All-in-One</span>
+                    <span class="text-[9px] px-2 py-0.5 rounded-full bg-white/80 text-[#0F2942] border border-white font-extrabold tracking-wide uppercase">All-in-One</span>
                 </button>
 
                 <!-- Tab 2: Transport Management System & TAS Gate -->
-                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-truck text-sm"></i>
                     <span>Transport Management System &amp; TAS Gate</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 1</span>
                 </button>
 
                 <!-- Tab 3: Cargo Management System & Inbound AIDC -->
-                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-laptop-code text-sm"></i>
                     <span>Cargo Management System &amp; Inbound AIDC</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 2-3</span>
                 </button>
 
                 <!-- Tab 4: Aviation Security & Screening -->
-                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-shield-halved text-sm"></i>
                     <span>Aviation Security &amp; Screening</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 4</span>
                 </button>
 
                 <!-- Tab 5: Load & Balance — Smart Scale & ULD Build-Up -->
-                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-scale-balanced text-sm"></i>
                     <span>Load &amp; Balance — Smart Scale &amp; ULD Build-Up</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-6</span>
                 </button>
 
                 <!-- Tab 6: Flight Dispatch, CEISA 4.0 & ERP Settlement -->
-                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-plane-departure text-sm"></i>
                     <span>Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 7</span>
@@ -207,7 +207,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Active Indicator Pill -->
             <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/80 flex-shrink-0 self-start xl:self-auto">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
-                <span id="activeSystemIndicatorText" class="font-bold text-[#0D1C42] whitespace-nowrap">Alur Terpadu End-to-End</span>
+                <span id="activeSystemIndicatorText" class="font-bold text-[#0F2942] whitespace-nowrap">Alur Terpadu End-to-End</span>
             </div>
         </div>
 
@@ -217,13 +217,13 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-all" class="system-view space-y-6">
             
             <!-- 7-Stage Interactive Progress Bar -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-                    <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                        <i class="fa-solid fa-arrows-split-up-and-left text-[#087F8A] mr-2 text-sm"></i>
+                    <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                        <i class="fa-solid fa-arrows-split-up-and-left text-[#1E4E79] mr-2 text-sm"></i>
                         Progres 7 Tahapan Perpindahan Data Kargo
                     </h3>
-                    <span id="currentStageBadge" class="text-[11px] font-mono px-3 py-1 rounded-full bg-teal-50 text-[#087F8A] border border-teal-200 font-bold">
+                    <span id="currentStageBadge" class="text-[11px] font-mono px-3 py-1 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold">
                         Tahap Aktif: 1
                     </span>
                 </div>
@@ -242,7 +242,7 @@ include __DIR__ . '/includes/header.php';
                     ];
                     foreach ($stagesConfig as $num => $stg):
                     ?>
-                        <button type="button" onclick="selectStageView(<?= $num ?>)" id="step-btn-<?= $num ?>" class="stage-step-card text-left p-3.5 rounded-xl border border-gray-200 bg-slate-50/70 hover:border-[#0CA1AF] hover:bg-teal-50/30 transition-all flex flex-col justify-between">
+                        <button type="button" onclick="selectStageView(<?= $num ?>)" id="step-btn-<?= $num ?>" class="stage-step-card text-left p-3.5 rounded-xl border border-gray-200 bg-slate-50/70 hover:border-[#A1D0F7] hover:bg-sky-50/30 transition-all flex flex-col justify-between">
                             <div class="flex items-center justify-between mb-2">
                                 <span id="step-circle-<?= $num ?>" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center font-mono">
                                     <?= $num ?>
@@ -265,16 +265,16 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-7 space-y-6">
                     
                     <!-- Stage Detail & Execution Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <!-- Stage Header -->
                         <div class="flex items-center justify-between pb-4 mb-5 border-b border-gray-100">
                             <div class="flex items-center space-x-3">
-                                <div id="activeStageIconWrap" class="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-xl shadow-sm">
+                                <div id="activeStageIconWrap" class="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl shadow-sm">
                                     <i id="activeStageIcon" class="fa-solid fa-truck"></i>
                                 </div>
                                 <div>
-                                    <span id="activeStageNumber" class="text-[10px] font-mono uppercase tracking-wider text-[#087F8A] font-bold">Tahap 1 dari 7</span>
-                                    <h2 id="activeStageTitle" class="text-base lg:text-lg font-bold text-[#0D1C42]">Kedatangan Truk &amp; Booking Slot (TMS/TAS)</h2>
+                                    <span id="activeStageNumber" class="text-[10px] font-mono uppercase tracking-wider text-[#1E4E79] font-bold">Tahap 1 dari 7</span>
+                                    <h2 id="activeStageTitle" class="text-base lg:text-lg font-bold text-[#0F2942]">Kedatangan Truk &amp; Booking Slot (TMS/TAS)</h2>
                                 </div>
                             </div>
                             <span id="stageCompleteBadge" class="text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200">
@@ -287,26 +287,26 @@ include __DIR__ . '/includes/header.php';
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Layer 1: Hardware Lapangan</span>
-                                    <span class="text-[9px] font-mono font-bold text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 flex items-center gap-1">
+                                    <span class="text-[9px] font-mono font-bold text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 flex items-center gap-1">
                                         <i class="fa-solid fa-code text-[8px]"></i> JSON Payload Surrogate
                                     </span>
                                 </div>
-                                <span id="activeHardwareName" class="text-[#0D1C42] font-bold block mt-1">-</span>
+                                <span id="activeHardwareName" class="text-[#0F2942] font-bold block mt-1">-</span>
                             </div>
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Layer 3: Software Sistem</span>
-                                <span id="activeSoftwareName" class="text-[#0D1C42] font-bold block mt-0.5">-</span>
+                                <span id="activeSoftwareName" class="text-[#0F2942] font-bold block mt-0.5">-</span>
                             </div>
                         </div>
 
                         <!-- Interactive Stage Visual Graphics -->
-                        <div id="stageVisualGraphic" class="p-6 rounded-xl bg-gradient-to-br from-slate-50 to-teal-50/30 border border-gray-200 mb-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[175px] shadow-inner">
+                        <div id="stageVisualGraphic" class="p-6 rounded-xl bg-gradient-to-br from-slate-50 to-sky-50/30 border border-gray-200 mb-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[175px] shadow-inner">
                             <!-- Dynamic Graphic inserted via JS -->
                         </div>
 
                         <!-- Stage Explanation / Advisory Recommendation -->
-                        <div class="mb-6 p-4 rounded-xl bg-teal-50/50 border border-teal-100 text-xs">
-                            <h4 class="text-[#0D1C42] font-bold mb-1 flex items-center text-xs">
+                        <div class="mb-6 p-4 rounded-xl bg-sky-50/50 border border-sky-100 text-xs">
+                            <h4 class="text-[#0F2942] font-bold mb-1 flex items-center text-xs">
                                 <i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>
                                 Penjelasan Konsultan (To-Be Architecture):
                             </h4>
@@ -323,8 +323,8 @@ include __DIR__ . '/includes/header.php';
                         <!-- Exception Handling, Idempotency & BCP Resilience Toolbar -->
                         <div id="resilienceLabStrip" class="mt-4 p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0D1C42] flex items-center gap-1.5">
-                                    <i class="fa-solid fa-shield-virus text-[#087F8A]"></i>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2942] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-shield-virus text-[#1E4E79]"></i>
                                     Lab Exception, Idempotency &amp; BCP
                                 </span>
                                 <span id="resilienceStatusBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
@@ -340,7 +340,7 @@ include __DIR__ . '/includes/header.php';
                                     <i class="fa-solid fa-tower-broadcast"></i>
                                     <span>Network Putus &rarr; Backoff &amp; DLQ</span>
                                 </button>
-                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-teal-50 text-[#087F8A] border border-teal-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] border border-sky-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-fingerprint"></i>
                                     <span>Uji Idempotency-Key (Anti-Duplikat)</span>
                                 </button>
@@ -351,7 +351,7 @@ include __DIR__ . '/includes/header.php';
                                     <button type="button" id="btn-recover-noread" onclick="runBcpRecovery('barcode_noread_recover')" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors cursor-pointer">
                                         <i class="fa-solid fa-hand-holding-medical mr-1"></i>PDA Re-Scan Recovery
                                     </button>
-                                    <button type="button" id="btn-recover-dlq" onclick="runBcpRecovery('dlq_reconcile')" class="hidden px-2.5 py-1 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold transition-colors cursor-pointer">
+                                    <button type="button" id="btn-recover-dlq" onclick="runBcpRecovery('dlq_reconcile')" class="hidden px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold transition-colors cursor-pointer">
                                         <i class="fa-solid fa-rotate mr-1"></i>Flush Edge Buffer &amp; Reconcile DLQ
                                     </button>
                                 </div>
@@ -367,12 +367,12 @@ include __DIR__ . '/includes/header.php';
                             <div class="flex items-center gap-1 font-mono text-[11px]">
                                 <span class="text-[10px] uppercase font-bold text-slate-400 mr-1 font-sans">Lompat:</span>
                                 <?php for($i = 1; $i <= 7; $i++): ?>
-                                    <button type="button" onclick="selectStageView(<?= $i ?>)" id="quick-stage-<?= $i ?>" class="w-8 h-8 rounded-xl border border-gray-200 bg-white hover:bg-teal-50 hover:border-teal-300 hover:text-[#087F8A] font-bold text-slate-700 transition-all flex items-center justify-center" title="Buka Langsung Tahap <?= $i ?>">
+                                    <button type="button" onclick="selectStageView(<?= $i ?>)" id="quick-stage-<?= $i ?>" class="w-8 h-8 rounded-xl border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center" title="Buka Langsung Tahap <?= $i ?>">
                                         <?= $i ?>
                                     </button>
                                 <?php endfor; ?>
                             </div>
-                            <button type="button" onclick="navigateStep(1)" id="btnNavNext" class="px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-[#087F8A] font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Lanjut ke Tahap Selanjutnya">
+                            <button type="button" onclick="navigateStep(1)" id="btnNavNext" class="px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#1E4E79] font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Lanjut ke Tahap Selanjutnya">
                                 <span>Tahap Selanjutnya</span>
                                 <i class="fa-solid fa-arrow-right text-[11px]"></i>
                             </button>
@@ -380,10 +380,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- GS1 e-Label Anatomy Visualization -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
-                            <h3 class="text-xs font-bold text-[#0D1C42] flex items-center">
-                                <i class="fa-solid fa-tag text-[#087F8A] mr-2"></i>
+                            <h3 class="text-xs font-bold text-[#0F2942] flex items-center">
+                                <i class="fa-solid fa-tag text-[#1E4E79] mr-2"></i>
                                 Anatomi Standar GS1 e-Label (Pallet &amp; Cargo Unit)
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-semibold">GS1-128 / SSCC-18</span>
@@ -408,7 +408,7 @@ include __DIR__ . '/includes/header.php';
                             </div>
                             <div class="text-center pt-1">
                                 <div class="h-10 barcode-stripe rounded w-full mb-1"></div>
-                                <div class="text-xs font-black tracking-widest text-[#0D1C42]">
+                                <div class="text-xs font-black tracking-widest text-[#0F2942]">
                                     (00) <span id="label-sscc">-</span>
                                 </div>
                                 <span class="text-[8px] text-slate-500 uppercase tracking-tighter block mt-0.5">Serial Shipping Container Code (SSCC) — Primary Key Unit Logistik</span>
@@ -422,32 +422,32 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
                     
                     <!-- JSON Payload Inspector Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[520px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[520px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">REST API &amp; JSON Payload Inspector</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">REST API &amp; JSON Payload Inspector</h3>
                             </div>
-                            <button onclick="copyPayloadToClipboard()" class="text-[10px] text-slate-600 hover:text-[#087F8A] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-gray-200 transition-colors font-semibold flex items-center">
-                                <i class="fa-solid fa-copy mr-1.5 text-[#087F8A]"></i> Salin JSON
+                            <button onclick="copyPayloadToClipboard()" class="text-[10px] text-slate-600 hover:text-[#1E4E79] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-gray-200 transition-colors font-semibold flex items-center">
+                                <i class="fa-solid fa-copy mr-1.5 text-[#1E4E79]"></i> Salin JSON
                             </button>
                         </div>
 
                         <!-- Sub-Tabs: Request vs Response vs Master JSON -->
                         <div class="flex space-x-1.5 mb-3">
-                            <button id="tabBtnRequest" onclick="switchPayloadTab('request')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-[#087F8A] text-white shadow-sm transition-all flex items-center justify-center cursor-pointer">
+                            <button id="tabBtnRequest" onclick="switchPayloadTab('request')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] shadow-sm transition-all flex items-center justify-center cursor-pointer">
                                 <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[11px]"></i> Request
                             </button>
                             <button id="tabBtnResponse" onclick="switchPayloadTab('response')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:text-slate-800 border border-gray-200 transition-all flex items-center justify-center cursor-pointer">
                                 <i class="fa-solid fa-arrow-down-left-and-up-right-to-center mr-1 text-[11px]"></i> Response
                             </button>
-                            <button id="tabBtnMaster" onclick="switchPayloadTab('master')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#087F8A] hover:bg-teal-50 hover:text-[#0D1C42] border border-gray-200 transition-all flex items-center justify-center font-bold cursor-pointer" title="Lihat Satu Dokumen JSON Terpadu untuk Kargo Ini">
+                            <button id="tabBtnMaster" onclick="switchPayloadTab('master')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#1E4E79] hover:bg-sky-50 hover:text-[#0F2942] border border-gray-200 transition-all flex items-center justify-center font-bold cursor-pointer" title="Lihat Satu Dokumen JSON Terpadu untuk Kargo Ini">
                                 <i class="fa-solid fa-box-open mr-1 text-[11px]"></i> Master JSON
                             </button>
                         </div>
 
                         <!-- Code Container with Scrollbar -->
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="jsonPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat data JSON payload...</pre>
                         </div>
 
@@ -461,10 +461,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Transaction Audit Trail Logs (Timeline) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
-                            <h3 class="text-xs font-bold text-[#0D1C42] flex items-center">
-                                <i class="fa-solid fa-clock-rotate-left text-[#087F8A] mr-2"></i>
+                            <h3 class="text-xs font-bold text-[#0F2942] flex items-center">
+                                <i class="fa-solid fa-clock-rotate-left text-[#1E4E79] mr-2"></i>
                                 Audit Trail Perpindahan Data (Database Log)
                             </h3>
                             <span id="logCountBadge" class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-gray-200 font-bold">0 Record</span>
@@ -487,15 +487,15 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-tms" class="system-view space-y-6 hidden">
             
             <!-- TMS System Header Banner -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                     <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-truck"></i>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Transport Management System &amp; TAS Gate</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Transport Management System &amp; TAS Gate</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                 Tahap 1 Operasional
                             </span>
                         </div>
@@ -512,19 +512,19 @@ include __DIR__ . '/includes/header.php';
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Long-Range RFID &amp; Boom Barrier</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Long-Range RFID &amp; Boom Barrier</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Wi-Fi 6 Industrial &amp; Fiber Optic</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Wi-Fi 6 Industrial &amp; Fiber Optic</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Intermodal TMS / TAS Web Portal</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Intermodal TMS / TAS Web Portal</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">EDIFACT / REST API Ingest</span>
+                        <span class="font-bold text-[#1E4E79] block mt-0.5">EDIFACT / REST API Ingest</span>
                     </div>
                 </div>
             </div>
@@ -534,9 +534,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Truk Terjadwal Hari Ini</span>
-                        <span id="tms-total-trucks-kpi" class="text-2xl font-black text-[#0D1C42] font-mono mt-1 block"><?= $totalTrucksCount ?> <span class="text-xs text-slate-500 font-sans font-normal">Armada</span></span>
+                        <span id="tms-total-trucks-kpi" class="text-2xl font-black text-[#0F2942] font-mono mt-1 block"><?= $totalTrucksCount ?> <span class="text-xs text-slate-500 font-sans font-normal">Armada</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-truck-moving"></i>
                     </div>
                 </div>
@@ -552,9 +552,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Efisiensi Dwell Time</span>
-                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">-81% <span class="text-xs text-emerald-600 font-sans font-bold">15 mnt</span></span>
+                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">-81% <span class="text-xs text-emerald-600 font-sans font-bold">15 mnt</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-gauge-high"></i>
                     </div>
                 </div>
@@ -575,14 +575,14 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-7 space-y-6">
                     
                     <!-- Visual Dock Allocation Cards -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                    <i class="fa-solid fa-dolly text-[#087F8A] mr-2 text-sm"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                    <i class="fa-solid fa-dolly text-[#1E4E79] mr-2 text-sm"></i>
                                     Status Live Terminal Cargo Docks (Inbound Unloading Bay)
                                 </h3>
-                                <p class="text-[10px] text-slate-500 mt-0.5">Alokasi dock otomatis tersinkron dari database <code class="font-mono text-[#087F8A]">truck_arrivals</code> &mdash; klik kartu untuk inspeksi detail armada</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">Alokasi dock otomatis tersinkron dari database <code class="font-mono text-[#1E4E79]">truck_arrivals</code> &mdash; klik kartu untuk inspeksi detail armada</p>
                             </div>
                             <div class="flex items-center space-x-2">
                                 <span id="tms-dock-occupied-badge" class="text-[10px] font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 font-bold">0 Terisi</span>
@@ -610,12 +610,12 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Auto-Synced TMS Truck Arrival Console (Zero Re-Entry Read-Only View) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm relative overflow-hidden">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
                         
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                                <i class="fa-solid fa-id-card-clip text-[#087F8A] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                <i class="fa-solid fa-id-card-clip text-[#1E4E79] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Data Kedatangan Truk di TMS (Auto-Sync)
                                 </h3>
                                 <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wide">
@@ -623,24 +623,24 @@ include __DIR__ . '/includes/header.php';
                                 </span>
                             </div>
                             <div class="flex items-center space-x-2">
-                                <span id="tms-cargo-stage-badge" class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200 font-bold">
+                                <span id="tms-cargo-stage-badge" class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 font-bold">
                                     Tahap 1: SCHEDULED
                                 </span>
                             </div>
                         </div>
 
                         <!-- Zero Re-entry & Data Filtering Info Strip -->
-                        <div class="mb-4 p-3.5 rounded-xl bg-teal-50/70 border border-teal-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="mb-4 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="space-y-0.5">
-                                <div class="font-bold text-[#0D1C42] flex items-center gap-1.5">
-                                    <i class="fa-solid fa-diagram-project text-[#087F8A]"></i>
+                                <div class="font-bold text-[#0F2942] flex items-center gap-1.5">
+                                    <i class="fa-solid fa-diagram-project text-[#1E4E79]"></i>
                                     <span>Sinkronisasi Otomatis dari Input Kargo (Single Entry Point)</span>
                                 </div>
                                 <p class="text-[11px] text-slate-600 leading-relaxed">
                                     Tidak ada pengisian ulang data di TMS. Sistem hanya menerima atribut transportasi &amp; slot dock yang dibutuhkan modul TMS (detail komoditas, berat, &amp; SSCC tetap di CMS/W&amp;B).
                                 </p>
                             </div>
-                            <a href="cargo_input.php" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-teal-50 text-[#087F8A] font-bold text-[11px] border border-teal-300 shadow-xs transition-all">
+                            <a href="cargo_input.php" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs transition-all">
                                 <i class="fa-solid fa-plus"></i>
                                 <span>Input Kargo Baru</span>
                             </a>
@@ -650,69 +650,69 @@ include __DIR__ . '/includes/header.php';
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-5 text-xs">
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-car text-[#087F8A] mr-1"></i> Nomor Plat Polisi
+                                    <i class="fa-solid fa-car text-[#1E4E79] mr-1"></i> Nomor Plat Polisi
                                 </span>
-                                <span id="tms-view-plate" class="text-sm font-mono font-black text-[#0D1C42] block">-</span>
+                                <span id="tms-view-plate" class="text-sm font-mono font-black text-[#0F2942] block">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-user text-[#087F8A] mr-1"></i> Nama Supir Terdaftar
+                                    <i class="fa-solid fa-user text-[#1E4E79] mr-1"></i> Nama Supir Terdaftar
                                 </span>
                                 <span id="tms-view-driver" class="text-xs font-bold text-slate-800 block mt-0.5">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-building text-[#087F8A] mr-1"></i> Vendor Transportasi
+                                    <i class="fa-solid fa-building text-[#1E4E79] mr-1"></i> Vendor Transportasi
                                 </span>
                                 <span id="tms-view-transporter" class="text-xs font-semibold text-slate-800 block mt-0.5 truncate" title="-">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-warehouse text-[#087F8A] mr-1"></i> Alokasi Dock Unloading
+                                    <i class="fa-solid fa-warehouse text-[#1E4E79] mr-1"></i> Alokasi Dock Unloading
                                 </span>
-                                <span id="tms-view-dock" class="text-sm font-mono font-black text-[#087F8A] block">-</span>
+                                <span id="tms-view-dock" class="text-sm font-mono font-black text-[#1E4E79] block">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-barcode text-[#087F8A] mr-1"></i> Kode Booking TAS
+                                    <i class="fa-solid fa-barcode text-[#1E4E79] mr-1"></i> Kode Booking TAS
                                 </span>
-                                <span id="tms-view-booking" class="text-xs font-mono font-bold text-[#087F8A] block mt-0.5">-</span>
+                                <span id="tms-view-booking" class="text-xs font-mono font-bold text-[#1E4E79] block mt-0.5">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-shield text-[#087F8A] mr-1"></i> Status TAS Gate
+                                    <i class="fa-solid fa-shield text-[#1E4E79] mr-1"></i> Status TAS Gate
                                 </span>
                                 <span id="tms-view-status" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 mt-0.5">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200 sm:col-span-2 lg:col-span-1">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-hashtag text-[#087F8A] mr-1"></i> ID Armada (TMS)
+                                    <i class="fa-solid fa-hashtag text-[#1E4E79] mr-1"></i> ID Armada (TMS)
                                 </span>
                                 <span id="tms-view-truck-id" class="text-[11px] font-mono font-bold text-slate-700 block mt-0.5 truncate">-</span>
                             </div>
 
                             <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200 sm:col-span-2">
                                 <span class="text-[10px] text-slate-400 block uppercase font-bold tracking-wider mb-1">
-                                    <i class="fa-solid fa-clock text-[#087F8A] mr-1"></i> Waktu Pre-Alert / Kedatangan (ETA)
+                                    <i class="fa-solid fa-clock text-[#1E4E79] mr-1"></i> Waktu Pre-Alert / Kedatangan (ETA)
                                 </span>
                                 <span id="tms-view-arrival" class="text-xs font-mono font-semibold text-slate-700 block mt-0.5">-</span>
                             </div>
                         </div>
 
                         <!-- Papan Instruksi LED VMS Gerbang Masuk untuk Supir Truk -->
-                        <div id="tms-driver-vms-banner" class="mb-4 p-3.5 rounded-xl bg-[#0D1C42] text-white border border-slate-700 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div id="tms-driver-vms-banner" class="mb-4 p-3.5 rounded-xl bg-[#0F2942] text-white border border-slate-700 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-lg bg-[#087F8A]/30 border border-teal-400/40 text-teal-300 flex items-center justify-center text-sm shrink-0">
+                                <span class="w-8 h-8 rounded-lg bg-[#1E4E79]/30 border border-sky-400/40 text-sky-300 flex items-center justify-center text-sm shrink-0">
                                     <i class="fa-solid fa-tv"></i>
                                 </span>
                                 <div>
-                                    <span class="text-[9.5px] uppercase font-mono font-bold text-teal-300 tracking-wider block">Papan LED VMS Gerbang Masuk (Panduan Supir Truk)</span>
+                                    <span class="text-[9.5px] uppercase font-mono font-bold text-sky-300 tracking-wider block">Papan LED VMS Gerbang Masuk (Panduan Supir Truk)</span>
                                     <span id="tms-driver-vms-text" class="font-mono font-bold text-amber-300 text-xs block mt-0.5">Menunggu Check-In ANPR / Scan TAS di Gerbang...</span>
                                 </div>
                             </div>
@@ -722,12 +722,12 @@ include __DIR__ . '/includes/header.php';
                         <!-- TMS Operational Action Buttons (Hanya Trigger Gate Verification, Tanpa Re-entry Form) -->
                         <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" id="btn-tms-verify-gate" onclick="submitTMSCheckIn()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button type="button" id="btn-tms-verify-gate" onclick="submitTMSCheckIn()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i id="btn-tms-verify-icon" class="fa-solid fa-torii-gate mr-2"></i>
                                     <span id="btn-tms-verify-text">Verifikasi Kedatangan Truk di Gate (Tahap 1)</span>
                                 </button>
                             </div>
-                            <button type="button" onclick="switchSystemDashboard('cms')" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#087F8A] text-xs font-bold border border-teal-200 shadow-sm transition-all flex items-center cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('cms')" class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] text-xs font-bold border border-sky-200 shadow-sm transition-all flex items-center cursor-pointer">
                                 <span>Lanjut ke Cargo Management System &amp; Inbound AIDC</span>
                                 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
                             </button>
@@ -735,16 +735,16 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Inbound Trucks Feed Table -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3.5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3.5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                             <div>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                    <i class="fa-solid fa-list-check text-[#087F8A] mr-2 text-sm"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                    <i class="fa-solid fa-list-check text-[#1E4E79] mr-2 text-sm"></i>
                                     Log Antrean Kedatangan Truk (Database: truck_arrivals)
                                 </h3>
                                 <p class="text-[10px] text-slate-500 mt-0.5">Terisi otomatis saat data dimasukkan pada halaman Input Kargo (Zero Re-entry)</p>
                             </div>
-                            <span id="tms-truck-count-badge" class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200 font-bold self-start sm:self-auto">
+                            <span id="tms-truck-count-badge" class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200 font-bold self-start sm:self-auto">
                                 Menampilkan <?= count($trucks) ?> dari <?= $totalTrucksCount ?> Armada
                             </span>
                         </div>
@@ -752,13 +752,13 @@ include __DIR__ . '/includes/header.php';
                         <!-- Filter Status, Pencarian & Batas Baris -->
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-[11px]">
                             <div class="flex flex-wrap items-center gap-1" id="tmsStatusFilterBar">
-                                <button type="button" onclick="setTmsStatusFilter('ALL')" data-tms-filter="ALL" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-[#087F8A] text-white border border-transparent transition-all cursor-pointer">
+                                <button type="button" onclick="setTmsStatusFilter('ALL')" data-tms-filter="ALL" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] border border-transparent transition-all cursor-pointer">
                                     Semua <span class="font-mono opacity-85" id="tms-cnt-ALL">(<?= $totalTrucksCount ?>)</span>
                                 </button>
                                 <button type="button" onclick="setTmsStatusFilter('SCHEDULED')" data-tms-filter="SCHEDULED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-700 border border-gray-200 transition-all cursor-pointer">
                                     SCHEDULED <span class="font-mono opacity-80" id="tms-cnt-SCHEDULED">(<?= $tmsStatusCounts['SCHEDULED'] ?>)</span>
                                 </button>
-                                <button type="button" onclick="setTmsStatusFilter('ARRIVED')" data-tms-filter="ARRIVED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200 transition-all cursor-pointer">
+                                <button type="button" onclick="setTmsStatusFilter('ARRIVED')" data-tms-filter="ARRIVED" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200 transition-all cursor-pointer">
                                     ARRIVED <span class="font-mono opacity-80" id="tms-cnt-ARRIVED">(<?= $tmsStatusCounts['ARRIVED'] ?>)</span>
                                 </button>
                                 <button type="button" onclick="setTmsStatusFilter('UNLOADING')" data-tms-filter="UNLOADING" class="tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700 border border-gray-200 transition-all cursor-pointer">
@@ -772,7 +772,7 @@ include __DIR__ . '/includes/header.php';
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1 sm:w-44">
                                     <i class="fa-solid fa-magnifying-glass text-slate-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                                    <input type="text" id="tmsQueueSearchInput" oninput="handleTmsSearchInput(this.value)" placeholder="Cari plat / supir / booking..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-gray-200 bg-slate-50 text-[11px] text-[#0D1C42] focus:outline-none focus:ring-1 focus:ring-[#087F8A]">
+                                    <input type="text" id="tmsQueueSearchInput" oninput="handleTmsSearchInput(this.value)" placeholder="Cari plat / supir / booking..." class="w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-gray-200 bg-slate-50 text-[11px] text-[#0F2942] focus:outline-none focus:ring-1 focus:ring-[#1E4E79]">
                                 </div>
                                 <select id="tmsQueueLimitSelect" onchange="changeTmsQueueLimit(this.value)" class="px-2 py-1.5 rounded-lg border border-gray-200 bg-slate-50 text-[11px] font-bold text-slate-700 focus:outline-none cursor-pointer" title="Jumlah baris per halaman">
                                     <option value="10">10 / hal</option>
@@ -799,17 +799,17 @@ include __DIR__ . '/includes/header.php';
                                     <?php foreach ($trucks as $trk):
                                         $stUpper = strtoupper((string)$trk['status']);
                                         $stBadgeCls = match ($stUpper) {
-                                            'ARRIVED' => 'bg-teal-50 text-[#087F8A] border-teal-200',
+                                            'ARRIVED' => 'bg-sky-50 text-[#1E4E79] border-sky-200',
                                             'UNLOADING' => 'bg-blue-50 text-blue-700 border-blue-200',
                                             'COMPLETED' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                             default => 'bg-amber-50 text-amber-700 border-amber-200',
                                         };
                                     ?>
                                         <tr class="hover:bg-slate-50/70 transition-colors">
-                                            <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($trk['truck_plate']) ?></td>
+                                            <td class="py-2 px-3 font-mono font-bold text-[#0F2942]"><?= htmlspecialchars($trk['truck_plate']) ?></td>
                                             <td class="py-2 px-3"><?= htmlspecialchars($trk['driver_name']) ?></td>
                                             <td class="py-2 px-3 text-slate-500"><?= htmlspecialchars($trk['transporter_company']) ?></td>
-                                            <td class="py-2 px-3 font-mono font-bold text-[#087F8A]"><?= htmlspecialchars($trk['dock_slot']) ?></td>
+                                            <td class="py-2 px-3 font-mono font-bold text-[#1E4E79]"><?= htmlspecialchars($trk['dock_slot']) ?></td>
                                             <td class="py-2 px-3 font-mono text-[11px] text-slate-500"><?= htmlspecialchars($trk['booking_code']) ?></td>
                                             <td class="py-2 px-3">
                                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border <?= $stBadgeCls ?>">
@@ -829,7 +829,7 @@ include __DIR__ . '/includes/header.php';
                                 <button type="button" id="tms-page-prev" onclick="loadTmsQueuePage(tmsQueueState.page - 1)" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                                     <i class="fa-solid fa-chevron-left text-[10px]"></i> Prev
                                 </button>
-                                <span id="tms-page-indicator" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#0D1C42] font-mono font-bold">Hal 1 / 1</span>
+                                <span id="tms-page-indicator" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F2942] font-mono font-bold">Hal 1 / 1</span>
                                 <button type="button" id="tms-page-next" onclick="loadTmsQueuePage(tmsQueueState.page + 1)" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                                     Next <i class="fa-solid fa-chevron-right text-[10px]"></i>
                                 </button>
@@ -843,30 +843,30 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
                     
                     <!-- TMS JSON Payload Inspector -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">TMS Inbound Gate API Payload</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">TMS Inbound Gate API Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">TMS-ONLY FILTERED</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="tmsPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON TMS Gate Ingest...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
-                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
-                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
+                            <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be TMS/TAS &amp; Zero Re-entry):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
                             Penerapan <strong>Truck Appointment System (TAS)</strong> terintegrasi dengan prinsip <strong>Zero Re-entry Data</strong> membuat data armada dari Input Kargo langsung mengalir ke gerbang bandara tanpa input ulang. TMS hanya menyerap data kendaraan &amp; slot dock, sementara detail komoditas diproses oleh CMS, AVSEC, dan Weight &amp; Balance.
                         </p>
                         <div class="pt-2">
-                            <button onclick="switchSystemDashboard('cms')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <button onclick="switchSystemDashboard('cms')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#1E4E79] hover:to-[#0F2942] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
                                 <span>Lanjut ke CMS Dashboard (Tahap 2 &amp; 3)</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
@@ -884,15 +884,15 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-cms" class="system-view space-y-6 hidden">
             
             <!-- CMS Header Banner -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                     <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-laptop-code"></i>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Cargo Management System &amp; Inbound AIDC</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Cargo Management System &amp; Inbound AIDC</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                 Tahap 2 &amp; 3 Operasional
                             </span>
                         </div>
@@ -909,19 +909,19 @@ include __DIR__ . '/includes/header.php';
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Ingest Format)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">JSON Payload (AIDC Inbound)</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">JSON Payload (AIDC Inbound)</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Industrial Ethernet (REST / MQTT)</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Industrial Ethernet (REST / MQTT)</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">CMS Core &amp; Inbound Edge Service</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">CMS Core &amp; Inbound Edge Service</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">GS1 AI (00) SSCC &amp; IATA e-AWB</span>
+                        <span class="font-bold text-[#1E4E79] block mt-0.5">GS1 AI (00) SSCC &amp; IATA e-AWB</span>
                     </div>
                 </div>
             </div>
@@ -931,9 +931,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Format Stream Ingest</span>
-                        <span class="text-2xl font-black text-[#0D1C42] font-mono mt-1 block">JSON <span class="text-xs text-slate-500 font-sans font-normal">Payload</span></span>
+                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">JSON <span class="text-xs text-slate-500 font-sans font-normal">Payload</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-code"></i>
                     </div>
                 </div>
@@ -949,9 +949,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">e-AWB Match Rate</span>
-                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">100% <span class="text-xs text-emerald-600 font-sans font-bold">Matched</span></span>
+                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">100% <span class="text-xs text-emerald-600 font-sans font-bold">Matched</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-file-circle-check"></i>
                     </div>
                 </div>
@@ -972,11 +972,11 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-7 space-y-6">
                     
                     <!-- Scanner & e-AWB Workstation Card (JSON Ingestion) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm relative overflow-hidden">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-code text-[#087F8A] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                <i class="fa-solid fa-code text-[#1E4E79] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Pemindaian Inbound Data Ingest (JSON) &amp; Pencocokan e-AWB
                                 </h3>
                             </div>
@@ -994,7 +994,7 @@ include __DIR__ . '/includes/header.php';
                                         <span id="cms-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
                                     </span>
                                     <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: AIDC_INBOUND_INGEST.json</span>
-                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">application/json</span>
+                                    <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">application/json</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <span id="cms-json-status-tag" class="text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80">STANDBY - WAITING JSON INGEST</span>
@@ -1013,7 +1013,7 @@ include __DIR__ . '/includes/header.php';
                                 </div>
                                 <div id="cms-gs1-pill-strip" class="hidden flex flex-wrap items-center gap-2 text-[10.5px]">
                                     <span class="bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/70 text-emerald-400 font-mono">AI (01) GTIN: <strong id="cms-gs1-gtin">-</strong></span>
-                                    <span class="bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/70 text-teal-300 font-mono">Batch: <strong id="cms-gs1-batch">-</strong></span>
+                                    <span class="bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/70 text-sky-300 font-mono">Batch: <strong id="cms-gs1-batch">-</strong></span>
                                 </div>
                             </div>
                         </div>
@@ -1022,7 +1022,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100">
                             <div class="flex flex-wrap items-center gap-2.5">
                                 <!-- Tombol Tahap 2: Ingest Data Pemindaian JSON -->
-                                <button type="button" id="btn-cms-scan-rfid" onclick="executeStage2Scan()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button type="button" id="btn-cms-scan-rfid" onclick="executeStage2Scan()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-code mr-2 text-sm"></i>
                                     <span id="btn-cms-scan-text">Kirim / Ingest Payload JSON (Tahap 2)</span>
                                 </button>
@@ -1034,7 +1034,7 @@ include __DIR__ . '/includes/header.php';
                                 </button>
                             </div>
 
-                            <button type="button" onclick="switchSystemDashboard('tms')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center">
+                            <button type="button" onclick="switchSystemDashboard('tms')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center">
                                 <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                                 <span>Kembali ke TMS</span>
                             </button>
@@ -1049,11 +1049,11 @@ include __DIR__ . '/includes/header.php';
                     ?>
 
                     <!-- Inbound Cargo Ingestion Queue Table -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
                             <div>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                    <i class="fa-solid fa-boxes-stacked text-[#087F8A] mr-2 text-sm"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                    <i class="fa-solid fa-boxes-stacked text-[#1E4E79] mr-2 text-sm"></i>
                                     Antrean Masuk Kargo di CMS (Database: cargo_shipments)
                                 </h3>
                                 <p class="text-[10px] text-slate-500 mt-0.5">Kargo otomatis masuk ke antrean ini setelah divalidasi dan registrasi di e-AWB (Tahap 3)</p>
@@ -1079,20 +1079,20 @@ include __DIR__ . '/includes/header.php';
                                                 <div class="w-12 h-12 rounded-2xl bg-slate-50 border border-gray-200 text-slate-400 flex items-center justify-center text-xl mx-auto mb-2">
                                                     <i class="fa-solid fa-inbox"></i>
                                                 </div>
-                                                <span class="font-bold text-[#0D1C42] block text-xs">Belum Ada Antrean Kargo Terdaftar di CMS</span>
+                                                <span class="font-bold text-[#0F2942] block text-xs">Belum Ada Antrean Kargo Terdaftar di CMS</span>
                                                 <span class="text-[11px] text-slate-400 mt-0.5 block">Kargo akan masuk ke antrean ini secara otomatis setelah berhasil dipindai via Ingest JSON (Tahap 2) &amp; divalidasi registrasi e-AWB (Tahap 3).</span>
                                             </td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($cmsRegisteredCargos as $cg): ?>
                                             <tr id="cms-cargo-row-<?= htmlspecialchars($cg['id']) ?>" class="hover:bg-slate-50/70 transition-colors">
-                                                <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($cg['awb_number']) ?></td>
-                                                <td class="py-2 px-3 font-mono text-[11px] text-[#087F8A] font-bold"><?= htmlspecialchars($cg['sscc']) ?></td>
+                                                <td class="py-2 px-3 font-mono font-bold text-[#0F2942]"><?= htmlspecialchars($cg['awb_number']) ?></td>
+                                                <td class="py-2 px-3 font-mono text-[11px] text-[#1E4E79] font-bold"><?= htmlspecialchars($cg['sscc']) ?></td>
                                                 <td class="py-2 px-3 truncate max-w-[120px]"><?= htmlspecialchars($cg['description']) ?></td>
                                                 <td class="py-2 px-3 text-slate-500 truncate max-w-[120px]"><?= htmlspecialchars($cg['shipper']) ?></td>
-                                                <td class="py-2 px-3 font-bold text-[#087F8A]">Tahap <?= htmlspecialchars($cg['current_stage']) ?></td>
+                                                <td class="py-2 px-3 font-bold text-[#1E4E79]">Tahap <?= htmlspecialchars($cg['current_stage']) ?></td>
                                                 <td class="py-2 px-3">
-                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                                         <?= htmlspecialchars($cg['status']) ?>
                                                     </span>
                                                 </td>
@@ -1110,23 +1110,23 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
                     
                     <!-- CMS JSON Payload Inspector -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">CMS AIDC &amp; e-AWB JSON Payload</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">CMS AIDC &amp; e-AWB JSON Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">GS1 / IATA e-AWB</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="cmsPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON CMS Ingest...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
-                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
-                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
+                            <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Inbound AIDC):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
@@ -1137,7 +1137,7 @@ include __DIR__ . '/includes/header.php';
                                 <i class="fa-solid fa-arrow-left text-xs"></i>
                                 <span>TMS</span>
                             </button>
-                            <button onclick="switchSystemDashboard('avsec')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
+                            <button onclick="switchSystemDashboard('avsec')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#1E4E79] hover:to-[#0F2942] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
                                 <span>AVSEC System</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
@@ -1155,15 +1155,15 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-avsec" class="system-view space-y-6 hidden">
             
             <!-- AVSEC Header Banner -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                     <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-shield-halved"></i>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Aviation Security &amp; Screening</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Aviation Security &amp; Screening</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                 Tahap 4 Operasional
                             </span>
                         </div>
@@ -1180,19 +1180,19 @@ include __DIR__ . '/includes/header.php';
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Dual-View X-Ray (180x180cm, 320kV)</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Dual-View X-Ray (180x180cm, 320kV)</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Secure AVSEC Industrial Network</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Secure AVSEC Industrial Network</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Aviation Security System (AVSEC)</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Aviation Security System (AVSEC)</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">ICAO CSD Certificate &amp; REST Alert</span>
+                        <span class="font-bold text-[#1E4E79] block mt-0.5">ICAO CSD Certificate &amp; REST Alert</span>
                     </div>
                 </div>
             </div>
@@ -1202,9 +1202,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Penetrasi Baja X-Ray</span>
-                        <span class="text-2xl font-black text-[#0D1C42] font-mono mt-1 block">80 <span class="text-xs text-slate-500 font-sans font-normal">mm Baja 320kV</span></span>
+                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">80 <span class="text-xs text-slate-500 font-sans font-normal">mm Baja 320kV</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-atom"></i>
                     </div>
                 </div>
@@ -1220,9 +1220,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Sertifikat CSD Digital</span>
-                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">ACTIVE <span class="text-xs text-emerald-600 font-sans font-bold">Encrypted</span></span>
+                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">ACTIVE <span class="text-xs text-emerald-600 font-sans font-bold">Encrypted</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-certificate"></i>
                     </div>
                 </div>
@@ -1243,11 +1243,11 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-7 space-y-6">
                     
                     <!-- AVSEC X-Ray Screening Stream Console (Menggantikan Hardware Fisik dengan Data JSON) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-shield-halved text-[#087F8A] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                <i class="fa-solid fa-shield-halved text-[#1E4E79] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Pemeriksaan Keamanan AVSEC (Data Stream JSON &amp; Sertifikasi CSD)
                                 </h3>
                             </div>
@@ -1265,7 +1265,7 @@ include __DIR__ . '/includes/header.php';
                                         <span id="avsec-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                                     </span>
                                     <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: AVSEC_XRAY_SECURITY_EVALUATION.json</span>
-                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">ICAO Annex 17 / JSON</span>
+                                    <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">ICAO Annex 17 / JSON</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <span id="avsec-json-status-tag" class="text-[10px] font-mono text-emerald-300 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/80">LIVE SCREENING ACTIVE</span>
@@ -1282,7 +1282,7 @@ include __DIR__ . '/includes/header.php';
                                 <div class="flex items-center gap-2">
                                     <span class="w-7 h-7 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-robot"></i></span>
                                     <div>
-                                        <h4 class="text-xs font-black text-[#0D1C42]">Penalaran Otonom AI Agent AVSEC</h4>
+                                        <h4 class="text-xs font-black text-[#0F2942]">Penalaran Otonom AI Agent AVSEC</h4>
                                         <p class="text-[10px] text-slate-500">Perceive (Manifes &amp; X-Ray) &rarr; Think (DGR / ICAO Annex 17) &rarr; Act (Karantina &amp; CSD)</p>
                                     </div>
                                 </div>
@@ -1291,7 +1291,7 @@ include __DIR__ . '/includes/header.php';
                                     <span id="avsec-agent-metrics" class="px-2 py-0.5 rounded-full font-bold bg-white text-slate-700 border border-slate-200">Risiko 0% &bull; Keyakinan 0%</span>
                                 </div>
                             </div>
-                            <div id="avsec-agent-headline" class="text-xs font-bold text-[#0D1C42] bg-white px-3 py-2 rounded-xl border border-violet-100">-</div>
+                            <div id="avsec-agent-headline" class="text-xs font-bold text-[#0F2942] bg-white px-3 py-2 rounded-xl border border-violet-100">-</div>
                             <div id="avsec-agent-trace" class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]"></div>
                         </div>
 
@@ -1304,7 +1304,7 @@ include __DIR__ . '/includes/header.php';
                                     </div>
                                     <div>
                                         <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-700 font-bold">ICAO Standard Security Document</span>
-                                        <h4 class="text-sm font-black text-[#0D1C42]">Consignment Security Declaration (CSD)</h4>
+                                        <h4 class="text-sm font-black text-[#0F2942]">Consignment Security Declaration (CSD)</h4>
                                         <span id="avsec-csd-number" class="text-xs font-mono font-bold text-emerald-800">CSD-ID-20261017-9482</span>
                                     </div>
                                 </div>
@@ -1365,10 +1365,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- AVSEC Security Inspection Log Table -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
-                            <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-clipboard-check text-[#087F8A] mr-2 text-sm"></i>
+                            <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-clipboard-check text-[#1E4E79] mr-2 text-sm"></i>
                                 Audit Pemeriksaan AVSEC (Database: security_checks)
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($secChecks) ?> Record</span>
@@ -1388,13 +1388,13 @@ include __DIR__ . '/includes/header.php';
                                 <tbody class="divide-y divide-gray-100 text-slate-700">
                                     <?php foreach ($secChecks as $sc): ?>
                                         <tr class="hover:bg-slate-50/70 transition-colors">
-                                            <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($sc['awb_number']) ?></td>
+                                            <td class="py-2 px-3 font-mono font-bold text-[#0F2942]"><?= htmlspecialchars($sc['awb_number']) ?></td>
                                             <td class="py-2 px-3">
                                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= ($sc['xray_result'] === 'CLEARED') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-300 animate-pulse' ?>">
                                                     <?= htmlspecialchars($sc['xray_result']) ?>
                                                 </span>
                                             </td>
-                                            <td class="py-2 px-3 font-mono text-[11px] text-[#087F8A]"><?= htmlspecialchars($sc['csd_number'] ?? 'DITAHAN') ?></td>
+                                            <td class="py-2 px-3 font-mono text-[11px] text-[#1E4E79]"><?= htmlspecialchars($sc['csd_number'] ?? 'DITAHAN') ?></td>
                                             <td class="py-2 px-3"><?= htmlspecialchars($sc['inspector_id']) ?></td>
                                             <td class="py-2 px-3 text-slate-500 truncate max-w-[120px]"><?= htmlspecialchars($sc['density_reading']) ?></td>
                                             <td class="py-2 px-3 text-[10px] text-slate-400"><?= htmlspecialchars($sc['check_time']) ?></td>
@@ -1411,23 +1411,23 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
                     
                     <!-- AVSEC JSON Payload Inspector -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">AVSEC Screening &amp; CSD JSON Payload</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">AVSEC Screening &amp; CSD JSON Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">ICAO CSD</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="avsecPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON AVSEC Screening...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
-                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
-                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
+                            <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be AVSEC Protocol):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
@@ -1438,7 +1438,7 @@ include __DIR__ . '/includes/header.php';
                                 <i class="fa-solid fa-arrow-left text-xs"></i>
                                 <span>CMS</span>
                             </button>
-                            <button onclick="switchSystemDashboard('load_balance')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
+                            <button onclick="switchSystemDashboard('load_balance')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#1E4E79] hover:to-[#0F2942] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
                                 <span>Load &amp; Balance</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
@@ -1456,15 +1456,15 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-load_balance" class="system-view space-y-6 hidden">
             
             <!-- Load & Balance Header Banner -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                     <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-scale-balanced"></i>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                 Tahap 5 &amp; 6 Operasional
                             </span>
                         </div>
@@ -1481,19 +1481,19 @@ include __DIR__ . '/includes/header.php';
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Smart Floor Scale 15T &amp; ULD Station</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Smart Floor Scale 15T &amp; ULD Station</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Control)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">WCS PLC &bull; ETV / AS-RS Rack</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">WCS PLC &bull; ETV / AS-RS Rack</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">AI Loadmaster &amp; Weight Balance</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">AI Loadmaster &amp; Weight Balance</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">OIML R76 &amp; IATA ULD / e-CCA</span>
+                        <span class="font-bold text-[#1E4E79] block mt-0.5">OIML R76 &amp; IATA ULD / e-CCA</span>
                     </div>
                 </div>
             </div>
@@ -1503,9 +1503,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Akurasi Smart Floor Scale</span>
-                        <span class="text-2xl font-black text-[#0D1C42] font-mono mt-1 block">&plusmn;1 <span class="text-xs text-slate-500 font-sans font-normal">kg OIML R76</span></span>
+                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">&plusmn;1 <span class="text-xs text-slate-500 font-sans font-normal">kg OIML R76</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-weight-scale"></i>
                     </div>
                 </div>
@@ -1521,9 +1521,9 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div>
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Batas Beban ULD AKE / PMC</span>
-                        <span class="text-2xl font-black text-[#087F8A] font-mono mt-1 block">1.588 <span class="text-xs text-emerald-600 font-sans font-bold">kg AKE</span></span>
+                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">1.588 <span class="text-xs text-emerald-600 font-sans font-bold">kg AKE</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
                         <i class="fa-solid fa-boxes-packing"></i>
                     </div>
                 </div>
@@ -1544,15 +1544,15 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-7 space-y-6">
                     
                     <!-- Smart Floor Scale & ULD Build-Up Workstation Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-scale-balanced text-[#087F8A] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                <i class="fa-solid fa-scale-balanced text-[#1E4E79] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Penimbangan Smart Scale (Tahap 5) &amp; Konsolidasi ULD / CoG (Tahap 6)
                                 </h3>
                             </div>
-                            <span class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">Tahap 5 &amp; 6</span>
+                            <span class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold">Tahap 5 &amp; 6</span>
                         </div>
 
                         <!-- Dark JSON Stream Console for Smart Scale -->
@@ -1560,14 +1560,14 @@ include __DIR__ . '/includes/header.php';
                             <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
                                 <div class="flex items-center space-x-2">
                                     <span class="flex h-2.5 w-2.5 relative">
-                                        <span id="lb-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-                                        <span id="lb-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+                                        <span id="lb-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                                        <span id="lb-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
                                     </span>
                                     <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: SMART_SCALE_ULD_BALANCE.json</span>
-                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">OIML R76 / WCS</span>
+                                    <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">OIML R76 / WCS</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
-                                    <span id="lb-json-status-tag" class="text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80">SCALE SYNC ACTIVE</span>
+                                    <span id="lb-json-status-tag" class="text-[10px] font-mono text-sky-300 bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/80">SCALE SYNC ACTIVE</span>
                                 </div>
                             </div>
 
@@ -1576,21 +1576,21 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- AI Agent Loadmaster Reasoning Card (LangGraph Perceive -> Think -> Act) -->
-                        <div id="loadmaster-ai-agent-box" class="hidden p-4 rounded-2xl border border-teal-200 bg-teal-50/75 shadow-sm mb-5 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-teal-200/70">
+                        <div id="loadmaster-ai-agent-box" class="hidden p-4 rounded-2xl border border-sky-200 bg-sky-50/75 shadow-sm mb-5 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-200/70">
                                 <div class="flex items-center gap-2">
-                                    <span class="w-7 h-7 rounded-lg bg-[#087F8A] text-white flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-robot"></i></span>
+                                    <span class="w-7 h-7 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-robot"></i></span>
                                     <div>
-                                        <h4 class="text-xs font-black text-[#0D1C42]">Penalaran Otonom AI Agent Loadmaster</h4>
+                                        <h4 class="text-xs font-black text-[#0F2942]">Penalaran Otonom AI Agent Loadmaster</h4>
                                         <p class="text-[10px] text-slate-500">Perceive (e-AWB &amp; IoT Scale) &rarr; Think (IATA &plusmn;5%, HEA, ULD Limit) &rarr; Act (e-CCA &amp; Lock CoG)</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 text-[10px] font-mono">
-                                    <span id="lm-agent-engine-badge" class="px-2 py-0.5 rounded-full font-bold bg-teal-100 text-[#087F8A] border border-teal-200">langgraph-js</span>
+                                    <span id="lm-agent-engine-badge" class="px-2 py-0.5 rounded-full font-bold bg-sky-100 text-[#1E4E79] border border-sky-200">langgraph-js</span>
                                     <span id="lm-agent-metrics" class="px-2 py-0.5 rounded-full font-bold bg-white text-slate-700 border border-slate-200">Risiko 0% &bull; Keyakinan 0%</span>
                                 </div>
                             </div>
-                            <div id="lm-agent-headline" class="text-xs font-bold text-[#0D1C42] bg-white px-3 py-2 rounded-xl border border-teal-100">-</div>
+                            <div id="lm-agent-headline" class="text-xs font-bold text-[#0F2942] bg-white px-3 py-2 rounded-xl border border-sky-100">-</div>
                             <div id="lm-agent-chips" class="flex flex-wrap items-center gap-1.5 text-[10px]"></div>
                             <div id="lm-agent-trace" class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]"></div>
                         </div>
@@ -1607,7 +1607,7 @@ include __DIR__ . '/includes/header.php';
                                             <i class="fa-solid fa-weight-hanging mr-1"></i> HEA
                                         </span>
                                     </div>
-                                    <div id="lb-scale-weight" class="text-2xl font-black font-mono text-[#0D1C42] my-1 text-center">- KG</div>
+                                    <div id="lb-scale-weight" class="text-2xl font-black font-mono text-[#0F2942] my-1 text-center">- KG</div>
                                     <div class="text-center my-1">
                                         <span id="lb-tolerance-badge" class="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block">
                                             Batas Toleransi IATA &plusmn;5%
@@ -1617,11 +1617,11 @@ include __DIR__ . '/includes/header.php';
                                 <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Deklarasi e-AWB:</span>
-                                        <strong id="lb-scale-declared" class="text-[#0D1C42] font-mono">-</strong>
+                                        <strong id="lb-scale-declared" class="text-[#0F2942] font-mono">-</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Volume / Batas HEA:</span>
-                                        <strong id="lb-scale-volume" class="text-[#0D1C42] font-mono">- / 0.90 m&sup3;</strong>
+                                        <strong id="lb-scale-volume" class="text-[#0F2942] font-mono">- / 0.90 m&sup3;</strong>
                                     </div>
                                     <div class="flex justify-between text-[9px] text-slate-400">
                                         <span>Standar Akurasi:</span>
@@ -1631,27 +1631,27 @@ include __DIR__ . '/includes/header.php';
                             </div>
 
                             <!-- ULD Container Visual: Max Berat ULD AKE & Breakdown Tare/Net/Gross -->
-                            <div class="p-4 rounded-xl bg-teal-50/60 border border-teal-200 shadow-sm flex flex-col justify-between">
+                            <div class="p-4 rounded-xl bg-sky-50/60 border border-sky-200 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between">
-                                        <span id="lb-uld-type-hdr" class="text-[9px] uppercase tracking-wider text-[#087F8A] font-bold">Kontainer ULD (AKE/LD3)</span>
+                                        <span id="lb-uld-type-hdr" class="text-[9px] uppercase tracking-wider text-[#1E4E79] font-bold">Kontainer ULD (AKE/LD3)</span>
                                         <span id="lb-uld-status-badge" class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                             Layak Dimuat
                                         </span>
                                     </div>
-                                    <div id="lb-uld-code" class="text-lg font-black font-mono text-[#0D1C42] my-1 text-center truncate">AKE-12345-GA</div>
+                                    <div id="lb-uld-code" class="text-lg font-black font-mono text-[#0F2942] my-1 text-center truncate">AKE-12345-GA</div>
                                     <!-- Progress Bar ULD Capacity -->
                                     <div class="my-1">
                                         <div class="flex justify-between text-[9px] text-slate-500 mb-0.5">
                                             <span>Utilisasi Kapasitas</span>
-                                            <span id="lb-uld-utilization" class="font-bold text-[#087F8A]">0.0% Terisi</span>
+                                            <span id="lb-uld-utilization" class="font-bold text-[#1E4E79]">0.0% Terisi</span>
                                         </div>
                                         <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-                                            <div id="lb-uld-progress-bar" class="bg-teal-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                            <div id="lb-uld-progress-bar" class="bg-sky-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="mt-2 text-[10px] text-slate-600 border-t border-teal-200/60 pt-1.5 space-y-0.5">
+                                <div class="mt-2 text-[10px] text-slate-600 border-t border-sky-200/60 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Net Kargo:</span>
                                         <span id="lb-cargo-net-wt" class="font-mono font-bold text-slate-700">-</span>
@@ -1660,8 +1660,8 @@ include __DIR__ . '/includes/header.php';
                                         <span id="lb-uld-tare-lbl" class="text-slate-500">Tare ULD (AKE):</span>
                                         <span id="lb-uld-tare-wt" class="font-mono text-slate-600">75.0 kg</span>
                                     </div>
-                                    <div class="flex justify-between border-t border-teal-200/40 pt-0.5 font-bold">
-                                        <span class="text-[#0D1C42]">Total Gross:</span>
+                                    <div class="flex justify-between border-t border-sky-200/40 pt-0.5 font-bold">
+                                        <span class="text-[#0F2942]">Total Gross:</span>
                                         <span id="lb-uld-gross-wt" class="font-mono text-emerald-700">- / 1.588 kg</span>
                                     </div>
                                 </div>
@@ -1678,7 +1678,7 @@ include __DIR__ . '/includes/header.php';
                                     </div>
                                     <div id="lb-flight-max" class="text-2xl font-black font-mono text-emerald-600 my-1 text-center">18.500 KG</div>
                                     <div class="text-center my-1">
-                                        <span id="lb-aircraft-model" class="text-[9px] text-[#087F8A] font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200 inline-block">
+                                        <span id="lb-aircraft-model" class="text-[9px] text-[#1E4E79] font-bold bg-sky-50 px-2 py-0.5 rounded border border-sky-200 inline-block">
                                             Boeing 737-800F Belly Cargo
                                         </span>
                                     </div>
@@ -1686,7 +1686,7 @@ include __DIR__ . '/includes/header.php';
                                 <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Kompartemen:</span>
-                                        <strong id="lb-compartment" class="text-[#0D1C42] font-mono">AFT-LOWER-1</strong>
+                                        <strong id="lb-compartment" class="text-[#0F2942] font-mono">AFT-LOWER-1</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Center of Gravity:</span>
@@ -1694,7 +1694,7 @@ include __DIR__ . '/includes/header.php';
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Zona WCS AS-RS:</span>
-                                        <strong id="lb-wcs-thermal" class="text-[#087F8A] font-mono">AMBIENT_HIGHBAY</strong>
+                                        <strong id="lb-wcs-thermal" class="text-[#1E4E79] font-mono">AMBIENT_HIGHBAY</strong>
                                     </div>
                                     <div class="flex justify-between text-[9px] text-slate-400">
                                         <span>Envelope Limit:</span>
@@ -1738,7 +1738,7 @@ include __DIR__ . '/includes/header.php';
                                     <span id="lb-stage6-ready-detail" class="text-[11px] text-emerald-700 block">Kargo siap dilanjutkan ke Flight Dispatch, CEISA 4.0 &amp; ERP Settlement (Tahap 7).</span>
                                 </div>
                             </div>
-                            <button type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-3.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
                                 <span>Lanjut ke Tahap 7 (Dispatch)</span>
                                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
                             </button>
@@ -1747,15 +1747,15 @@ include __DIR__ . '/includes/header.php';
                         <!-- Interactive Action Triggers STRICTLY for Stages 5 & 6 -->
                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <button onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white text-xs font-bold shadow-md shadow-teal-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#BAE9F4] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-robot mr-1.5"></i>
                                     <span>Timbang Otomatis AI Loadmaster (Tahap 5)</span>
                                 </button>
-                                <button onclick="executeStageAction(6, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-teal-50 text-[#087F8A] hover:text-[#0CA1AF] text-xs font-bold border border-teal-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button onclick="executeStageAction(6, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] hover:text-[#A1D0F7] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-boxes-packing mr-1.5"></i>
                                     <span>Konsolidasi ULD &amp; Weight Balance (Tahap 6)</span>
                                 </button>
-                                <button id="lb-btn-go-dispatch" type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="lb-btn-go-dispatch" type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-plane-departure"></i>
                                     <span>Buka Flight Dispatch (Tahap 7)</span>
                                 </button>
@@ -1768,10 +1768,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- ULD Containers Table -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
-                            <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-boxes-packing text-[#087F8A] mr-2 text-sm"></i>
+                            <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-boxes-packing text-[#1E4E79] mr-2 text-sm"></i>
                                 Status Kontainer ULD &amp; Kompartemen (Database: uld_containers)
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($ulds) ?> ULD</span>
@@ -1791,16 +1791,16 @@ include __DIR__ . '/includes/header.php';
                                 <tbody id="lb-uld-table-body" class="divide-y divide-gray-100 text-slate-700">
                                     <?php foreach ($ulds as $u): ?>
                                         <tr class="hover:bg-slate-50/70 transition-colors">
-                                            <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($u['uld_code']) ?></td>
+                                            <td class="py-2 px-3 font-mono font-bold text-[#0F2942]"><?= htmlspecialchars($u['uld_code']) ?></td>
                                             <td class="py-2 px-3 font-semibold"><?= htmlspecialchars($u['uld_type']) ?></td>
                                             <td class="py-2 px-3 font-mono text-emerald-700 font-bold"><?= number_format($u['current_weight_kg'], 1) ?> kg</td>
                                             <td class="py-2 px-3 font-mono text-slate-500"><?= number_format($u['max_weight_kg'], 1) ?> kg</td>
                                             <td class="py-2 px-3">
-                                                <span class="font-bold text-[#087F8A]"><?= htmlspecialchars($u['flight_number'] ?? 'GA-707') ?></span> &bull; 
+                                                <span class="font-bold text-[#1E4E79]"><?= htmlspecialchars($u['flight_number'] ?? 'GA-707') ?></span> &bull; 
                                                 <span class="text-slate-500 font-mono"><?= htmlspecialchars($u['compartment']) ?></span>
                                             </td>
                                             <td class="py-2 px-3">
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= ($u['status'] === 'LOADED' || $u['status'] === 'FULL') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-teal-50 text-[#087F8A] border border-teal-200' ?>">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= ($u['status'] === 'LOADED' || $u['status'] === 'FULL') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-[#1E4E79] border border-sky-200' ?>">
                                                     <?= $u['status'] === 'LOADED' ? 'LOADED (Terkirim)' : htmlspecialchars($u['status']) ?>
                                                 </span>
                                             </td>
@@ -1817,23 +1817,23 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
                     
                     <!-- Weight & Balance JSON Payload Inspector -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">Weight &amp; Balance JSON Payload (Tahap 5-6)</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">Weight &amp; Balance JSON Payload (Tahap 5-6)</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">OIML / IATA ULD</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="lbPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Weight & Balance & ULD...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
-                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
-                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
+                            <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Weight &amp; ULD Engineering):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
@@ -1844,7 +1844,7 @@ include __DIR__ . '/includes/header.php';
                                 <i class="fa-solid fa-arrow-left text-xs"></i>
                                 <span>AVSEC</span>
                             </button>
-                            <button onclick="switchSystemDashboard('flight_dispatch')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
+                            <button onclick="switchSystemDashboard('flight_dispatch')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#1E4E79] hover:to-[#0F2942] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
                                 <span>Flight Dispatch (Tahap 7)</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
@@ -1862,15 +1862,15 @@ include __DIR__ . '/includes/header.php';
         <div id="view-system-flight_dispatch" class="system-view space-y-6 hidden">
 
             <!-- Flight Dispatch Header Banner -->
-            <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                     <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-[#0D1C42]/5 border border-[#0D1C42]/20 text-[#0D1C42] flex items-center justify-center text-2xl shadow-sm">
-                            <i class="fa-solid fa-plane-departure text-[#087F8A]"></i>
+                        <div class="w-12 h-12 rounded-2xl bg-[#0F2942]/5 border border-[#0F2942]/20 text-[#0F2942] flex items-center justify-center text-2xl shadow-sm">
+                            <i class="fa-solid fa-plane-departure text-[#1E4E79]"></i>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30">
                                 Tahap 7 Finalisasi &amp; Airside Dispatch
                             </span>
                         </div>
@@ -1887,19 +1887,19 @@ include __DIR__ . '/includes/header.php';
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Airside)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">High-Loader Ramp &amp; Cockpit EFB</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">High-Loader Ramp &amp; Cockpit EFB</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Integrasi)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Airline DCS, CEISA Host-to-Host &amp; ERP</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Airline DCS, CEISA Host-to-Host &amp; ERP</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
-                        <span class="font-bold text-[#0D1C42] block mt-0.5">Flight Ops DCS, CEISA 4.0 &amp; ERP Finance</span>
+                        <span class="font-bold text-[#0F2942] block mt-0.5">Flight Ops DCS, CEISA 4.0 &amp; ERP Finance</span>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Settlement)</span>
-                        <span class="font-bold text-[#087F8A] block mt-0.5">Electronic Loadsheet, NPE &amp; Auto-Invoice</span>
+                        <span class="font-bold text-[#1E4E79] block mt-0.5">Electronic Loadsheet, NPE &amp; Auto-Invoice</span>
                     </div>
                 </div>
             </div>
@@ -1909,16 +1909,16 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div class="min-w-0">
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Nomor Loadsheet (EFB)</span>
-                        <span id="fd-kpi-loadsheet" class="text-base lg:text-lg font-black text-[#0D1C42] font-mono mt-1 block truncate">Menunggu Tahap 7</span>
+                        <span id="fd-kpi-loadsheet" class="text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Menunggu Tahap 7</span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] flex items-center justify-center text-lg shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg shrink-0">
                         <i class="fa-solid fa-tablet-screen-button"></i>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div class="min-w-0">
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Ref. Kepabeanan CEISA 4.0</span>
-                        <span id="fd-kpi-ceisa" class="text-sm lg:text-base font-black text-[#087F8A] font-mono mt-1 block truncate">-</span>
+                        <span id="fd-kpi-ceisa" class="text-sm lg:text-base font-black text-[#1E4E79] font-mono mt-1 block truncate">-</span>
                         <span id="fd-kpi-ceisa-sub" class="text-[10px] text-slate-500 block truncate">Status Dokumen Pabean</span>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
@@ -1928,7 +1928,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
                     <div class="min-w-0">
                         <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Auto-Invoice ERP Finance</span>
-                        <span id="fd-kpi-erp-total" class="text-base lg:text-lg font-black text-[#0D1C42] font-mono mt-1 block truncate">Rp 0</span>
+                        <span id="fd-kpi-erp-total" class="text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Rp 0</span>
                         <span id="fd-kpi-erp-inv" class="text-[10px] text-slate-500 font-mono block truncate">INV-ERP-...</span>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
@@ -1952,15 +1952,15 @@ include __DIR__ . '/includes/header.php';
                 <!-- Left Column: Stage 7 Execution & Flight Manifests (7 cols) -->
                 <div class="lg:col-span-7 space-y-6">
 
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
                             <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-plane-departure text-[#087F8A] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider">
+                                <i class="fa-solid fa-plane-departure text-[#1E4E79] text-base"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Finalisasi Manifes Penerbangan, CEISA 4.0 &amp; Auto-Billing ERP
                                 </h3>
                             </div>
-                            <span class="text-[10px] font-mono text-[#087F8A] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-bold">Tahap 7</span>
+                            <span class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold">Tahap 7</span>
                         </div>
 
                         <!-- Dark JSON Stream Console for Stage 7 Flight Manifest Finalization -->
@@ -1968,11 +1968,11 @@ include __DIR__ . '/includes/header.php';
                             <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
                                 <div class="flex items-center space-x-2">
                                     <span class="flex h-2.5 w-2.5 relative">
-                                        <span id="fd-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-                                        <span id="fd-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+                                        <span id="fd-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                                        <span id="fd-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
                                     </span>
                                     <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: FLIGHT_MANIFEST_FINALIZATION.json</span>
-                                    <span class="text-[10px] text-teal-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-800/60">DCS / CEISA / ERP</span>
+                                    <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">DCS / CEISA / ERP</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <span id="fd-json-status-tag" class="text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80">AWAITING DISPATCH</span>
@@ -1990,16 +1990,16 @@ include __DIR__ . '/includes/header.php';
                                         <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Airline DCS &amp; EFB</span>
                                         <span id="fd-efb-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">Menunggu</span>
                                     </div>
-                                    <div id="fd-loadsheet-code" class="text-sm font-black font-mono text-[#0D1C42] my-2 text-center truncate">LS-PENDING</div>
+                                    <div id="fd-loadsheet-code" class="text-sm font-black font-mono text-[#0F2942] my-2 text-center truncate">LS-PENDING</div>
                                 </div>
                                 <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Rute Flight:</span>
-                                        <strong id="fd-flight-route" class="text-[#0D1C42] font-mono">CGK &rarr; DPS</strong>
+                                        <strong id="fd-flight-route" class="text-[#0F2942] font-mono">CGK &rarr; DPS</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">ULD Dimuat:</span>
-                                        <strong id="fd-uld-loaded" class="text-[#087F8A] font-mono">-</strong>
+                                        <strong id="fd-uld-loaded" class="text-[#1E4E79] font-mono">-</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Status Kokpit:</span>
@@ -2009,18 +2009,18 @@ include __DIR__ . '/includes/header.php';
                             </div>
 
                             <!-- Card B: Kepabeanan CEISA 4.0 -->
-                            <div class="p-4 rounded-xl bg-teal-50/50 border border-teal-200 shadow-sm flex flex-col justify-between">
+                            <div class="p-4 rounded-xl bg-sky-50/50 border border-sky-200 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-[9px] uppercase tracking-wider text-[#087F8A] font-bold">Kepabeanan CEISA 4.0</span>
-                                        <span id="fd-ceisa-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-white text-[#087F8A] border-teal-200">DOM / INTL</span>
+                                        <span class="text-[9px] uppercase tracking-wider text-[#1E4E79] font-bold">Kepabeanan CEISA 4.0</span>
+                                        <span id="fd-ceisa-badge" class="text-[9px] font-bold px-2 py-0.5 rounded border bg-white text-[#1E4E79] border-sky-200">DOM / INTL</span>
                                     </div>
-                                    <div id="fd-ceisa-doc" class="text-xs font-black font-mono text-[#0D1C42] my-2 text-center truncate">-</div>
+                                    <div id="fd-ceisa-doc" class="text-xs font-black font-mono text-[#0F2942] my-2 text-center truncate">-</div>
                                 </div>
-                                <div class="mt-2 text-[10px] text-slate-600 border-t border-teal-200/60 pt-1.5 space-y-0.5">
+                                <div class="mt-2 text-[10px] text-slate-600 border-t border-sky-200/60 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Portal:</span>
-                                        <strong id="fd-ceisa-portal" class="text-[#0D1C42] truncate max-w-[110px]">CEISA 4.0</strong>
+                                        <strong id="fd-ceisa-portal" class="text-[#0F2942] truncate max-w-[110px]">CEISA 4.0</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Status Pabean:</span>
@@ -2041,11 +2041,11 @@ include __DIR__ . '/includes/header.php';
                                 <div class="mt-2 text-[10px] text-slate-600 border-t border-gray-200 pt-1.5 space-y-0.5">
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">No. Invoice:</span>
-                                        <strong id="fd-erp-invoice" class="text-[#0D1C42] font-mono truncate max-w-[100px]">-</strong>
+                                        <strong id="fd-erp-invoice" class="text-[#0F2942] font-mono truncate max-w-[100px]">-</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Chargeable Wt:</span>
-                                        <strong id="fd-erp-chargeable" class="text-[#0D1C42] font-mono">-</strong>
+                                        <strong id="fd-erp-chargeable" class="text-[#0F2942] font-mono">-</strong>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-slate-500">Biaya Khusus:</span>
@@ -2058,7 +2058,7 @@ include __DIR__ . '/includes/header.php';
                         <!-- Banner Belum Masuk Tahap 7 -->
                         <div id="fd-waiting-banner" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span class="font-semibold"><i class="fa-solid fa-lock text-amber-600 mr-1.5"></i> Selesaikan Tahap 5 (Penimbangan) &amp; Tahap 6 (Build-Up ULD) di Load &amp; Balance — Smart Scale &amp; ULD Build-Up terlebih dahulu sebelum finalisasi manifes pesawat.</span>
-                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-teal-50 text-[#087F8A] font-bold text-[11px] border border-teal-300 shadow-xs cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs cursor-pointer">
                                 Buka Load &amp; Balance (Tahap 5-6)
                             </button>
                         </div>
@@ -2079,16 +2079,16 @@ include __DIR__ . '/includes/header.php';
                         <!-- Stage 7 Interactive Action Buttons -->
                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <button id="fd-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="fd-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-plane-departure mr-1.5"></i>
                                     <span>Finalisasi Manifes, CEISA &amp; ERP (Tahap 7)</span>
                                 </button>
-                                <button id="fd-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-teal-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim &amp; membuka Simulasi Live 3D">
+                                <button id="fd-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim &amp; membuka Simulasi Live 3D">
                                     <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                                     <span id="fd-btn-open-live-label">Kirim &amp; Buka Simulasi Live (All-in-One)</span>
                                 </button>
                             </div>
-                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-200 transition-all flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-arrow-left text-[11px]"></i>
                                 <span>Kembali ke Tahap 5-6</span>
                             </button>
@@ -2096,10 +2096,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Flight Manifests Table (Database: flight_manifests) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
-                            <h3 class="text-xs font-bold text-[#0D1C42] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-plane-up text-[#087F8A] mr-2 text-sm"></i>
+                            <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
+                                <i class="fa-solid fa-plane-up text-[#1E4E79] mr-2 text-sm"></i>
                                 Jadwal &amp; Manifes Penerbangan Kargo (Database: flight_manifests)
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($flights) ?> Flight</span>
@@ -2118,12 +2118,12 @@ include __DIR__ . '/includes/header.php';
                                 <tbody class="divide-y divide-gray-100 text-slate-700">
                                     <?php foreach ($flights as $fl): ?>
                                         <tr class="hover:bg-slate-50/70 transition-colors">
-                                            <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($fl['flight_number']) ?></td>
+                                            <td class="py-2 px-3 font-mono font-bold text-[#0F2942]"><?= htmlspecialchars($fl['flight_number']) ?></td>
                                             <td class="py-2 px-3">
                                                 <span class="font-semibold"><?= htmlspecialchars($fl['aircraft_type']) ?></span>
                                                 <span class="text-[11px] text-slate-400 block"><?= htmlspecialchars($fl['origin'] ?: 'CGK') ?> &rarr; <?= htmlspecialchars($fl['destination']) ?></span>
                                             </td>
-                                            <td class="py-2 px-3 font-mono text-[#087F8A] font-bold">
+                                            <td class="py-2 px-3 font-mono text-[#1E4E79] font-bold">
                                                 <?= number_format((float)$fl['current_total_weight_kg'], 1) ?> / <?= number_format((float)$fl['max_cargo_weight_kg'], 0) ?> kg
                                             </td>
                                             <td class="py-2 px-3 text-[11px] font-mono text-slate-500"><?= htmlspecialchars($fl['departure_time']) ?></td>
@@ -2145,23 +2145,23 @@ include __DIR__ . '/includes/header.php';
                 <div class="lg:col-span-5 space-y-6">
 
                     <!-- Flight Dispatch JSON Payload Inspector -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col h-[460px]">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
                         <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#087F8A]"></span>
-                                <h3 class="text-xs font-bold text-[#0D1C42]">Flight Loadsheet, CEISA &amp; ERP Payload (Tahap 7)</h3>
+                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942]">Flight Loadsheet, CEISA &amp; ERP Payload (Tahap 7)</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">IATA / CEISA 4.0</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
                             <pre id="fdPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Flight Dispatch Tahap 7...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card (Stage 7) -->
-                    <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm space-y-3">
-                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0D1C42]">
-                            <i class="fa-solid fa-graduation-cap text-[#087F8A]"></i>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                        <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
+                            <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Airside Dispatch &amp; Settlement):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
@@ -2172,7 +2172,7 @@ include __DIR__ . '/includes/header.php';
                                 <i class="fa-solid fa-arrow-left text-xs"></i>
                                 <span>Load &amp; Balance</span>
                             </button>
-                            <button onclick="switchSystemDashboard('all')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#087F8A] hover:to-[#014D54] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
+                            <button onclick="switchSystemDashboard('all')" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#1E4E79] hover:to-[#0F2942] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5">
                                 <span>Alur Terpadu 7-Tahap</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
@@ -2197,11 +2197,11 @@ include __DIR__ . '/includes/header.php';
         
         <div class="pb-3 border-b border-gray-100 mb-4">
             <div class="flex items-center gap-2">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
-                <h3 class="text-base font-extrabold text-[#0D1C42]">
+                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <h3 class="text-base font-extrabold text-[#0F2942]">
                     Master JSON Payload Kargo (Hardware Surrogate PoC)
                 </h3>
-                <span id="modal-payload-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                <span id="modal-payload-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                     CMP-...
                 </span>
             </div>
@@ -2215,14 +2215,14 @@ include __DIR__ . '/includes/header.php';
                 <span class="font-bold">Standar:</span>
                 <span class="font-mono bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-lg border border-emerald-200 font-semibold text-[10.5px]">GS1 SSCC-18 / JSON Schema</span>
                 <span class="text-slate-300">|</span>
-                <span class="text-slate-500">Kargo Aktif: <strong id="modal-cargo-awb" class="text-[#0D1C42] font-mono">-</strong></span>
+                <span class="text-slate-500">Kargo Aktif: <strong id="modal-cargo-awb" class="text-[#0F2942] font-mono">-</strong></span>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" onclick="copyMasterPayloadJson()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-gray-200 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
-                    <i class="fa-solid fa-copy text-[#087F8A]"></i>
+                    <i class="fa-solid fa-copy text-[#1E4E79]"></i>
                     <span>Salin JSON</span>
                 </button>
-                <button type="button" onclick="downloadMasterPayloadJson()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/20 transition-all flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="downloadMasterPayloadJson()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-download"></i>
                     <span>Download .json</span>
                 </button>
@@ -2230,7 +2230,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Scrollable Code Box -->
-        <div class="flex-grow overflow-auto bg-[#0D1C42] border border-slate-700 rounded-xl p-4 text-xs font-mono relative shadow-inner min-h-[350px]">
+        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700 rounded-xl p-4 text-xs font-mono relative shadow-inner min-h-[350px]">
             <pre id="modalJsonDisplay" class="text-emerald-300 leading-relaxed text-[11px] whitespace-pre">// Memuat data Master JSON Payload kargo...</pre>
         </div>
 

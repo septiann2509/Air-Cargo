@@ -37,12 +37,12 @@ $selectedCargoId = $_GET['cargo_id'] ?? '';
 $initialXrayParam = $_GET['xray'] ?? '';
 
 $pageTitle = 'Denah 3D Terminal Kargo — Sesuai Lapangan & Blueprint';
-$bodyClass = 'bg-[#08121E] text-white';
+$bodyClass = 'bg-[#06132C] text-white';
 include __DIR__ . '/includes/header.php';
 ?>
 
 <style>
-    body { background: #08121E !important; overflow-x: hidden; }
+    body { background: #06132C !important; overflow-x: hidden; }
     main { padding: 0 !important; }
 
     #sub-toolbar {
@@ -52,8 +52,8 @@ include __DIR__ . '/includes/header.php';
         right: 0;
         height: 48px;
         z-index: 40;
-        background: rgba(8, 18, 38, 0.96);
-        border-bottom: 1px solid rgba(12, 161, 175, 0.28);
+        background: rgba(11, 37, 69, 0.96);
+        border-bottom: 1px solid rgba(0, 123, 255, 0.28);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         display: flex;
@@ -68,7 +68,7 @@ include __DIR__ . '/includes/header.php';
         width: 100%;
         height: calc(100vh - 112px);
         overflow: hidden;
-        background: #08121E;
+        background: #06132C;
         margin-top: 48px;
     }
     #three-canvas {
@@ -81,8 +81,8 @@ include __DIR__ . '/includes/header.php';
 
     /* Glass Panels */
     .glass-panel {
-        background: rgba(8, 18, 38, 0.88);
-        border: 1px solid rgba(12, 161, 175, 0.28);
+        background: rgba(11, 37, 69, 0.88);
+        border: 1px solid rgba(0, 123, 255, 0.28);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
@@ -90,7 +90,7 @@ include __DIR__ . '/includes/header.php';
 
     /* Step Navigation Chips */
     .step-chip {
-        background: rgba(13, 28, 66, 0.7);
+        background: rgba(11, 37, 69, 0.7);
         border: 1px solid rgba(255, 255, 255, 0.12);
         color: rgba(255, 255, 255, 0.85);
         padding: 7px 14px;
@@ -105,16 +105,16 @@ include __DIR__ . '/includes/header.php';
         gap: 6px;
     }
     .step-chip:hover {
-        background: rgba(12, 161, 175, 0.25);
-        border-color: #0CA1AF;
+        background: rgba(0, 123, 255, 0.25);
+        border-color: #1E4E79;
         color: #fff;
         transform: translateY(-1px);
     }
     .step-chip.active {
-        background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 100%);
-        border-color: #04AFBF;
+        background: linear-gradient(135deg, #1E4E79 0%, #1E4E79 100%);
+        border-color: #A1D0F7;
         color: #fff;
-        box-shadow: 0 4px 14px rgba(12, 161, 175, 0.4);
+        box-shadow: 0 4px 14px rgba(0, 123, 255, 0.4);
     }
 
     /* Action Buttons */
@@ -133,12 +133,12 @@ include __DIR__ . '/includes/header.php';
         gap: 5px;
     }
     .ctrl-btn:hover {
-        background: #0CA1AF;
-        border-color: #04AFBF;
+        background: #1E4E79;
+        border-color: #A1D0F7;
     }
     .ctrl-btn.active {
-        background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 100%);
-        border-color: #04AFBF;
+        background: linear-gradient(135deg, #1E4E79 0%, #1E4E79 100%);
+        border-color: #A1D0F7;
     }
 
     /* Live Activity Log */
@@ -147,8 +147,8 @@ include __DIR__ . '/includes/header.php';
         font-size: 10px;
         line-height: 1.4;
         padding: 4px 8px;
-        border-left: 2px solid #0CA1AF;
-        background: rgba(12, 161, 175, 0.08);
+        border-left: 2px solid #1E4E79;
+        background: rgba(0, 123, 255, 0.08);
         border-radius: 0 4px 4px 0;
         animation: logAnim 0.3s ease;
     }
@@ -166,7 +166,7 @@ include __DIR__ . '/includes/header.php';
     #loading-screen {
         position: absolute;
         inset: 0;
-        background: #08121E;
+        background: #06132C;
         z-index: 100;
         display: flex;
         flex-direction: column;
@@ -177,8 +177,8 @@ include __DIR__ . '/includes/header.php';
     .spinner {
         width: 50px;
         height: 50px;
-        border: 4px solid rgba(12, 161, 175, 0.2);
-        border-top-color: #0CA1AF;
+        border: 4px solid rgba(0, 123, 255, 0.2);
+        border-top-color: #1E4E79;
         border-radius: 50%;
         animation: spin 1s linear infinite;
     }
@@ -198,7 +198,7 @@ include __DIR__ . '/includes/header.php';
 <div id="sub-toolbar">
     <div class="flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto min-w-0 w-full py-1 px-2" style="scrollbar-width: none; -ms-overflow-style: none;">
         <button class="step-chip active flex-shrink-0" id="chip-overview" onclick="goToStep('overview')">
-            <i class="fa-solid fa-map text-xs text-teal-300"></i>
+            <i class="fa-solid fa-map text-xs text-sky-300"></i>
             <span>Overview Denah</span>
         </button>
         <button class="step-chip flex-shrink-0" id="chip-dock" onclick="goToStep('dock')">
@@ -206,7 +206,7 @@ include __DIR__ . '/includes/header.php';
             <span>1. Truck Docks</span>
         </button>
         <button class="step-chip flex-shrink-0" id="chip-rfid" onclick="goToStep('rfid')">
-            <i class="fa-solid fa-wifi text-xs text-teal-300"></i>
+            <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
             <span>2. Scan RFID</span>
         </button>
         <button class="step-chip flex-shrink-0" id="chip-xray" onclick="goToStep('xray')">
@@ -248,11 +248,11 @@ include __DIR__ . '/includes/header.php';
             <span class="hidden sm:inline text-xs">3D Isometrik</span>
         </button>
         <button onclick="toggleFollowCamera()" id="btn-follow-cam" class="ctrl-btn" title="Kamera Otomatis Mengikuti Pergerakan Kargo Secara Real-Time">
-            <i class="fa-solid fa-video text-teal-300 text-xs"></i>
+            <i class="fa-solid fa-video text-sky-300 text-xs"></i>
             <span class="hidden sm:inline text-xs">Ikuti Kargo</span>
         </button>
         <button onclick="toggleTourMode()" id="btn-tour" class="ctrl-btn" title="Tur Otomatis Mengikuti Alur Kargo Secara Halus">
-            <i class="fa-solid fa-person-walking-arrow-right text-teal-300 text-xs"></i>
+            <i class="fa-solid fa-person-walking-arrow-right text-sky-300 text-xs"></i>
             <span class="hidden sm:inline text-xs">Tur Alur Halus</span>
         </button>
         <button onclick="resetCamera()" class="ctrl-btn" title="Reset Kamera">
@@ -263,7 +263,7 @@ include __DIR__ . '/includes/header.php';
     <!-- LOADING SCREEN -->
     <div id="loading-screen" onclick="this.style.pointerEvents='none'; this.style.opacity='0'; setTimeout(()=>{this.style.display='none'}, 350);" title="Klik untuk langsung masuk jika sudah siap">
         <div class="spinner"></div>
-        <p class="mt-4 font-bold text-sm tracking-wider text-teal-300 uppercase">Memuat Arsitektur Lapangan Terminal Kargo...</p>
+        <p class="mt-4 font-bold text-sm tracking-wider text-sky-300 uppercase">Memuat Arsitektur Lapangan Terminal Kargo...</p>
         <p class="text-xs text-white/50 mt-1">Mengonfigurasi Ruang Karantina, X-Ray Lines, Conveyor ULD &amp; Pemuatan Pesawat</p>
     </div>
     <script>
@@ -280,17 +280,17 @@ include __DIR__ . '/includes/header.php';
     </script>
 
     <!-- BOTTOM LEFT: SIMULATION CONTROLS & STAGE DETAILS PANEL -->
-    <div class="absolute bottom-5 left-5 z-30 flex flex-col gap-3 max-w-sm w-full max-h-[calc(100vh-130px)] overflow-y-auto pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(12, 161, 175, 0.4) transparent;">
+    <div class="absolute bottom-5 left-5 z-30 flex flex-col gap-3 max-w-sm w-full max-h-[calc(100vh-130px)] overflow-y-auto pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(0, 123, 255, 0.4) transparent;">
         
         <!-- CARD 1: SIMULASI ALUR KARGO REAL-TIME -->
         <div class="glass-panel p-3.5 rounded-2xl flex-shrink-0 transition-all duration-300">
             <div class="flex items-center justify-between pb-1.5 border-b border-white/10 cursor-pointer select-none" onclick="toggleSimCard()" title="Klik untuk Sembunyikan/Tampilkan Panel Simulasi">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-xs font-black tracking-wider uppercase text-teal-300">Simulasi Alur Kargo</span>
+                    <span class="text-xs font-black tracking-wider uppercase text-sky-300">Simulasi Alur Kargo</span>
                 </div>
                 <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-                    <span id="badge-flow-stage" class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40">
+                    <span id="badge-flow-stage" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-sky-300 border border-blue-500/40">
                         TAHAP 1/6: 3 TRUK SIMULTAN
                     </span>
                     <button onclick="toggleSimCard()" id="btn-toggle-sim" class="text-white/60 hover:text-white p-1 rounded hover:bg-white/10 transition-colors" title="Sembunyikan / Tampilkan Panel Simulasi">
@@ -303,17 +303,17 @@ include __DIR__ . '/includes/header.php';
             <div id="sim-collapsible-body" class="transition-all duration-300 overflow-hidden" style="max-height: 580px; opacity: 1;">
                 
                 <!-- WIDGET INTEGRASI DATABASE KARGO -->
-                <div class="mt-2.5 p-2 rounded-xl bg-teal-950/50 border border-teal-500/40">
+                <div class="mt-2.5 p-2 rounded-xl bg-blue-950/50 border border-blue-500/40">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-[9.5px] font-bold text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-database text-[10px] text-teal-400"></i>
+                        <span class="text-[9.5px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-database text-[10px] text-sky-400"></i>
                             Pilih Kargo Input Data:
                         </span>
-                        <a href="cargo_input.php" class="text-[8.5px] px-2 py-0.5 rounded-md bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:opacity-95 text-white font-bold transition-all flex items-center gap-1 shadow-sm" title="Buka Form Input Kargo Baru">
+                        <a href="cargo_input.php" class="text-[8.5px] px-2 py-0.5 rounded-md bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:opacity-95 text-white font-bold transition-all flex items-center gap-1 shadow-sm" title="Buka Form Input Kargo Baru">
                             <i class="fa-solid fa-plus text-[7px]"></i> Input Baru
                         </a>
                     </div>
-                    <select id="select-db-cargo" onchange="applyCargoFromDb(this.value)" class="w-full py-1 px-1.5 rounded-lg bg-[#081226] text-white text-[9.5px] border border-teal-500/40 focus:border-teal-300 focus:outline-none font-mono cursor-pointer">
+                    <select id="select-db-cargo" onchange="applyCargoFromDb(this.value)" class="w-full py-1 px-1.5 rounded-lg bg-[#081226] text-white text-[9.5px] border border-blue-500/40 focus:border-sky-300 focus:outline-none font-mono cursor-pointer">
                         <option value="">-- Mode Simulasi Standar (Demo Multi-Truk) --</option>
                         <?php foreach ($dbCargos as $cg): 
                             $dockNum = '1';
@@ -332,7 +332,7 @@ include __DIR__ . '/includes/header.php';
                     <div id="db-cargo-detail-banner" class="mt-1.5 p-1.5 rounded-lg bg-black/40 border border-white/10 text-[9px] space-y-1" style="display: none;">
                         <div class="flex items-center justify-between">
                             <span class="text-white/60">AWB:</span>
-                            <span id="db-c-awb" class="font-mono font-bold text-teal-300">-</span>
+                            <span id="db-c-awb" class="font-mono font-bold text-sky-300">-</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-white/60">Barang:</span>
@@ -356,7 +356,7 @@ include __DIR__ . '/includes/header.php';
                 <!-- Controls (Play, Reset, Step) -->
                 <div class="flex items-center justify-between gap-3 mt-2.5">
                     <div class="flex items-center gap-1.5">
-                        <button onclick="toggleFlow()" id="btn-flow-play" class="w-8 h-8 rounded-lg bg-[#0CA1AF] hover:bg-[#087F8A] text-white flex items-center justify-center text-xs font-bold transition-all" title="Play/Pause Aliran Kargo">
+                        <button onclick="toggleFlow()" id="btn-flow-play" class="w-8 h-8 rounded-lg bg-[#1E4E79] hover:bg-[#1E4E79] text-white flex items-center justify-center text-xs font-bold transition-all" title="Play/Pause Aliran Kargo">
                             <i class="fa-solid fa-pause" id="icon-flow-play"></i>
                         </button>
                         <button onclick="restartFlow()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold transition-all" title="Ulangi dari Truk Datang">
@@ -369,7 +369,7 @@ include __DIR__ . '/includes/header.php';
 
                     <!-- Speed Selection -->
                     <div class="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/10 text-[10px]">
-                        <button onclick="setSpeed(1)" id="spd-1" class="px-2 py-0.5 rounded font-bold bg-[#0CA1AF] text-white">1x</button>
+                        <button onclick="setSpeed(1)" id="spd-1" class="px-2 py-0.5 rounded font-bold bg-[#1E4E79] text-white">1x</button>
                         <button onclick="setSpeed(2)" id="spd-2" class="px-2 py-0.5 rounded font-bold text-white/70 hover:text-white">2x</button>
                         <button onclick="setSpeed(4)" id="spd-4" class="px-2 py-0.5 rounded font-bold text-white/70 hover:text-white">4x</button>
                     </div>
@@ -377,7 +377,7 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- SCENARIO TOGGLE BUTTONS (Normal vs Suspect) -->
                 <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center gap-1.5">
-                    <button onclick="setScenario('normal')" id="btn-scen-normal" class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold bg-[#0CA1AF] text-white flex items-center justify-center gap-1 transition-all shadow-sm">
+                    <button onclick="setScenario('normal')" id="btn-scen-normal" class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold bg-[#1E4E79] text-white flex items-center justify-center gap-1 transition-all shadow-sm">
                         <i class="fa-solid fa-circle-check"></i> Alur Lolos (Normal)
                     </button>
                     <button onclick="setScenario('suspect')" id="btn-scen-suspect" class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold bg-white/10 hover:bg-rose-900/40 text-rose-300 hover:text-white border border-rose-500/30 flex items-center justify-center gap-1 transition-all">
@@ -395,13 +395,13 @@ include __DIR__ . '/includes/header.php';
                 <!-- TRUCK SELECTION BUTTONS (3 TRUK SIMULTAN, DOCK 1, 2, 3, ROTASI) -->
                 <div class="mt-2.5 pt-2 border-t border-white/10">
                     <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[9.5px] font-bold text-teal-300 uppercase tracking-wider">Simulasi Sumber Paket:</span>
+                        <span class="text-[9.5px] font-bold text-sky-300 uppercase tracking-wider">Simulasi Sumber Paket:</span>
                         <span id="badge-active-truck" class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 animate-pulse">
                             3 Truk Sekaligus (Simultan)
                         </span>
                     </div>
                     <!-- Tombol Utama: 3 Truk Sekaligus (Simultan) -->
-                    <button onclick="setTruckSource('all')" id="btn-truck-all" class="w-full py-1.5 px-2 mb-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-[10px] border border-emerald-400 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-900/40 transition-all ring-2 ring-emerald-400/50 hover:brightness-110" title="Simulasikan 3 Paket Keluar Bersamaan dari Ketiga Truk">
+                    <button onclick="setTruckSource('all')" id="btn-truck-all" class="w-full py-1.5 px-2 mb-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-blue-600 text-white font-black text-[10px] border border-emerald-400 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-900/40 transition-all ring-2 ring-emerald-400/50 hover:brightness-110" title="Simulasikan 3 Paket Keluar Bersamaan dari Ketiga Truk">
                         <i class="fa-solid fa-boxes-stacked text-[11px] animate-bounce"></i>
                         <span>3 TRUK SEKALIGUS (SIMULTAN)</span>
                         <span class="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-400/30 text-emerald-100 border border-emerald-300/40 font-mono">AKTIF</span>
@@ -425,14 +425,14 @@ include __DIR__ . '/includes/header.php';
                 <!-- DIRECT 6-STAGE STEP BUTTONS -->
                 <div class="mt-2.5 pt-2 border-t border-white/10">
                     <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[9.5px] font-bold text-teal-300 uppercase tracking-wider">Lompat ke Tahap Alur:</span>
-                        <button onclick="toggleFollowCamera()" id="btn-follow-cargo-card" class="text-[9px] px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 hover:bg-teal-500/40 font-bold transition-all">
+                        <span class="text-[9.5px] font-bold text-sky-300 uppercase tracking-wider">Lompat ke Tahap Alur:</span>
+                        <button onclick="toggleFollowCamera()" id="btn-follow-cargo-card" class="text-[9px] px-2 py-0.5 rounded bg-blue-500/20 text-sky-300 border border-blue-500/30 hover:bg-blue-500/40 font-bold transition-all">
                             <i class="fa-solid fa-video mr-1 text-[8px]"></i> Ikuti Kargo
                         </button>
                     </div>
                     <div class="grid grid-cols-3 gap-1 text-[9.5px]">
                         <button onclick="jumpToProcessStep(1)" class="p-1 rounded bg-white/5 hover:bg-blue-600/30 text-white border border-white/10 hover:border-blue-400 font-bold text-center transition-all truncate" title="Tahap 1: Bongkar dari Truk">1. Turun Truk</button>
-                        <button onclick="jumpToProcessStep(2)" class="p-1 rounded bg-white/5 hover:bg-teal-600/30 text-white border border-white/10 hover:border-teal-400 font-bold text-center transition-all truncate" title="Tahap 2: Scan RFID Portal">2. Scan RFID</button>
+                        <button onclick="jumpToProcessStep(2)" class="p-1 rounded bg-white/5 hover:bg-blue-600/30 text-white border border-white/10 hover:border-sky-400 font-bold text-center transition-all truncate" title="Tahap 2: Scan RFID Portal">2. Scan RFID</button>
                         <button onclick="jumpToProcessStep(3)" class="p-1 rounded bg-white/5 hover:bg-amber-600/30 text-white border border-white/10 hover:border-amber-400 font-bold text-center transition-all truncate" title="Tahap 3: X-Ray AVSEC">3. X-Ray</button>
                         <button onclick="jumpToProcessStep(4)" class="p-1 rounded bg-white/5 hover:bg-emerald-600/30 text-white border border-white/10 hover:border-emerald-400 font-bold text-center transition-all truncate" title="Tahap 4: Central Storage & Build-Up ULD">4. Storage</button>
                         <button onclick="jumpToProcessStep(5)" class="p-1 rounded bg-white/5 hover:bg-purple-600/30 text-white border border-white/10 hover:border-purple-400 font-bold text-center transition-all truncate" title="Tahap 5: Timbangan ULD 15T">5. Timbangan</button>
@@ -443,7 +443,7 @@ include __DIR__ . '/includes/header.php';
                 <!-- Flow Progress Bar -->
                 <div class="mt-2.5">
                     <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                        <div id="bar-flow-progress" class="bg-gradient-to-r from-[#0CA1AF] via-[#04AFBF] to-[#10B981] h-1.5 rounded-full transition-all duration-300" style="width: 15%;"></div>
+                        <div id="bar-flow-progress" class="bg-gradient-to-r from-[#1E4E79] via-[#A1D0F7] to-[#10B981] h-1.5 rounded-full transition-all duration-300" style="width: 15%;"></div>
                     </div>
                     <div class="flex justify-between text-[9px] text-white/50 mt-1 font-mono">
                         <span>1. Truk</span>
@@ -459,7 +459,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="mt-2.5 pt-2 border-t border-white/10">
                     <span class="text-[10px] text-white/60 font-bold uppercase tracking-wider block mb-1">Audit Trail Operasional Lapangan:</span>
                     <div id="live-log-box" class="space-y-1.5 max-h-16 overflow-y-auto pr-1 text-[10px]">
-                        <div class="log-entry text-teal-300">[00:00] Truk B 9481 KGA merapat di Truck Dock 2 (TAS Verified).</div>
+                        <div class="log-entry text-sky-300">[00:00] Truk B 9481 KGA merapat di Truck Dock 2 (TAS Verified).</div>
                     </div>
                 </div>
             </div>
@@ -470,7 +470,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Header Bar (Selalu Muncul - Berfungsi sebagai Toggle Bar ke Bawah) -->
             <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleInspectorCard()" title="Klik untuk Sembunyikan / Tampilkan Informasi Tahapan">
                 <div class="flex items-center gap-2 min-w-0 pr-2">
-                    <span id="ins-stage-tag" class="text-[9px] font-black uppercase tracking-wider text-teal-300 px-2 py-0.5 rounded bg-teal-500/20 border border-teal-500/30 whitespace-nowrap flex-shrink-0">
+                    <span id="ins-stage-tag" class="text-[9px] font-black uppercase tracking-wider text-sky-300 px-2 py-0.5 rounded bg-blue-500/20 border border-blue-500/30 whitespace-nowrap flex-shrink-0">
                         OVERVIEW TERMINAL
                     </span>
                     <h4 id="ins-title-header" class="text-xs font-bold text-white truncate hidden">Denah Terpadu Terminal</h4>
@@ -496,7 +496,7 @@ include __DIR__ . '/includes/header.php';
                 <!-- Hardware & Software Badges -->
                 <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-white/10 text-[10px]">
                     <div class="p-2 rounded-lg bg-white/5 border border-white/10">
-                        <span class="text-[8px] uppercase font-bold text-teal-300 block">Layer 1: Perangkat</span>
+                        <span class="text-[8px] uppercase font-bold text-sky-300 block">Layer 1: Perangkat</span>
                         <span id="ins-hw" class="font-bold text-white block mt-0.5 leading-snug">Seluruh Ekosistem Hardware Layer 1</span>
                     </div>
                     <div class="p-2 rounded-lg bg-white/5 border border-white/10">
@@ -506,13 +506,13 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Data Protocol -->
-                <div class="mt-2 p-2 rounded-lg bg-teal-500/10 border border-teal-500/20 text-[10px]">
-                    <span class="text-[8px] uppercase font-bold text-teal-300 block">Layer 4: Standar Data</span>
+                <div class="mt-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-[10px]">
+                    <span class="text-[8px] uppercase font-bold text-sky-300 block">Layer 4: Standar Data</span>
                     <span id="ins-data" class="font-mono text-emerald-300 block mt-0.5 text-[9.5px]">GS1 SSCC, IATA e-AWB, ICAO CSD, OIML R76</span>
                 </div>
 
                 <div class="mt-2.5 flex gap-2">
-                    <a href="simulation.php" id="ins-sim-link" class="flex-1 text-center py-1.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] hover:from-[#04AFBF] hover:to-[#0CA1AF] text-white text-xs font-bold transition-all shadow-md">
+                    <a href="simulation.php" id="ins-sim-link" class="flex-1 text-center py-1.5 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white text-xs font-bold transition-all shadow-md">
                         <i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Buka Simulator PoC
                     </a>
                     <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all">
@@ -526,7 +526,7 @@ include __DIR__ . '/includes/header.php';
 
     <!-- HOVER TOOLTIP -->
     <div id="hover-tooltip" class="glass-panel p-2.5 rounded-xl shadow-xl pointer-events-none max-w-xs">
-        <span id="tt-tag" class="text-[9px] font-black uppercase text-teal-300 block">ZONA</span>
+        <span id="tt-tag" class="text-[9px] font-black uppercase text-sky-300 block">ZONA</span>
         <h4 id="tt-name" class="text-xs font-bold text-white">-</h4>
         <p id="tt-sub" class="text-[10px] text-white/70 mt-0.5">-</p>
     </div>
@@ -538,7 +538,7 @@ include __DIR__ . '/includes/header.php';
         </button>
         <i class="fa-solid fa-chevron-right text-[8px] text-white/30"></i>
         <button onclick="jumpToProcessStep(2)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl hover:bg-white/10 transition-colors text-white font-bold" title="Tahap 2: Scan RFID Portal">
-            <span class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-sm shadow-teal-400/50"></span> 2. RFID
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50"></span> 2. RFID
         </button>
         <i class="fa-solid fa-chevron-right text-[8px] text-white/30"></i>
         <button onclick="jumpToProcessStep(3)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl hover:bg-white/10 transition-colors text-white font-bold" title="Tahap 3: X-Ray AVSEC">
@@ -797,11 +797,11 @@ function createTailFinTexture() {
     ctx.bezierCurveTo(680, 790, 540, 940, 460, 1024);
     ctx.closePath();
     const tealGrad = ctx.createLinearGradient(400, 1000, 940, 220);
-    tealGrad.addColorStop(0.0, '#0CA1AF');
-    tealGrad.addColorStop(0.5, '#087F8A');
-    tealGrad.addColorStop(1.0, '#014D54');
+    tealGrad.addColorStop(0.0, '#1E4E79');
+    tealGrad.addColorStop(0.5, '#1E4E79');
+    tealGrad.addColorStop(1.0, '#0F2942');
     ctx.fillStyle = tealGrad;
-    ctx.shadowColor = 'rgba(12, 161, 175, 0.40)';
+    ctx.shadowColor = 'rgba(0, 123, 255, 0.40)';
     ctx.shadowBlur = 18;
     ctx.fill();
     ctx.restore();
@@ -817,9 +817,9 @@ function createTailFinTexture() {
     ctx.bezierCurveTo(735, 780, 610, 940, 530, 1024);
     ctx.closePath();
     const cyanGrad = ctx.createLinearGradient(480, 1000, 955, 240);
-    cyanGrad.addColorStop(0.0, '#38BDF8');
-    cyanGrad.addColorStop(0.6, '#0EA5E9');
-    cyanGrad.addColorStop(1.0, '#0284C7');
+    cyanGrad.addColorStop(0.0, '#BAE9F4');
+    cyanGrad.addColorStop(0.6, '#A1D0F7');
+    cyanGrad.addColorStop(1.0, '#A1D0F7');
     ctx.fillStyle = cyanGrad;
     ctx.shadowColor = 'rgba(56, 189, 248, 0.50)';
     ctx.shadowBlur = 14;
@@ -848,8 +848,8 @@ function createTailFinTexture() {
     // Ambient Luminous Radial Glow
     const haloGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 80);
     haloGrad.addColorStop(0.0, 'rgba(56, 189, 248, 0.45)');
-    haloGrad.addColorStop(0.4, 'rgba(12, 161, 175, 0.20)');
-    haloGrad.addColorStop(1.0, 'rgba(12, 161, 175, 0.0)');
+    haloGrad.addColorStop(0.4, 'rgba(0, 123, 255, 0.20)');
+    haloGrad.addColorStop(1.0, 'rgba(0, 123, 255, 0.0)');
     ctx.fillStyle = haloGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, 80, 0, Math.PI * 2);
@@ -901,7 +901,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - shoulder, cy + coreR * 0.7);
     ctx.lineTo(cx, cy + armLen);
     ctx.closePath();
-    ctx.fillStyle = '#0CA1AF';
+    ctx.fillStyle = '#1E4E79';
     ctx.fill();
 
     ctx.beginPath();
@@ -918,7 +918,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - coreR * 0.7, cy - shoulder);
     ctx.lineTo(cx - armLen, cy);
     ctx.closePath();
-    ctx.fillStyle = '#38BDF8';
+    ctx.fillStyle = '#BAE9F4';
     ctx.fill();
 
     ctx.beginPath();
@@ -926,7 +926,7 @@ function createTailFinTexture() {
     ctx.lineTo(cx - coreR * 0.7, cy + shoulder);
     ctx.lineTo(cx - armLen, cy);
     ctx.closePath();
-    ctx.fillStyle = '#0284C7';
+    ctx.fillStyle = '#A1D0F7';
     ctx.fill();
 
     // --- CENTER CORE DIAMOND (Brilliant Crisp White) ---
@@ -1001,13 +1001,13 @@ function bindInteractive(mesh, stationKey) {
 // ─────────────────────────────────────────────────────────────────────────────
 // 3D FLOATING BILLBOARD LABELS
 // ─────────────────────────────────────────────────────────────────────────────
-function makeLabelSprite(text, subtext, color = '#0CA1AF') {
+function makeLabelSprite(text, subtext, color = '#1E4E79') {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 140;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = 'rgba(8, 18, 38, 0.92)';
+    ctx.fillStyle = 'rgba(11, 37, 69, 0.92)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -2222,7 +2222,7 @@ function createDetailedRfidPortal() {
 }
 rfidGroup.add(createDetailedRfidPortal());
 
-const rfidLabel = makeLabelSprite("LOKASI 2", "AIDC RFID SCAN PORTAL", "#0CA1AF");
+const rfidLabel = makeLabelSprite("LOKASI 2", "AIDC RFID SCAN PORTAL", "#1E4E79");
 rfidLabel.position.set(-28, 8.0, -27);
 rfidGroup.add(rfidLabel);
 
@@ -2379,10 +2379,10 @@ function makeGantrySignboard() {
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#081428';
     ctx.fillRect(0, 0, 512, 90);
-    ctx.strokeStyle = '#0CA1AF';
+    ctx.strokeStyle = '#1E4E79';
     ctx.lineWidth = 4;
     ctx.strokeRect(4, 4, 504, 82);
-    ctx.fillStyle = '#0CA1AF';
+    ctx.fillStyle = '#1E4E79';
     ctx.font = '900 24px Barlow, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('AVSEC CLEARANCE GANTRY', 256, 38);
@@ -3524,11 +3524,11 @@ function updateScaleScreen(weightKg = 0, status = 'READY', sub = '0.00 kg') {
         ctx.lineTo(488, 52);
         ctx.stroke();
 
-        ctx.fillStyle = '#38BDF8';
+        ctx.fillStyle = '#BAE9F4';
         ctx.font = 'bold 54px monospace';
         ctx.fillText('0.00 kg', 24, 118);
 
-        ctx.fillStyle = '#0284C7';
+        ctx.fillStyle = '#A1D0F7';
         ctx.beginPath();
         ctx.roundRect(24, 142, 240, 44, 8);
         ctx.fill();
@@ -3674,7 +3674,7 @@ function createAuthenticAkeUld(cfg = {}) {
     // Header Band Biru InJourney
     sctx.fillStyle = '#0A2540';
     sctx.fillRect(0, 0, 512, 44);
-    sctx.fillStyle = '#0CA1AF';
+    sctx.fillStyle = '#1E4E79';
     sctx.fillRect(0, 44, 512, 8);
 
     sctx.fillStyle = '#FFFFFF';
@@ -4410,13 +4410,13 @@ function createDetailedCargoPlane() {
         rc.width = 512;
         rc.height = 128;
         const rctx = rc.getContext('2d');
-        rctx.fillStyle = '#0D1C42';
+        rctx.fillStyle = '#0F2942';
         rctx.font = '900 68px "Barlow", "Arial Black", sans-serif';
         rctx.textAlign = 'center';
         rctx.textBaseline = 'middle';
         rctx.fillText('PK-ACF', 256, 48);
 
-        rctx.fillStyle = '#087F8A';
+        rctx.fillStyle = '#1E4E79';
         rctx.font = 'bold 24px monospace';
         rctx.letterSpacing = '3px';
         rctx.fillText('BOEING 777F', 256, 96);
@@ -5263,7 +5263,7 @@ function createDetailedCargoPlane() {
 }
 airsideGroup.add(createDetailedCargoPlane());
 
-const loadingLabel = makeLabelSprite("LOKASI 6", "PEMUATAN PESAWAT (AIRSIDE)", "#38BDF8");
+const loadingLabel = makeLabelSprite("LOKASI 6", "PEMUATAN PESAWAT (AIRSIDE)", "#BAE9F4");
 loadingLabel.position.set(56, 10.5, 8);
 airsideGroup.add(loadingLabel);
 
@@ -5286,7 +5286,7 @@ function createMovingAkeUld(truckNum = 1) {
 }
 
 // Badge Identitas Melayang di Atas Masing-Masing Paket (TRUK 1, TRUK 2, TRUK 3)
-function makeUnitTagSprite(title, sub, color = '#0CA1AF') {
+function makeUnitTagSprite(title, sub, color = '#1E4E79') {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 96;
@@ -5323,7 +5323,7 @@ function makeUnitTagSprite(title, sub, color = '#0CA1AF') {
 }
 
 // Pembangun Unit Kargo Mandiri untuk Tiap Truk
-function createCargoUnit(truckNum, badgeColor = '#0CA1AF') {
+function createCargoUnit(truckNum, badgeColor = '#1E4E79') {
     const root = new THREE.Group();
 
     // 1. PALLET MODE
@@ -5392,7 +5392,7 @@ function createCargoUnit(truckNum, badgeColor = '#0CA1AF') {
 
 // Inisialisasi 3 Unit Kargo Simultan untuk Ketiga Truk
 const cargoUnits = [
-    createCargoUnit(1, '#0CA1AF'),
+    createCargoUnit(1, '#1E4E79'),
     createCargoUnit(2, '#3B82F6'),
     createCargoUnit(3, '#F59E0B')
 ];
@@ -5446,7 +5446,7 @@ function makeCargoHudSprite(title, sub, color = '#3B82F6') {
 const cargoHud = makeCargoHudSprite("1. BONGKAR DARI TRUK", "Menurunkan palet dari Dock 1 - 3", "#3B82F6");
 cargoUnits[0].root.add(cargoHud.sprite);
 
-function updateCargoHudText(title, sub, color = '#0CA1AF') {
+function updateCargoHudText(title, sub, color = '#1E4E79') {
     if (!cargoHud) return;
     const { canvas, ctx, texture } = cargoHud;
     ctx.clearRect(0, 0, 512, 160);
@@ -5505,8 +5505,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
                 { pos: new THREE.Vector3(-26.0, 0.50, -35.5), step: 1, stage: 'dock', title: '1. DOCK LEVELER 1', text: '[PALET 1] Meluncur di jembatan dock leveler baja Dermaga 1', subtext: 'Menghubungkan lantai bak truk langsung ke jalur konveyor', isUld: false, color: '#3B82F6' },
                 { pos: new THREE.Vector3(-26.0, 0.35, -33.0), step: 1, stage: 'dock', title: '1. FEEDER CONVEYOR 1', text: '[PALET 1] Meluncur di jalur pengumpan feeder conveyor Dermaga 1', subtext: 'Sensor optik mendeteksi aliran kargo masuk dermaga', isUld: false, color: '#3B82F6' },
                 { pos: new THREE.Vector3(-26.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MASTER RECEIVING TRUNK', text: '[PALET 1] Bergabung ke rel penerimaan utama (Trunk Z = -31)', subtext: 'Membelok ke barat memimpin antrean menuju Gerbang RFID', isUld: false, color: '#3B82F6' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 1] Membelok ke selatan masuk jalur pemindaian RFID Portal', subtext: 'Memimpin antrean ke gantry AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 1] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC terverifikasi valid di CMS', isUld: false, color: '#0CA1AF' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 1] Membelok ke selatan masuk jalur pemindaian RFID Portal', subtext: 'Memimpin antrean ke gantry AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 1] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC terverifikasi valid di CMS', isUld: false, color: '#1E4E79' },
                 { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 1] Tiba di Header Distribusi (Z = -24) berbelok ke timur', subtext: 'Membuka rute percabangan menuju Mesin X-Ray AVSEC Line 1', isUld: false, color: '#EF4444' },
                 { pos: new THREE.Vector3(-13.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. PERCABANGAN X-RAY LINE 1', text: '[PALET 1] Tiba di percabangan Line 1 membelok ke infeed tunnel', subtext: 'Sistem pengarah otomatis membelokkan koli ke Line 1', isUld: false, color: '#EF4444' },
                 { pos: new THREE.Vector3(-13.0, 0.35, -20.0), step: 3, stage: 'xray', title: '3. MASUK TEROWONGAN LINE 1', text: '[PALET 1] Masuk terowongan Dual-View X-Ray Screening Line 1', subtext: 'Pemindaian keamanan fisik sudut horizontal & vertikal 160kV', isUld: false, color: '#EF4444' },
@@ -5527,8 +5527,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
             { pos: new THREE.Vector3(-26.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MASTER RECEIVING TRUNK', text: '[PALET 1] Bergabung ke rel penerimaan utama (Trunk Z = -31)', subtext: 'Membelok ke barat memimpin antrean menuju Gerbang RFID', isUld: false, color: '#3B82F6' },
 
             // 4 - 6: TAHAP 2 - AIDC RFID SCAN PORTAL (LOKASI 2: X = -28.0, Z = -27.0)
-            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 1] Membelok ke selatan masuk jalur pemindaian RFID Portal', subtext: 'Memimpin antrean ke gantry AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 1] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890128 terverifikasi valid di CMS', isUld: false, color: '#0CA1AF' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 1] Membelok ke selatan masuk jalur pemindaian RFID Portal', subtext: 'Memimpin antrean ke gantry AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 1] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890128 terverifikasi valid di CMS', isUld: false, color: '#1E4E79' },
             { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 1] Tiba di Header Distribusi (Z = -24) berbelok ke timur', subtext: 'Membuka rute percabangan menuju 3 Mesin X-Ray AVSEC', isUld: false, color: '#F59E0B' },
 
             // 7 - 11: TAHAP 3 - PEMERIKSAAN X-RAY LINE 1 (X = -13.0)
@@ -5549,14 +5549,14 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
             { pos: new THREE.Vector3(12.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ULD 1 MENUJU TIMBANGAN', text: '[PALET 1] Kontainer ULD meluncur di rel transfer memimpin ke timbangan', subtext: 'Keluar dari Central Storage menuju Smart Weighing Station', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(24.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ULD 1 MENDEKATI TIMBANGAN', text: '[PALET 1] Mendekati platform timbangan lantai 15 Ton', subtext: 'Rel roller otomatis mengatur laju masuk ke timbangan', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(35.0, 0.45, 8.0), step: 5, stage: 'scale', title: '5. PENIMBANGAN ULD LANTAI 15T', text: '[PALET 1] Ditimbang di Smart Scale: 1,580 kg (Toleransi PASS)', subtext: 'Deviasi +0.06% (Toleransi e-AWB PASS) -> Izin Airside OK', isUld: true, isWeighing: true, color: '#A855F7' },
-            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. KELUAR GERBANG AIRSIDE #1', text: '[PALET 1] Meluncur keluar melewati Gerbang Kargo Airside #1', subtext: 'Pintu gerbang terbuka menghubungkan terminal ke apron', isUld: true, color: '#38BDF8' },
+            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. KELUAR GERBANG AIRSIDE #1', text: '[PALET 1] Meluncur keluar melewati Gerbang Kargo Airside #1', subtext: 'Pintu gerbang terbuka menghubungkan terminal ke apron', isUld: true, color: '#BAE9F4' },
 
             // 21 - 25: TAHAP 6 - HIGH-LOADER ELEVATOR, BRIDGE & BOEING 777F MAIN HOLD
-            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 1] Kontainer ULD berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 1 dari rel transfer sisi gerbang apron', isUld: true, isHighLoader: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 1] Platform elevator naik presisi setinggi pintu pesawat (3.85m)', subtext: 'Sistem hidrolik mengangkat ULD ke level lantai palka 777F', isUld: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 1] ULD 1 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU menggerakkan kontainer melintasi jembatan docking', isUld: true, isHighLoaderBridge: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 1] ULD 1 meluncur melewati ambang pintu kargo Boeing 777F', subtext: 'Melewati pintu kargo utama masuk ke dek kargo utama yang terang benderang', isUld: true, isLoaded: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(63.8, 3.85, 11.2), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 1] ULD 1 terkunci aman di palka depan Boeing 777F!', subtext: 'Kunci lantai kargo aktif. High-Loader turun menjemput ULD 2.', isUld: true, isLoaded: true, color: '#38BDF8' }
+            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 1] Kontainer ULD berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 1 dari rel transfer sisi gerbang apron', isUld: true, isHighLoader: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 1] Platform elevator naik presisi setinggi pintu pesawat (3.85m)', subtext: 'Sistem hidrolik mengangkat ULD ke level lantai palka 777F', isUld: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 1] ULD 1 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU menggerakkan kontainer melintasi jembatan docking', isUld: true, isHighLoaderBridge: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 1] ULD 1 meluncur melewati ambang pintu kargo Boeing 777F', subtext: 'Melewati pintu kargo utama masuk ke dek kargo utama yang terang benderang', isUld: true, isLoaded: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(63.8, 3.85, 11.2), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 1] ULD 1 terkunci aman di palka depan Boeing 777F!', subtext: 'Kunci lantai kargo aktif. High-Loader turun menjemput ULD 2.', isUld: true, isLoaded: true, color: '#BAE9F4' }
         ];
     } else if (truckNum === 2) {
         if (scenario === 'suspect') {
@@ -5570,8 +5570,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
 
                 // 4 - 6: TAHAP 2 - AIDC RFID SCAN PORTAL
                 { pos: new THREE.Vector3(-14.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELUNCUR DI REL TRUNK', text: '[PALET 2] Meluncur di rel trunk barat mengantri di belakang Palet 1', subtext: 'Kecepatan konveyor stabil 1.8 m/s menuju gerbang RFID', isUld: false, color: '#3B82F6' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 2] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 1', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 2] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890129 terverifikasi valid di CMS', isUld: false, color: '#0CA1AF' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 2] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 1', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 2] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890129 terverifikasi valid di CMS', isUld: false, color: '#1E4E79' },
 
                 // 7 - 11: TAHAP 3 - X-RAY LINE 2 ANOMALI & DIVERTER
                 { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 2] Keluar RFID ke Header Distribusi berbelok ke timur menuju Line 2', subtext: 'Sistem rute memandu palet menuju mesin X-Ray Line 2', isUld: false, color: '#EF4444' },
@@ -5597,8 +5597,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
 
             // 4 - 6: TAHAP 2 - AIDC RFID SCAN PORTAL
             { pos: new THREE.Vector3(-14.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELUNCUR DI REL TRUNK', text: '[PALET 2] Meluncur di rel trunk barat mengantri di belakang Palet 1', subtext: 'Kecepatan konveyor stabil 1.8 m/s menuju gerbang RFID', isUld: false, color: '#3B82F6' },
-            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 2] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 1', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 2] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890129 terverifikasi valid di CMS', isUld: false, color: '#0CA1AF' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 2] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 1', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 2] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890129 terverifikasi valid di CMS', isUld: false, color: '#1E4E79' },
             { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 2] Keluar RFID ke Header Distribusi berbelok ke timur menuju Line 2', subtext: 'Sistem rute memandu palet menuju mesin X-Ray Line 2', isUld: false, color: '#F59E0B' },
 
             // 7 - 11: TAHAP 3 - PEMERIKSAAN X-RAY LINE 2 (X = -5.0)
@@ -5620,14 +5620,14 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
             { pos: new THREE.Vector3(12.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ULD 2 MENUJU TIMBANGAN', text: '[PALET 2] Kontainer ULD 2 meluncur di rel transfer menuju Timbangan', subtext: 'Keluar dari Central Storage menuju Smart Weighing Station', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(23.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ANTREAN TIMBANGAN ULD 15T', text: '[PALET 2] Antre tepat di infeed platform Smart Scale 15T', subtext: 'Menjaga jarak aman di belakang ULD 1 yang sedang ditimbang', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(35.0, 0.45, 8.0), step: 5, stage: 'scale', title: '5. PENIMBANGAN ULD LANTAI 15T', text: '[PALET 2] Ditimbang di Smart Scale: 1,578 kg (Toleransi PASS)', subtext: 'Deviasi +0.05% (Toleransi e-AWB PASS) -> Izin Airside OK', isUld: true, isWeighing: true, color: '#A855F7' },
-            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MENUNGGU DI GERBANG AIRSIDE #1', text: '[PALET 2] ULD 2 berhenti di Gerbang Airside: Menunggu giliran loading', subtext: 'Menunggu High-Loader memuat ULD 1 dan kembali turun ke lantai apron', isUld: true, color: '#38BDF8', isAirsideWait: true },
+            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MENUNGGU DI GERBANG AIRSIDE #1', text: '[PALET 2] ULD 2 berhenti di Gerbang Airside: Menunggu giliran loading', subtext: 'Menunggu High-Loader memuat ULD 1 dan kembali turun ke lantai apron', isUld: true, color: '#BAE9F4', isAirsideWait: true },
 
             // 21 - 25: TAHAP 6 - AIRSIDE GATE, HIGH-LOADER, BRIDGE & BOEING 777F
-            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 2] ULD 2 berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 2 setelah menurunkan platform ke lantai', isUld: true, isHighLoader: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 2] Platform elevator mengangkat ULD 2 setinggi pintu pesawat (3.85m)', subtext: 'ULD 3 mengantri di gerbang menunggu giliran berikutnya', isUld: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 2] ULD 2 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU memandu kontainer ke pintu palka 777F', isUld: true, isHighLoaderBridge: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 2] ULD 2 meluncur melewati jembatan transfer masuk ke Boeing 777F', subtext: 'Roller bermotor mendorong ULD 2 ke kompartemen tengah palka', isUld: true, isLoaded: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(63.8, 3.85, 8.0), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 2] ULD 2 terkunci aman di palka tengah Boeing 777F!', subtext: 'Palka Tengah Terisi. High-Loader turun menjemput ULD 3.', isUld: true, isLoaded: true, color: '#38BDF8' }
+            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 2] ULD 2 berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 2 setelah menurunkan platform ke lantai', isUld: true, isHighLoader: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 2] Platform elevator mengangkat ULD 2 setinggi pintu pesawat (3.85m)', subtext: 'ULD 3 mengantri di gerbang menunggu giliran berikutnya', isUld: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 2] ULD 2 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU memandu kontainer ke pintu palka 777F', isUld: true, isHighLoaderBridge: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 2] ULD 2 meluncur melewati jembatan transfer masuk ke Boeing 777F', subtext: 'Roller bermotor mendorong ULD 2 ke kompartemen tengah palka', isUld: true, isLoaded: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(63.8, 3.85, 8.0), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 2] ULD 2 terkunci aman di palka tengah Boeing 777F!', subtext: 'Palka Tengah Terisi. High-Loader turun menjemput ULD 3.', isUld: true, isLoaded: true, color: '#BAE9F4' }
         ];
     } else {
         // UNIT 3: Truk 3 (Dock 3, X = 26)
@@ -5645,8 +5645,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
                 { pos: new THREE.Vector3(13.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELUNCUR DI REL TRUNK', text: '[PALET 3] Meluncur di rel trunk barat melewati Dermaga 2', subtext: 'Kecepatan konveyor stabil 1.8 m/s menuju gerbang RFID', isUld: false, color: '#3B82F6' },
                 { pos: new THREE.Vector3(0.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELINTASI DERMAGA 2', text: '[PALET 3] Meluncur di rel trunk barat melewati Dermaga 2', subtext: 'Mengalir di rel konveyor penerimaan terpadu', isUld: false, color: '#3B82F6' },
                 { pos: new THREE.Vector3(-14.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. REL TRUNK DERMAGA 1', text: '[PALET 3] Melintasi rel trunk di depan Dermaga 1', subtext: 'Mendekati belokan masuk scan portal AIDC RFID', isUld: false, color: '#3B82F6' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 3] Tiba di belokan RFID berbelok ke selatan', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 3] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890130 terverifikasi di Cargo System', isUld: false, color: '#0CA1AF' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 3] Tiba di belokan RFID berbelok ke selatan', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+                { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 3] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890130 terverifikasi di Cargo System', isUld: false, color: '#1E4E79' },
 
                 // 9 - 13: TAHAP 3 - HEADER DISTRIBUSI & X-RAY LINE 3
                 { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 3] Keluar RFID ke Header Distribusi berbelok ke timur menuju Line 3', subtext: 'Sistem rute memandu palet menuju mesin pemindai Line 3', isUld: false, color: '#EF4444' },
@@ -5679,8 +5679,8 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
             { pos: new THREE.Vector3(13.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELUNCUR DI REL TRUNK', text: '[PALET 3] Meluncur di rel trunk barat mengantri di belakang Palet 2', subtext: 'Kecepatan konveyor stabil 1.8 m/s menuju gerbang RFID', isUld: false, color: '#3B82F6' },
             { pos: new THREE.Vector3(0.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. MELINTASI DERMAGA 2', text: '[PALET 3] Meluncur di rel trunk barat melewati Dermaga 2', subtext: 'Mengalir beriringan dalam antrean konveyor terpadu', isUld: false, color: '#3B82F6' },
             { pos: new THREE.Vector3(-14.0, 0.35, -31.0), step: 1, stage: 'dock', title: '1. REL TRUNK DERMAGA 1', text: '[PALET 3] Melintasi rel trunk di depan Dermaga 1', subtext: 'Mengalir beriringan dalam antrean konveyor terpadu', isUld: false, color: '#3B82F6' },
-            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 3] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 2', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#0CA1AF' },
-            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 3] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890130 terverifikasi valid di CMS', isUld: false, color: '#0CA1AF' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -31.0), step: 2, stage: 'rfid', title: '2. BELOKAN PORTAL RFID', text: '[PALET 3] Tiba di belokan RFID berbelok ke selatan mengikuti Palet 2', subtext: 'Memasuki antrean infeed AIDC RFID Scan Portal (Lokasi 2)', isUld: false, color: '#1E4E79' },
+            { pos: new THREE.Vector3(-28.0, 0.35, -27.0), step: 2, stage: 'rfid', title: '2. SCANNING RFID PORTAL', text: '[PALET 3] Tag GS1 SSCC 18-digit terdeteksi di Portal RFID!', subtext: 'SSCC: (00) 08901234567890130 terverifikasi valid di CMS', isUld: false, color: '#1E4E79' },
             { pos: new THREE.Vector3(-28.0, 0.35, -24.0), step: 3, stage: 'xray', title: '3. MASUK HEADER DISTRIBUSI', text: '[PALET 3] Keluar RFID ke Header Distribusi berbelok ke timur menuju Line 3', subtext: 'Sistem rute memandu palet menuju mesin X-Ray Line 3', isUld: false, color: '#F59E0B' },
 
             // 7 - 11: TAHAP 3 - PEMERIKSAAN X-RAY LINE 3 (X = 3.0)
@@ -5701,14 +5701,14 @@ function buildWaypoints(truckNum = 1, scenario = 'normal') {
             { pos: new THREE.Vector3(12.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ULD 3 MENUJU TIMBANGAN', text: '[PALET 3] Kontainer ULD 3 meluncur di rel transfer menuju Timbangan', subtext: 'Keluar dari Central Storage menuju Smart Weighing Station', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(23.0, 0.55, 8.0), step: 5, stage: 'scale', title: '5. ANTREAN TIMBANGAN ULD 15T', text: '[PALET 3] Antre di rel transfer mendekati timbangan 15T', subtext: 'Menjaga jarak aman di belakang ULD 2', isUld: true, color: '#A855F7' },
             { pos: new THREE.Vector3(35.0, 0.45, 8.0), step: 5, stage: 'scale', title: '5. PENIMBANGAN ULD LANTAI 15T', text: '[PALET 3] Ditimbang di Smart Scale: 1,582 kg (Toleransi PASS)', subtext: 'Deviasi +0.07% (Toleransi e-AWB PASS) -> Izin Airside OK - Menunggu di Timbangan', isUld: true, isWeighing: true, color: '#A855F7', isScaleWait: true },
-            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MENUNGGU DI GERBANG AIRSIDE #1', text: '[PALET 3] ULD 3 berhenti di Gerbang Airside: Menunggu giliran loading', subtext: 'Menunggu High-Loader memuat ULD 2 dan kembali turun ke lantai apron', isUld: true, color: '#38BDF8', isAirsideWait: true },
+            { pos: new THREE.Vector3(44.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MENUNGGU DI GERBANG AIRSIDE #1', text: '[PALET 3] ULD 3 berhenti di Gerbang Airside: Menunggu giliran loading', subtext: 'Menunggu High-Loader memuat ULD 2 dan kembali turun ke lantai apron', isUld: true, color: '#BAE9F4', isAirsideWait: true },
 
             // 21 - 25: TAHAP 6 - AIRSIDE GATE, HIGH-LOADER, BRIDGE & BOEING 777F
-            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 3] ULD 3 berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 3 setelah menurunkan platform ke lantai', isUld: true, isHighLoader: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 3] Platform elevator mengangkat ULD 3 setinggi pintu pesawat (3.85m)', subtext: 'ULD 3 siap didorong masuk melengkapi seluruh muatan GA-882', isUld: true, isElevating: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 3] ULD 3 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU mendorong kontainer melintasi jembatan docking', isUld: true, isHighLoaderBridge: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 3] ULD 3 meluncur melewati jembatan transfer masuk ke Boeing 777F', subtext: 'Roller bermotor mendorong ULD 3 ke kompartemen belakang palka', isUld: true, isLoaded: true, color: '#38BDF8' },
-            { pos: new THREE.Vector3(63.8, 3.85, 4.8), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 3] ULD 3 terkunci aman di palka belakang Boeing 777F!', subtext: '3/3 ULD Selesai Dimuat! e-Loadsheet final valid. Siap lepas landas!', isUld: true, isLoaded: true, color: '#38BDF8' }
+            { pos: new THREE.Vector3(53.0, 0.55, 8.0), step: 6, stage: 'loading', title: '6. MASUK PLATFORM HIGH-LOADER', text: '[PALET 3] ULD 3 berpindah ke platform Cargo High-Loader', subtext: 'Platform menerima ULD 3 setelah menurunkan platform ke lantai', isUld: true, isHighLoader: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(53.0, 3.85, 8.0), step: 6, stage: 'loading', title: '6. ELEVATOR HIGH-LOADER NAIK (3.85m)', text: '[PALET 3] Platform elevator mengangkat ULD 3 setinggi pintu pesawat (3.85m)', subtext: 'ULD 3 siap didorong masuk melengkapi seluruh muatan GA-882', isUld: true, isElevating: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(57.5, 3.85, 8.0), step: 6, stage: 'loading', title: '6. TRANSFER JEMBATAN DOCKING', text: '[PALET 3] ULD 3 meluncur di jembatan penghubung High-Loader ke pesawat', subtext: 'Roller bermotor PDU mendorong kontainer melintasi jembatan docking', isUld: true, isHighLoaderBridge: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(61.15, 3.85, 8.0), step: 6, stage: 'loading', title: '6. MELUNCUR MASUK PINTU PALKA', text: '[PALET 3] ULD 3 meluncur melewati jembatan transfer masuk ke Boeing 777F', subtext: 'Roller bermotor mendorong ULD 3 ke kompartemen belakang palka', isUld: true, isLoaded: true, color: '#BAE9F4' },
+            { pos: new THREE.Vector3(63.8, 3.85, 4.8), step: 6, stage: 'loading', title: '6. DIMUAT KE BOEING 777F (DEPARTED)', text: '[PALET 3] ULD 3 terkunci aman di palka belakang Boeing 777F!', subtext: '3/3 ULD Selesai Dimuat! e-Loadsheet final valid. Siap lepas landas!', isUld: true, isLoaded: true, color: '#BAE9F4' }
         ];
     }
 }
@@ -5772,14 +5772,14 @@ function setTruckSource(truckId) {
             btnSusp.classList.add('bg-rose-600', 'text-white', 'shadow-lg');
         }
         if (btnNorm) {
-            btnNorm.classList.remove('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.remove('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.add('bg-white/10', 'text-slate-300');
         }
         if (lblEnd) lblEnd.textContent = 'Karantina';
     } else {
         currentScenario = 'normal';
         if (btnNorm) {
-            btnNorm.classList.add('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.add('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.remove('bg-white/10', 'text-slate-300');
         }
         if (btnSusp) {
@@ -5810,7 +5810,7 @@ function updateTruckButtonUI() {
     const btnAll = document.getElementById('btn-truck-all');
     if (btnAll) {
         if (currentTruckMode === 'all') {
-            btnAll.className = 'w-full py-1.5 px-2 mb-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-[10px] border border-emerald-400 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-900/40 transition-all ring-2 ring-emerald-400/50 hover:brightness-110';
+            btnAll.className = 'w-full py-1.5 px-2 mb-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-blue-600 text-white font-black text-[10px] border border-emerald-400 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-900/40 transition-all ring-2 ring-emerald-400/50 hover:brightness-110';
             const badgeSpan = btnAll.querySelector('span:last-child');
             if (badgeSpan) badgeSpan.textContent = 'AKTIF';
         } else {
@@ -5825,7 +5825,7 @@ function updateTruckButtonUI() {
         if (t === 3 && currentTruckMode === 3) {
             btn.className = 'py-1 px-1 rounded bg-rose-600 text-white font-bold border border-rose-400 text-center transition-all truncate shadow-sm ring-1 ring-rose-300';
         } else if (currentTruckMode === t) {
-            btn.className = 'py-1 px-1 rounded bg-[#0CA1AF] text-white font-bold border border-teal-400 text-center transition-all truncate shadow-sm ring-1 ring-teal-300';
+            btn.className = 'py-1 px-1 rounded bg-[#1E4E79] text-white font-bold border border-sky-400 text-center transition-all truncate shadow-sm ring-1 ring-sky-300';
         } else {
             btn.className = 'py-1 px-1 rounded bg-white/10 hover:bg-white/20 text-white/70 hover:text-white border border-white/10 text-center transition-all truncate';
         }
@@ -5833,7 +5833,7 @@ function updateTruckButtonUI() {
     const btnAuto = document.getElementById('btn-truck-auto');
     if (btnAuto) {
         if (currentTruckMode === 'auto') {
-            btnAuto.className = 'py-1 px-1 rounded bg-teal-600 text-white font-bold border border-teal-400 text-center transition-all truncate shadow-sm ring-1 ring-teal-300';
+            btnAuto.className = 'py-1 px-1 rounded bg-blue-600 text-white font-bold border border-sky-400 text-center transition-all truncate shadow-sm ring-1 ring-sky-300';
         } else {
             btnAuto.className = 'py-1 px-1 rounded bg-white/10 hover:bg-white/20 text-white/70 hover:text-white border border-white/10 text-center transition-all truncate';
         }
@@ -5850,7 +5850,7 @@ function updateTruckButtonUI() {
             }
         } else if (currentTruckMode === 'auto') {
             badge.textContent = `Rotasi (Truk ${currentTruckNum})`;
-            badge.className = 'text-[9px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-bold border border-teal-500/40';
+            badge.className = 'text-[9px] px-1.5 py-0.5 rounded bg-blue-500/20 text-sky-300 font-bold border border-blue-500/40';
         } else if (currentTruckMode === 3) {
             badge.textContent = 'Truk 3 (Suspect → Karantina)';
             badge.className = 'text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/40 animate-pulse';
@@ -5880,7 +5880,7 @@ function setScenario(scen) {
             btnSusp.classList.add('bg-rose-600', 'text-white', 'shadow-lg');
         }
         if (btnNorm) {
-            btnNorm.classList.remove('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.remove('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.add('bg-white/10', 'text-slate-300');
         }
         if (lblEnd) lblEnd.textContent = 'Karantina';
@@ -5896,7 +5896,7 @@ function setScenario(scen) {
         }
     } else {
         if (btnNorm) {
-            btnNorm.classList.add('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.add('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.remove('bg-white/10', 'text-slate-300');
         }
         if (btnSusp) {
@@ -5944,7 +5944,7 @@ function simulateTruckQuarantine(truckNum = 3) {
         btnSusp.classList.add('bg-rose-600', 'text-white', 'shadow-lg');
     }
     if (btnNorm) {
-        btnNorm.classList.remove('bg-[#0CA1AF]', 'text-white');
+        btnNorm.classList.remove('bg-[#1E4E79]', 'text-white');
         btnNorm.classList.add('bg-white/10', 'text-slate-300');
     }
     if (lblEnd) lblEnd.textContent = 'Karantina';
@@ -6132,7 +6132,7 @@ function applyCargoFromDb(cargoId) {
 
     // Update Floating HUD Billboard di atas paket
     if (cargoHud) {
-        const hudColor = isSuspect ? '#EF4444' : '#0CA1AF';
+        const hudColor = isSuspect ? '#EF4444' : '#1E4E79';
         const hudTitle = isSuspect ? `⚠️ ANOMALI: ${c.awb_number}` : `📦 KARGO: ${c.awb_number}`;
         const hudSub = `${c.description} — ${c.truck_plate || 'Truk ' + tNum}`;
         updateCargoHudText(hudTitle, hudSub, hudColor);
@@ -6163,13 +6163,13 @@ function applyCargoFromDb(cargoId) {
             btnSusp.classList.add('bg-rose-600', 'text-white', 'shadow-lg');
         }
         if (btnNorm) {
-            btnNorm.classList.remove('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.remove('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.add('bg-white/10', 'text-slate-300');
         }
         if (lblEnd) lblEnd.textContent = 'Karantina';
     } else {
         if (btnNorm) {
-            btnNorm.classList.add('bg-[#0CA1AF]', 'text-white');
+            btnNorm.classList.add('bg-[#1E4E79]', 'text-white');
             btnNorm.classList.remove('bg-white/10', 'text-slate-300');
         }
         if (btnSusp) {
@@ -6719,7 +6719,7 @@ function toggleFollowCamera() {
     if (btn1) btn1.classList.toggle('active', followCargoCam);
     const btn2 = document.getElementById('btn-follow-cargo-card');
     if (btn2) {
-        btn2.classList.toggle('bg-[#0CA1AF]', followCargoCam);
+        btn2.classList.toggle('bg-[#1E4E79]', followCargoCam);
         btn2.classList.toggle('text-white', followCargoCam);
     }
     if (followCargoCam) {
@@ -6951,8 +6951,8 @@ function openInspector(st) {
     updateInspectorCollapseState();
 
     // Feedback visual halus saat konten tahap diperbarui
-    card.style.borderColor = 'rgba(12, 161, 175, 0.8)';
-    card.style.boxShadow = '0 0 16px rgba(12, 161, 175, 0.35)';
+    card.style.borderColor = 'rgba(0, 123, 255, 0.8)';
+    card.style.boxShadow = '0 0 16px rgba(0, 123, 255, 0.35)';
     setTimeout(() => {
         card.style.borderColor = '';
         card.style.boxShadow = '';
@@ -7060,12 +7060,12 @@ function setSpeed(spd) {
     flowVelocity = spd;
     ['spd-1', 'spd-2', 'spd-4'].forEach(id => {
         const btn = document.getElementById(id);
-        btn.classList.remove('bg-[#0CA1AF]', 'text-white');
+        btn.classList.remove('bg-[#1E4E79]', 'text-white');
         btn.classList.add('text-white/70');
     });
     const act = document.getElementById(`spd-${spd}`);
     if (act) {
-        act.classList.add('bg-[#0CA1AF]', 'text-white');
+        act.classList.add('bg-[#1E4E79]', 'text-white');
         act.classList.remove('text-white/70');
     }
 }

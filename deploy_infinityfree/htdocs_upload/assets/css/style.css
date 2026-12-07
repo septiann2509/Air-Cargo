@@ -1,14 +1,19 @@
-/* assets/css/style.css — InJourney Airports Design System (Teal & Navy Concept) */
+/* assets/css/style.css — Pastel Harmony Palette (#FFDCA9, #BAE9F4, #F7F7ED, #A1D0F7) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 :root {
-    --primary: #087F8A;        /* InJourney Dark Teal */
-    --primary-light: #0CA1AF;  /* InJourney Brand Teal */
-    --accent: #04AFBF;         /* InJourney Cyan Button */
-    --primary-dark: #014D54;   /* InJourney Deep Sea Cyan */
-    --navy: #0D1C42;           /* InJourney Deep Navy */
-    --navy-dark: #081126;      /* InJourney Canvas Dark */
-    --card-bg: #0D1C42;
+    --pastel-peach: #FFDCA9;   /* Soft Warm Peach */
+    --pastel-aqua: #BAE9F4;    /* Dreamy Pastel Aqua */
+    --pastel-cream: #F7F7ED;   /* Warm Cream Ivory */
+    --pastel-sky: #A1D0F7;     /* Soft Pastel Sky Blue */
+    --ink-navy: #0F2942;       /* High-Contrast Deep Slate Navy */
+    --ink-blue: #1E4E79;       /* Readable Accent Blue */
+    --primary: #1E4E79;
+    --primary-light: #A1D0F7;
+    --accent: #BAE9F4;
+    --navy: #0F2942;
+    --navy-dark: #0A1B2E;
+    --card-bg: #FFFFFF;
 }
 
 body {
@@ -19,128 +24,179 @@ body {
     font-family: 'JetBrains Mono', monospace;
 }
 
-/* Glassmorphism effects tuned to InJourney Navy & Teal */
+/* Pastel Frosted Glassmorphism */
 .glass-panel {
-    background: rgba(13, 28, 66, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(12, 161, 175, 0.22);
+    background: linear-gradient(145deg, rgba(15, 41, 66, 0.90) 0%, rgba(22, 56, 88, 0.86) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(186, 233, 244, 0.35);
 }
 
 .glass-panel-light {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 247, 237, 0.90) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(161, 208, 247, 0.65);
 }
 
 .glass-card {
-    background: linear-gradient(135deg, rgba(12, 161, 175, 0.08) 0%, rgba(13, 28, 66, 0.6) 100%);
-    border: 1px solid rgba(12, 161, 175, 0.18);
-    box-shadow: 0 8px 32px 0 rgba(8, 17, 38, 0.35);
+    background: linear-gradient(135deg, rgba(161, 208, 247, 0.25) 0%, rgba(247, 247, 237, 0.25) 55%, rgba(255, 220, 169, 0.25) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 12px 32px 0 rgba(15, 41, 66, 0.12);
 }
 
-/* InJourney Glowing Animations */
+/* Pastel Cream-White Card Surface */
+.aero-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.97) 0%, rgba(247, 247, 237, 0.86) 60%, rgba(186, 233, 244, 0.32) 100%);
+    border: 1px solid rgba(161, 208, 247, 0.70);
+    box-shadow: 0 10px 30px -10px rgba(30, 78, 121, 0.12), 0 2px 6px rgba(15, 41, 66, 0.04);
+    transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.aero-card:hover {
+    border-color: rgba(161, 208, 247, 1);
+    box-shadow: 0 18px 38px -12px rgba(30, 78, 121, 0.20), 0 4px 12px rgba(255, 220, 169, 0.30);
+}
+
+/* Text Gradient Accent */
+.aero-text-gradient {
+    background: linear-gradient(125deg, #0F2942 0%, #1E4E79 55%, #2B6CB0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.aero-text-gradient-light {
+    background: linear-gradient(125deg, #BAE9F4 0%, #F7F7ED 52%, #FFDCA9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Soft Luminous Animations */
 @keyframes pulse-glow {
     0%, 100% {
-        box-shadow: 0 0 15px rgba(4, 175, 191, 0.4);
+        box-shadow: 0 0 16px rgba(161, 208, 247, 0.55);
     }
     50% {
-        box-shadow: 0 0 30px rgba(4, 175, 191, 0.8);
+        box-shadow: 0 0 28px rgba(255, 220, 169, 0.75);
     }
 }
 
 .glow-active {
-    animation: pulse-glow 2s infinite ease-in-out;
+    animation: pulse-glow 2.2s infinite ease-in-out;
 }
 
-/* InJourney Link Underline */
+@keyframes float-slow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+}
+
+.aero-float {
+    animation: float-slow 5s ease-in-out infinite;
+}
+
+/* Link Underline */
 .link-underline {
     border-bottom-width: 0;
-    background-image: linear-gradient(transparent, transparent), linear-gradient(#04AFBF, #04AFBF);
+    background-image: linear-gradient(transparent, transparent), linear-gradient(#A1D0F7, #FFDCA9);
     background-size: 0 2px;
     background-position: 0 100%;
     background-repeat: no-repeat;
     transition: background-size .35s ease-in-out;
 }
 .link-underline-black {
-    background-image: linear-gradient(transparent, transparent), linear-gradient(#000, #000);
+    background-image: linear-gradient(transparent, transparent), linear-gradient(#0F2942, #0F2942);
 }
-.link-underline-teal {
-    background-image: linear-gradient(transparent, transparent), linear-gradient(#087f8a, #087f8a);
-}
-.link-underline-white {
-    background-image: linear-gradient(transparent, transparent), linear-gradient(#fff, #fff);
+.link-underline-teal, .link-underline-blue {
+    background-image: linear-gradient(transparent, transparent), linear-gradient(#1E4E79, #A1D0F7);
 }
 .link-underline:hover {
     background-size: 100% 2px;
     background-position: 0 100%;
 }
 
-/* InJourney Gradients */
-.bg-injourney-gradient {
-    background: linear-gradient(96.84deg, #0ca1af 17.89%, #087f8a 44.05%, #014d54 91.57%);
+/* Core 4-Color Pastel Multi-Stop Gradients (#A1D0F7 -> #BAE9F4 -> #F7F7ED -> #FFDCA9) */
+.bg-injourney-gradient,
+.bg-aero-gradient {
+    background: linear-gradient(110deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%);
 }
 .bg-footer-gradient {
-    background: linear-gradient(to right, #0CA1AF, #087F8A, #014D54);
+    background: linear-gradient(125deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 72%, #FFDCA9 100%);
 }
-.bg-teal-gradient {
-    background: linear-gradient(135deg, #04AFBF 0%, #087F8A 100%);
+.bg-teal-gradient,
+.bg-blue-gradient {
+    background: linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 55%, #FFDCA9 100%);
 }
 .bg-navy-gradient {
-    background: linear-gradient(135deg, #0D1C42 0%, #081126 100%);
+    background: linear-gradient(135deg, #1E4E79 0%, #0F2942 100%);
+}
+.bg-white-blue-gradient {
+    background: linear-gradient(155deg, #F7F7ED 0%, #BAE9F4 55%, #A1D0F7 100%);
 }
 
-/* InJourney Buttons */
-.btn-injourney {
-    background: linear-gradient(135deg, #04AFBF 0%, #087F8A 100%);
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: 0 4px 14px 0 rgba(8, 127, 138, 0.35);
-    transition: all 0.2s ease-in-out;
+/* 4-Corner Dreamy Mesh Banner matching reference (#A1D0F7, #BAE9F4, #F7F7ED, #FFDCA9) */
+.bg-sexy-blue-mesh {
+    background-color: #BAE9F4;
+    background-image:
+        radial-gradient(circle at 10% 10%, rgba(161, 208, 247, 0.95) 0%, transparent 55%),
+        radial-gradient(circle at 90% 12%, rgba(186, 233, 244, 0.95) 0%, transparent 55%),
+        radial-gradient(circle at 12% 90%, rgba(255, 220, 169, 0.96) 0%, transparent 58%),
+        radial-gradient(circle at 90% 88%, rgba(186, 233, 244, 0.95) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, rgba(247, 247, 237, 0.85) 0%, transparent 65%),
+        linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 42%, #F7F7ED 74%, #FFDCA9 100%);
 }
-.btn-injourney:hover {
-    background: linear-gradient(135deg, #0CA1AF 0%, #04AFBF 100%);
-    box-shadow: 0 6px 20px 0 rgba(12, 161, 175, 0.45);
+
+/* Pastel Gradient Buttons with High-Contrast Navy Text */
+.btn-injourney,
+.btn-aero {
+    background: linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 52%, #FFDCA9 100%);
+    color: #0F2942;
+    font-weight: 800;
+    box-shadow: 0 6px 18px 0 rgba(30, 78, 121, 0.18);
+    transition: all 0.25s ease-in-out;
+}
+.btn-injourney:hover,
+.btn-aero:hover {
+    background: linear-gradient(135deg, #8EC5F5 0%, #A9E2F0 52%, #FFD08C 100%);
+    box-shadow: 0 10px 24px 0 rgba(30, 78, 121, 0.26);
     transform: translateY(-1px);
 }
 
 .hero-title-shadow {
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.85);
+    text-shadow: 0 3px 16px rgba(10, 27, 46, 0.88), 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 .hero-desc-shadow {
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 1px 2px rgba(0, 0, 0, 0.85);
+    text-shadow: 0 2px 8px rgba(10, 27, 46, 0.82), 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
-/* Custom Scrollbar in InJourney Teal */
+/* Custom Scrollbar in Pastel Sky-to-Peach */
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: #081126;
+    background: #F7F7ED;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #087F8A;
-    border-radius: 4px;
+    background: linear-gradient(180deg, #A1D0F7 0%, #BAE9F4 55%, #FFDCA9 100%);
+    border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #0CA1AF;
+    background: linear-gradient(180deg, #1E4E79 0%, #A1D0F7 100%);
 }
 
 /* Barcode visualization stripe */
 .barcode-stripe {
     background: repeating-linear-gradient(
         90deg,
-        #000,
-        #000 2px,
+        #0F2942,
+        #0F2942 2px,
         #fff 2px,
         #fff 5px,
-        #000 5px,
-        #000 9px,
+        #0F2942 5px,
+        #0F2942 9px,
         #fff 9px,
         #fff 11px
     );
@@ -148,11 +204,11 @@ body {
 
 /* JSON Code syntax coloring simulation */
 .code-container {
-    background: #060d1d;
-    border: 1px solid #162a52;
-    border-radius: 0.5rem;
+    background: linear-gradient(160deg, #0A1B2E 0%, #0F2942 100%);
+    border: 1px solid rgba(161, 208, 247, 0.35);
+    border-radius: 0.75rem;
     padding: 1rem;
-    color: #e2e8f0;
+    color: #F7F7ED;
     overflow-x: auto;
 }
 
@@ -168,7 +224,7 @@ body {
     .print-only {
         display: block !important;
     }
-    .glass-panel, .glass-card {
+    .glass-panel, .glass-card, .aero-card {
         background: none !important;
         border: 1px solid #ccc !important;
         box-shadow: none !important;
@@ -179,24 +235,28 @@ body {
 }
 
 /* ==========================================================================
-   Batik Canvas & InJourney Cultural Motif System
+   Dreamy Pastel Mesh Canvas System (#FFDCA9, #BAE9F4, #F7F7ED, #A1D0F7)
    ========================================================================== */
-.bg-batik-canvas {
-    background-color: #F8FAFC !important;
-    background-image: 
-        radial-gradient(circle at 10% 10%, rgba(12, 161, 175, 0.08) 0%, transparent 45%),
-        radial-gradient(circle at 90% 90%, rgba(8, 127, 138, 0.06) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(1, 77, 84, 0.03) 0%, transparent 65%) !important;
-    background-size: cover, cover, cover !important;
-    background-repeat: no-repeat, no-repeat, no-repeat !important;
+.bg-batik-canvas,
+.bg-aero-canvas {
+    background-color: #F7F7ED !important;
+    background-image:
+        radial-gradient(circle at 8% 6%, rgba(161, 208, 247, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 92% 10%, rgba(186, 233, 244, 0.50) 0%, transparent 48%),
+        radial-gradient(circle at 10% 92%, rgba(255, 220, 169, 0.52) 0%, transparent 50%),
+        radial-gradient(circle at 90% 90%, rgba(186, 233, 244, 0.48) 0%, transparent 48%),
+        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.85) 0%, rgba(247, 247, 237, 0.75) 55%, transparent 80%),
+        linear-gradient(135deg, #F7F7ED 0%, #FFFFFF 45%, #EBF8FC 100%) !important;
+    background-size: cover !important;
+    background-repeat: no-repeat !important;
     background-attachment: fixed !important;
 }
 
 .bg-batik-light {
-    background-color: #F8FAFC !important;
-    background-image: 
-        radial-gradient(circle at 20% 15%, rgba(12, 161, 175, 0.12) 0%, transparent 45%),
-        radial-gradient(circle at 80% 85%, rgba(8, 127, 138, 0.15) 0%, transparent 50%),
+    background-color: #F7F7ED !important;
+    background-image:
+        radial-gradient(circle at 20% 15%, rgba(161, 208, 247, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(255, 220, 169, 0.35) 0%, transparent 50%),
         url('../img/injourney/batik_kawung_light.svg') !important;
     background-size: cover, cover, 60px 60px !important;
     background-repeat: no-repeat, no-repeat, repeat !important;
@@ -221,9 +281,5 @@ body {
 }
 
 .batik-card-glow {
-    box-shadow: 0 25px 60px -15px rgba(1, 77, 84, 0.5), 0 0 35px 0 rgba(12, 161, 175, 0.25) !important;
+    box-shadow: 0 25px 60px -15px rgba(30, 78, 121, 0.25), 0 0 35px 0 rgba(161, 208, 247, 0.35) !important;
 }
-
-
-
-

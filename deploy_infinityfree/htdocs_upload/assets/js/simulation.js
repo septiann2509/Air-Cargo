@@ -179,7 +179,7 @@ function renderEmptySimulationState(targetSystem = null) {
     }
     const actionWrap = document.getElementById('stageActionButtons');
     if (actionWrap) {
-        actionWrap.innerHTML = `<a href="cargo_input.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] text-white font-bold text-xs shadow-md flex items-center gap-2">
+        actionWrap.innerHTML = `<a href="cargo_input.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md flex items-center gap-2">
             <i class="fa-solid fa-plus"></i><span>Input Kargo Baru</span>
         </a>`;
     }
@@ -233,8 +233,8 @@ function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
                     text: res.message,
                     icon: 'error',
                     background: '#ffffff',
-                    color: '#0D1C42',
-                    confirmButtonColor: '#087F8A',
+                    color: '#0F2942',
+                    confirmButtonColor: '#1E4E79',
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
                 });
             }
@@ -245,7 +245,7 @@ function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
 function renderCargoHeader(c) {
     document.getElementById('card-awb').textContent = c.awb_number;
     document.getElementById('card-sscc').textContent = c.sscc;
-    document.getElementById('card-shipper').innerHTML = `<strong class="text-[#0D1C42]">${c.shipper}</strong> &rarr; <span class="text-slate-600">${c.consignee}</span>`;
+    document.getElementById('card-shipper').innerHTML = `<strong class="text-[#0F2942]">${c.shipper}</strong> &rarr; <span class="text-slate-600">${c.consignee}</span>`;
     document.getElementById('card-commodity').textContent = `${c.commodity_type} (${c.quantity} koli)`;
     
     const actWt = c.actual_weight_kg ? `${parseFloat(c.actual_weight_kg).toFixed(1)} kg` : 'Belum Ditimbang';
@@ -270,7 +270,7 @@ function renderCargoHeader(c) {
         badge.className += 'bg-rose-50 text-rose-700 border border-rose-300 animate-pulse';
     } else {
         badge.textContent = c.status;
-        badge.className += 'bg-teal-50 text-[#087F8A] border border-teal-200';
+        badge.className += 'bg-sky-50 text-[#1E4E79] border border-sky-200';
     }
 
     // e-Label info
@@ -301,7 +301,7 @@ function updateStepperState(completedStage, status) {
             badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-300 font-bold animate-pulse';
         } else {
             badge.textContent = `Tahap Kargo Saat Ini: ${currentStage} (${status})`;
-            badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-teal-50 text-[#087F8A] border border-teal-200 font-bold';
+            badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold';
         }
     }
 
@@ -331,11 +331,11 @@ function updateStepperState(completedStage, status) {
                 if (title) title.className = 'text-[11px] font-bold text-rose-700 leading-snug';
                 btn.className += 'border-rose-300 bg-rose-50 shadow-sm';
             } else {
-                circle.className = 'w-6 h-6 rounded-full bg-gradient-to-tr from-[#0CA1AF] to-[#087F8A] text-white text-xs font-bold flex items-center justify-center font-mono ring-4 ring-teal-100 shadow-sm';
+                circle.className = 'w-6 h-6 rounded-full bg-gradient-to-tr from-[#A1D0F7] to-[#1E4E79] text-white text-xs font-bold flex items-center justify-center font-mono ring-4 ring-sky-100 shadow-sm';
                 circle.textContent = s;
-                if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-[#087F8A] text-xs`;
-                if (title) title.className = 'text-[11px] font-extrabold text-[#0D1C42] leading-snug';
-                btn.className += 'border-[#0CA1AF] bg-teal-50/40 shadow-sm';
+                if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-[#1E4E79] text-xs`;
+                if (title) title.className = 'text-[11px] font-extrabold text-[#0F2942] leading-snug';
+                btn.className += 'border-[#A1D0F7] bg-sky-50/40 shadow-sm';
             }
         } else {
             // Belum dicapai (Tahap Mendatang)
@@ -358,9 +358,9 @@ function selectStageView(stage) {
         const btn = document.getElementById(`step-btn-${s}`);
         if (btn) {
             if (s === stage) {
-                btn.classList.add('ring-2', 'ring-[#087F8A]');
+                btn.classList.add('ring-2', 'ring-[#1E4E79]');
             } else {
-                btn.classList.remove('ring-2', 'ring-[#087F8A]');
+                btn.classList.remove('ring-2', 'ring-[#1E4E79]');
             }
         }
     }
@@ -397,7 +397,7 @@ function selectStageView(stage) {
             badge.textContent = (currentCargoData && currentCargoData.status === 'SUSPECT') ? 'Status: Kargo Diblokir' : 'Status: Tahap Aktif';
             badge.className = (currentCargoData && currentCargoData.status === 'SUSPECT') 
                 ? 'text-xs px-3 py-1 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-300 animate-pulse'
-                : 'text-xs px-3 py-1 rounded-full font-bold bg-teal-50 text-[#087F8A] border border-teal-200';
+                : 'text-xs px-3 py-1 rounded-full font-bold bg-sky-50 text-[#1E4E79] border border-sky-200';
         } else {
             badge.textContent = 'Status: Menunggu Tahap Sebelumnya';
             badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-500 border border-slate-200';
@@ -414,9 +414,9 @@ function selectStageView(stage) {
         const qBtn = document.getElementById(`quick-stage-${s}`);
         if (qBtn) {
             if (s === stage) {
-                qBtn.className = 'w-7 h-7 rounded-lg bg-[#087F8A] text-white font-black text-[11px] shadow-sm flex items-center justify-center';
+                qBtn.className = 'w-7 h-7 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-black text-[11px] shadow-sm flex items-center justify-center';
             } else {
-                qBtn.className = 'w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-teal-50 hover:border-teal-300 hover:text-[#087F8A] font-bold text-slate-700 transition-all flex items-center justify-center text-[11px]';
+                qBtn.className = 'w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center text-[11px]';
             }
         }
     }
@@ -450,19 +450,19 @@ function renderStageGraphic(stage) {
         wrap.innerHTML = `
             <div class="flex items-center justify-center space-x-6">
                 <div class="text-center">
-                    <div class="w-16 h-16 rounded-2xl bg-white border border-teal-200 flex items-center justify-center text-3xl text-[#087F8A] mb-2 shadow-md">
+                    <div class="w-16 h-16 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-3xl text-[#1E4E79] mb-2 shadow-md">
                         <i class="fa-solid fa-truck"></i>
                     </div>
-                    <span class="text-xs font-mono font-bold text-[#0D1C42]">${c.truck_plate || 'B 9482 KXT'}</span>
+                    <span class="text-xs font-mono font-bold text-[#0F2942]">${c.truck_plate || 'B 9482 KXT'}</span>
                     <span class="text-[10px] text-slate-500 block font-medium">${c.driver_name || 'Supir Terdaftar'}</span>
                 </div>
                 <div class="flex flex-col items-center">
                     <span class="text-[10px] text-emerald-600 font-mono font-bold mb-1">Time-Slot Booked</span>
-                    <i class="fa-solid fa-arrow-right-long text-[#087F8A] text-xl animate-pulse"></i>
+                    <i class="fa-solid fa-arrow-right-long text-[#1E4E79] text-xl animate-pulse"></i>
                     <span class="text-[9px] text-slate-500 font-medium">TAS Auto Gate</span>
                 </div>
                 <div class="text-center">
-                    <div class="w-16 h-16 rounded-2xl bg-white border border-teal-200 flex items-center justify-center text-3xl text-[#087F8A] mb-2 shadow-md">
+                    <div class="w-16 h-16 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-3xl text-[#1E4E79] mb-2 shadow-md">
                         <i class="fa-solid fa-warehouse"></i>
                     </div>
                     <span class="text-xs font-mono font-bold text-emerald-700">${c.dock_slot || 'DOCK-02'}</span>
@@ -473,9 +473,9 @@ function renderStageGraphic(stage) {
     } else if (stage === 2) {
         wrap.innerHTML = `
             <div class="flex flex-col items-center justify-center">
-                <div class="relative w-80 h-16 rounded-xl bg-white border-2 border-[#0CA1AF] flex items-center justify-between px-4 overflow-hidden mb-3 shadow-md">
-                    <div class="absolute inset-x-0 h-0.5 bg-[#0CA1AF] shadow-[0_0_10px_#0CA1AF] animate-pulse"></div>
-                    <div class="flex items-center space-x-2 text-[#087F8A] text-xs font-bold">
+                <div class="relative w-80 h-16 rounded-xl bg-white border-2 border-[#A1D0F7] flex items-center justify-between px-4 overflow-hidden mb-3 shadow-md">
+                    <div class="absolute inset-x-0 h-0.5 bg-[#A1D0F7] shadow-[0_0_10px_#A1D0F7] animate-pulse"></div>
+                    <div class="flex items-center space-x-2 text-[#1E4E79] text-xs font-bold">
                         <i class="fa-solid fa-barcode text-lg"></i>
                         <span>RFID UHF Antenna (865MHz)</span>
                     </div>
@@ -483,7 +483,7 @@ function renderStageGraphic(stage) {
                 </div>
                 <div class="flex items-center space-x-3 text-xs font-mono">
                     <span class="text-slate-500 font-medium">Captured SSCC:</span>
-                    <span class="text-[#087F8A] font-bold bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-sm">${c.sscc}</span>
+                    <span class="text-[#1E4E79] font-bold bg-white px-2.5 py-1 rounded-lg border border-sky-200 shadow-sm">${c.sscc}</span>
                 </div>
             </div>
         `;
@@ -494,15 +494,15 @@ function renderStageGraphic(stage) {
                     <div class="w-14 h-14 rounded-2xl bg-white border border-gray-200 flex items-center justify-center text-2xl text-slate-700 mb-1 shadow-sm">
                         <i class="fa-solid fa-file-invoice"></i>
                     </div>
-                    <span class="text-[11px] font-mono text-[#087F8A] font-bold">${c.awb_number}</span>
+                    <span class="text-[11px] font-mono text-[#1E4E79] font-bold">${c.awb_number}</span>
                     <span class="text-[10px] text-slate-500 block font-medium">Digital e-AWB</span>
                 </div>
-                <i class="fa-solid fa-arrows-rotate text-[#087F8A] text-xl animate-spin" style="animation-duration: 6s;"></i>
+                <i class="fa-solid fa-arrows-rotate text-[#1E4E79] text-xl animate-spin" style="animation-duration: 6s;"></i>
                 <div class="text-center">
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-teal-200 flex items-center justify-center text-2xl text-[#087F8A] mb-1 shadow-sm">
+                    <div class="w-14 h-14 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-2xl text-[#1E4E79] mb-1 shadow-sm">
                         <i class="fa-solid fa-server"></i>
                     </div>
-                    <span class="text-[11px] font-bold text-[#0D1C42]">CMS Central</span>
+                    <span class="text-[11px] font-bold text-[#0F2942]">CMS Central</span>
                     <span class="text-[10px] text-emerald-700 font-semibold block">AWB MATCHED</span>
                 </div>
             </div>
@@ -546,7 +546,7 @@ function renderStageGraphic(stage) {
                             <i class="fa-solid ${iconCls}"></i>
                         </div>
                         <div class="text-left">
-                            <div class="text-xs font-bold text-[#0D1C42]">Dual-View 320kV Sinar-X + Hybrid AI Agent</div>
+                            <div class="text-xs font-bold text-[#0F2942]">Dual-View 320kV Sinar-X + Hybrid AI Agent</div>
                             <div class="text-[10px] ${statusColor}">${statusText}</div>
                         </div>
                     </div>
@@ -567,9 +567,9 @@ function renderStageGraphic(stage) {
 
         wrap.innerHTML = `
             <div class="flex flex-col items-center justify-center">
-                <div class="p-4 rounded-2xl bg-[#0D1C42] border border-slate-700 flex items-center space-x-6 shadow-xl">
+                <div class="p-4 rounded-2xl bg-[#0F2942] border border-slate-700 flex items-center space-x-6 shadow-xl">
                     <div class="text-center">
-                        <span class="text-[9px] text-teal-300 uppercase tracking-widest block font-bold">Smart Floor Scale 15T</span>
+                        <span class="text-[9px] text-sky-300 uppercase tracking-widest block font-bold">Smart Floor Scale 15T</span>
                         <div class="text-3xl font-black text-amber-400 font-mono tracking-wider mt-0.5">
                             ${actual.toFixed(1)} <span class="text-sm text-slate-300">KG</span>
                         </div>
@@ -598,13 +598,13 @@ function renderStageGraphic(stage) {
 
         wrap.innerHTML = `
             <div class="flex items-center justify-center space-x-6">
-                <div class="w-16 h-16 rounded-xl bg-white border border-teal-200 flex items-center justify-center text-3xl ${isOverload ? 'text-rose-600' : 'text-[#087F8A]'} shadow-md">
+                <div class="w-16 h-16 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-3xl ${isOverload ? 'text-rose-600' : 'text-[#1E4E79]'} shadow-md">
                     <i class="fa-solid ${isOverload ? 'fa-triangle-exclamation' : 'fa-boxes-packing'}"></i>
                 </div>
                 <div class="text-left text-xs space-y-0.5">
                     <div class="flex items-center gap-2">
-                        <span class="font-black text-[#0D1C42] font-mono text-sm">${c.uld_code || 'AKE-12345-GA'}</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isOverload ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-teal-50 text-[#087F8A] border border-teal-200'}">
+                        <span class="font-black text-[#0F2942] font-mono text-sm">${c.uld_code || 'AKE-12345-GA'}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isOverload ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-sky-50 text-[#1E4E79] border border-sky-200'}">
                             ${isOverload ? 'OVERLOAD AKE' : 'AKE / LD3'}
                         </span>
                     </div>
@@ -623,10 +623,10 @@ function renderStageGraphic(stage) {
         const uldName = c.uld_code || 'AKE-12345-GA';
         wrap.innerHTML = `
             <div class="flex flex-col items-center justify-center text-center">
-                <div class="w-16 h-16 rounded-2xl ${isFlightLoaded ? 'bg-gradient-to-tr from-emerald-500 to-teal-600 shadow-emerald-500/30' : 'bg-gradient-to-tr from-[#04AFBF] to-[#087F8A] shadow-teal-500/25'} flex items-center justify-center text-3xl text-white mb-2 shadow-lg">
+                <div class="w-16 h-16 rounded-2xl ${isFlightLoaded ? 'bg-gradient-to-tr from-emerald-500 to-sky-600 shadow-emerald-500/30' : 'bg-gradient-to-tr from-[#BAE9F4] to-[#1E4E79] shadow-sky-500/25'} flex items-center justify-center text-3xl text-white mb-2 shadow-lg">
                     <i class="fa-solid ${isFlightLoaded ? 'fa-plane-circle-check' : 'fa-plane-departure'}"></i>
                 </div>
-                <span class="text-sm font-extrabold text-[#0D1C42]">${escapeHtml(flightNum)} (Garuda Indonesia Cargo) &bull; ${escapeHtml(uldName)}</span>
+                <span class="text-sm font-extrabold text-[#0F2942]">${escapeHtml(flightNum)} (Garuda Indonesia Cargo) &bull; ${escapeHtml(uldName)}</span>
                 ${isFlightLoaded
                     ? `<span class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-300 font-bold">
                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
@@ -666,12 +666,12 @@ function renderStageActionButtons(stage) {
                         <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">CLEARED</span>
                     </div>
                 </div>
-                <button onclick="selectStageView(5)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="selectStageView(5)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-scale-balanced mr-2 text-sm"></i>
                     <span>Lanjut ke Tahap 5 (Penimbangan Smart Scale)</span>
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
                 </button>
-                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap 3</span>
                 </button>
@@ -683,7 +683,7 @@ function renderStageActionButtons(stage) {
                     <span class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600 animate-pulse"></i> AI Agent AVSEC Memblokir Kargo (SUSPECT Otonom) &mdash; Dikunci di Ruang Khusus Karantina Zone 3B</span>
                     <span class="text-[10px] bg-rose-200/80 px-2 py-0.5 rounded font-mono font-bold text-rose-800">VAULT LOCKOUT</span>
                 </div>
-                <button onclick="executeStageAction(4, 'RELEASE')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="executeStageAction(4, 'RELEASE')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-user-shield mr-1.5"></i>
                     <span>Pemeriksaan Fisik Sekunder (ETD) &rarr; Rilis CLEARED</span>
                 </button>
@@ -691,7 +691,7 @@ function renderStageActionButtons(stage) {
                     <i class="fa-solid fa-truck-arrow-right mr-1.5 text-amber-400"></i>
                     <span>Tolak &amp; Kembalikan Kargo ke Truk Semula</span>
                 </button>
-                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap 3</span>
                 </button>
@@ -703,7 +703,7 @@ function renderStageActionButtons(stage) {
                     <span class="font-bold"><i class="fa-solid fa-truck-arrow-right mr-1.5 text-slate-600"></i> Kargo Ditolak di AVSEC &amp; Telah Dikembalikan ke Armada Truk Semula (${escapeHtml(c.truck_plate || 'Truk')})</span>
                     <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded font-mono font-bold text-slate-700">EXPELLED</span>
                 </div>
-                <button onclick="switchSystemDashboard('tms'); selectStageView(1);" class="px-4 py-2.5 rounded-xl bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center cursor-pointer">
+                <button onclick="switchSystemDashboard('tms'); selectStageView(1);" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center cursor-pointer">
                     <i class="fa-solid fa-truck mr-1.5"></i>
                     <span>Kembali ke TMS &amp; Verifikasi Armada Baru</span>
                 </button>
@@ -715,8 +715,8 @@ function renderStageActionButtons(stage) {
                     <span class="font-semibold"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1.5"></i> Menunggu Tahap 3 (Registrasi CMS). Setelah CMS terverifikasi, AI Agent AVSEC akan berjalan otomatis mendeteksi status kargo dari data input.</span>
                     <span class="text-[10px] bg-white text-amber-800 px-2 py-0.5 rounded font-mono font-bold border border-amber-200">AUTO ON ENTRY</span>
                 </div>
-                <button onclick="selectStageView(${currentCargoStage})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-teal-50 text-[#0D1C42] hover:text-[#087F8A] text-xs font-bold border border-teal-300 shadow-sm transition-all flex items-center cursor-pointer">
-                    <i class="fa-solid fa-arrow-left mr-1.5 text-xs text-[#087F8A]"></i>
+                <button onclick="selectStageView(${currentCargoStage})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center cursor-pointer">
+                    <i class="fa-solid fa-arrow-left mr-1.5 text-xs text-[#1E4E79]"></i>
                     <span>Buka Tahap Aktif (${currentCargoStage})</span>
                 </button>
             `;
@@ -752,23 +752,23 @@ function renderStageActionButtons(stage) {
                 <span class="text-[10px] ${isStage7Final ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'} px-2.5 py-0.5 rounded font-mono font-bold flex-shrink-0">${isStage7Final ? 'TERKIRIM &amp; SELESAI' : 'COMPLETED'}</span>
             </div>
             ${stage < 7 ? `
-                <button onclick="selectStageView(${stage + 1})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="selectStageView(${stage + 1})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <span>Lanjut ke Tahap ${stage + 1}</span>
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
                 </button>
             ` : ''}
             ${isStage7Final ? `
-                <button type="button" onclick="openLiveSimulationForCargo()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-teal-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);">
+                <button type="button" onclick="openLiveSimulationForCargo()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                     <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                     <span>Buka Simulasi Live (All-in-One)</span>
                 </button>
             ` : ''}
-            <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center cursor-pointer">
+            <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center cursor-pointer">
                 <i class="fa-solid fa-rotate mr-1.5 text-xs text-slate-400"></i>
                 <span>${isStage7Final ? 'Kirim Ulang Sync Loadsheet' : `Jalankan Ulang Tahap ${stage}`}</span>
             </button>
             ${stage > 1 ? `
-                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap ${stage - 1}</span>
                 </button>
@@ -784,12 +784,12 @@ function renderStageActionButtons(stage) {
                 <span class="font-medium"><i class="fa-solid fa-lock text-slate-400 mr-1.5"></i> Tahap ${stage} Terkunci &mdash; Selesaikan Tahap ${currentCargoStage} Terlebih Dahulu</span>
                 <span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">LOCKED</span>
             </div>
-            <button onclick="selectStageView(${currentCargoStage})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+            <button onclick="selectStageView(${currentCargoStage})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                 <i class="fa-solid fa-arrow-left mr-2"></i>
                 <span>Buka Tahap Aktif (${currentCargoStage})</span>
             </button>
             ${stage > 1 ? `
-                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap ${stage - 1}</span>
                 </button>
@@ -809,24 +809,24 @@ function renderStageActionButtons(stage) {
     else if (stage === 7) { btnText = 'Finalisasi Manifes & Load Pesawat'; btnIcon = 'fa-plane-departure'; }
 
     container.innerHTML = `
-        <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+        <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
             <i class="fa-solid ${btnIcon} mr-2"></i>
             <span>${btnText}</span>
         </button>
         ${stage === 7 ? `
-            <button type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-teal-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);">
+            <button type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                 <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                 <span>Kirim &amp; Buka Simulasi Live (All-in-One)</span>
             </button>
         ` : ''}
         ${stage < 7 ? `
-            <button onclick="selectStageView(${stage + 1})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#0D1C42] hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+            <button onclick="selectStageView(${stage + 1})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                 <span>Lihat Tahap ${stage + 1}</span>
                 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
             </button>
         ` : ''}
         ${stage > 1 ? `
-            <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+            <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                 <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                 <span>Lihat Tahap ${stage - 1}</span>
             </button>
@@ -851,7 +851,7 @@ function executeStageAction(stage, avsecDecision) {
                         </p>
                     </div>
                     <div>
-                        <label for="swal-reject-reason" class="block font-bold text-[#0D1C42] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
+                        <label for="swal-reject-reason" class="block font-bold text-[#0F2942] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
                         <select id="swal-reject-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-500">
                             <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
                             <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
@@ -861,7 +861,7 @@ function executeStageAction(stage, avsecDecision) {
                         </select>
                     </div>
                     <div>
-                        <label for="swal-reject-note" class="block font-bold text-[#0D1C42] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
+                        <label for="swal-reject-note" class="block font-bold text-[#0F2942] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
                         <input type="text" id="swal-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="Misal: Ditemukan baterai lithium tanpa DGD pada koli #3">
                     </div>
                 </div>
@@ -873,7 +873,7 @@ function executeStageAction(stage, avsecDecision) {
             confirmButtonText: 'Ya, Tolak & Kembalikan ke Truk',
             cancelButtonText: 'Batal',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
             preConfirm: () => {
                 return {
@@ -911,7 +911,7 @@ function executeStageAction(stage, avsecDecision) {
             confirmButtonText: 'Verifikasi & Rilis (CLEARED)',
             cancelButtonText: 'Batal',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(result => {
             if (result.isConfirmed) {
@@ -1006,7 +1006,7 @@ function maybeAutoRunAvsecStage4(c) {
             timer: 4500,
             timerProgressBar: true,
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
         });
     })
@@ -1033,7 +1033,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -1083,7 +1083,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
             const wasAlreadyLoaded = (currentCargoData && currentCargoData.status === 'LOADED');
             const resultIsStage7 = (stage === 7 && res.cargo && res.cargo.status === 'LOADED');
             let iconType = 'success';
-            let btnColor = '#087F8A';
+            let btnColor = '#1E4E79';
             let alertTitle = 'Tahap Berhasil Diproses!';
             if (resultIsSuspect) {
                 iconType = 'warning';
@@ -1117,7 +1117,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                     timerProgressBar: true,
                     showConfirmButton: false,
                     background: '#ffffff',
-                    color: '#0D1C42',
+                    color: '#0F2942',
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
                 }).then(() => {
                     openLiveSimulationForCargo();
@@ -1144,8 +1144,8 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                 html: `<div class="text-sm text-slate-700">${escapeHtml(shouldAutoOpenLive ? (res.message + ' Membuka Simulasi Live 3D dalam 3 detik...') : res.message)}</div>${heaPaymentHtml}`,
                 icon: iconType,
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: shouldAutoOpenLive ? '#087F8A' : btnColor,
+                color: '#0F2942',
+                confirmButtonColor: shouldAutoOpenLive ? '#1E4E79' : btnColor,
                 confirmButtonText: shouldAutoOpenLive ? '🎮 Buka Simulasi Live (All-in-One)' : 'OK',
                 showCancelButton: shouldAutoOpenLive,
                 cancelButtonText: 'Tetap di Simulasi 7-Tahap',
@@ -1179,7 +1179,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                 text: res.message,
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
+                color: '#0F2942',
                 confirmButtonColor: '#e11d48',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             });
@@ -1190,8 +1190,8 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
         text: 'Gagal memproses tahap: ' + err,
         icon: 'error',
         background: '#ffffff',
-        color: '#0D1C42',
-        confirmButtonColor: '#087F8A',
+        color: '#0F2942',
+        confirmButtonColor: '#1E4E79',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     }));
 }
@@ -1204,12 +1204,12 @@ function triggerAutoRun() {
         text: 'Sistem akan mengeksekusi Tahap 1 hingga Tahap 7 secara berurutan secara otomatis untuk demonstrasi kepada klien.',
         icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#087F8A',
+        confirmButtonColor: '#1E4E79',
         cancelButtonColor: '#94a3b8',
         confirmButtonText: 'Ya, Jalankan Demo!',
         cancelButtonText: 'Batal',
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     }).then(result => {
         if (result.isConfirmed) {
@@ -1219,7 +1219,7 @@ function triggerAutoRun() {
                 allowOutsideClick: false,
                 didOpen: () => { Swal.showLoading(); },
                 background: '#ffffff',
-                color: '#0D1C42',
+                color: '#0F2942',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             });
 
@@ -1255,8 +1255,8 @@ function triggerAutoRun() {
                             : (res.message || 'Kargo ditahan di tahap keamanan/timbangan.'),
                         icon: autoLoaded ? 'success' : 'warning',
                         background: '#ffffff',
-                        color: '#0D1C42',
-                        confirmButtonColor: autoLoaded ? '#087F8A' : '#e11d48',
+                        color: '#0F2942',
+                        confirmButtonColor: autoLoaded ? '#1E4E79' : '#e11d48',
                         confirmButtonText: autoLoaded ? '🎮 Buka Simulasi Live (All-in-One)' : 'Lihat Detail Tahap',
                         showCancelButton: autoLoaded,
                         cancelButtonText: 'Tetap di Ringkasan 7-Tahap',
@@ -1281,8 +1281,8 @@ function triggerAutoRun() {
                         text: res.message,
                         icon: 'warning',
                         background: '#ffffff',
-                        color: '#0D1C42',
-                        confirmButtonColor: '#087F8A',
+                        color: '#0F2942',
+                        confirmButtonColor: '#1E4E79',
                         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
                     }).then(() => {
                         initSimulation(currentCargoData.id, res.cargo ? parseInt(res.cargo.current_stage || currentStageView) : currentStageView, currentSystemDashboard);
@@ -1294,8 +1294,8 @@ function triggerAutoRun() {
                 text: 'Auto-run error: ' + err,
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             }));
         }
@@ -1584,7 +1584,7 @@ function switchPayloadTab(tab) {
     const resBtn = document.getElementById('tabBtnResponse');
     const masBtn = document.getElementById('tabBtnMaster');
 
-    const activeClass = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-[#087F8A] text-white shadow-sm transition-all flex items-center justify-center cursor-pointer';
+    const activeClass = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] shadow-sm transition-all flex items-center justify-center cursor-pointer';
     const inactiveClass = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:text-slate-800 border border-gray-200 transition-all flex items-center justify-center cursor-pointer';
 
     if (reqBtn) reqBtn.className = (tab === 'request') ? activeClass : inactiveClass;
@@ -1620,7 +1620,7 @@ function copyPayloadToClipboard() {
             showConfirmButton: false,
             timer: 2000,
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
         });
     });
@@ -1641,20 +1641,20 @@ function renderAuditTimeline(logs) {
         const code = parseInt(log.http_status || 200, 10);
         const isErr5xx = code >= 500;
         const isWarn4xx = code >= 400 && code < 500;
-        const dotClass = isErr5xx ? 'bg-rose-600' : (isWarn4xx ? 'bg-amber-500' : 'bg-[#087F8A]');
+        const dotClass = isErr5xx ? 'bg-rose-600' : (isWarn4xx ? 'bg-amber-500' : 'bg-[#1E4E79]');
         const httpClass = isErr5xx
             ? 'font-mono text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200'
             : (isWarn4xx
                 ? 'font-mono text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200'
                 : 'font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200');
         const idempTag = (log.id && String(log.id).startsWith('LOG-IDEMP-'))
-            ? '<span class="ml-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-50 text-[#087F8A] border border-teal-200 font-bold">IDEMPOTENT</span>'
+            ? '<span class="ml-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold">IDEMPOTENT</span>'
             : '';
 
         html += `
-            <div class="p-3 rounded-xl bg-slate-50 border border-gray-200 text-xs hover:border-[#0CA1AF] transition-colors">
+            <div class="p-3 rounded-xl bg-slate-50 border border-gray-200 text-xs hover:border-[#A1D0F7] transition-colors">
                 <div class="flex items-center justify-between mb-1">
-                    <span class="font-bold text-[#0D1C42] flex items-center">
+                    <span class="font-bold text-[#0F2942] flex items-center">
                         <span class="w-2 h-2 rounded-full ${dotClass} mr-2"></span>
                         Tahap ${log.stage}: ${log.stage_name}${idempTag}
                     </span>
@@ -1688,10 +1688,10 @@ function switchSystemDashboard(systemKey, updateUrl = true) {
         if (btn) {
             const pill = btn.querySelector('span:last-child');
             if (k === systemKey) {
-                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-[#087F8A] text-white shadow-md shadow-teal-500/20';
+                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15';
                 if (pill) pill.className = 'text-[9px] px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold tracking-wide uppercase';
             } else {
-                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200';
+                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200';
                 if (pill) pill.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold';
             }
         }
@@ -1767,7 +1767,7 @@ let dockLiveState = {
 function getTmsStatusBadgeClass(status) {
     switch (String(status || 'SCHEDULED').toUpperCase()) {
         case 'ARRIVED':
-            return 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-50 text-[#087F8A] border border-teal-200';
+            return 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-[#1E4E79] border border-sky-200';
         case 'UNLOADING':
             return 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200';
         case 'COMPLETED':
@@ -1906,25 +1906,25 @@ function renderDockCards(activeTms = null) {
                 availableCount++;
             }
 
-            card.className = 'p-3.5 rounded-xl border-2 border-[#0CA1AF] bg-teal-50/70 text-center transition-all shadow-md ring-2 ring-teal-400/30 cursor-pointer relative overflow-hidden group select-none';
+            card.className = 'p-3.5 rounded-xl border-2 border-[#A1D0F7] bg-sky-50/70 text-center transition-all shadow-md ring-2 ring-sky-400/30 cursor-pointer relative overflow-hidden group select-none';
             card.title = `Alokasi armada aktif ${tms.truck_plate} (${st}). Klik untuk lihat detail TMS.`;
-            if (titleSpan) titleSpan.className = 'text-[10px] font-bold text-[#087F8A] uppercase font-mono';
+            if (titleSpan) titleSpan.className = 'text-[10px] font-bold text-[#1E4E79] uppercase font-mono';
             if (badge) {
-                badge.className = 'text-[8.5px] px-1.5 py-0.5 rounded font-extrabold uppercase bg-teal-100 text-[#087F8A] border border-teal-300';
+                badge.className = 'text-[8.5px] px-1.5 py-0.5 rounded font-extrabold uppercase bg-sky-100 text-[#1E4E79] border border-sky-300';
                 badge.textContent = st === 'SCHEDULED' ? 'BOOKED' : (st === 'COMPLETED' ? 'SELESAI' : 'AKTIF');
             }
             if (icon) {
                 icon.className = st === 'COMPLETED'
                     ? 'my-2 text-2xl text-emerald-600 group-hover:scale-105 transition-transform'
-                    : 'my-2 text-2xl text-[#087F8A] group-hover:scale-105 transition-transform';
+                    : 'my-2 text-2xl text-[#1E4E79] group-hover:scale-105 transition-transform';
                 icon.innerHTML = st === 'COMPLETED' ? '<i class="fa-solid fa-circle-check"></i>' : '<i class="fa-solid fa-truck"></i>';
             }
             if (plate) {
-                plate.className = 'text-xs font-black text-[#0D1C42] block font-mono truncate';
+                plate.className = 'text-xs font-black text-[#0F2942] block font-mono truncate';
                 plate.textContent = tms.truck_plate || '-';
             }
             if (status) {
-                status.className = 'text-[9px] text-teal-800 font-bold block mt-0.5 truncate';
+                status.className = 'text-[9px] text-sky-800 font-bold block mt-0.5 truncate';
                 status.textContent = st === 'SCHEDULED' ? 'Slot Terjadwal (TAS)' : (st === 'UNLOADING' ? 'Sedang Bongkar' : (st === 'COMPLETED' ? 'Bongkar Selesai' : 'Di Gate / Dock'));
             }
             if (sub) {
@@ -1999,12 +1999,12 @@ function handleDockCardClick(dockSlot) {
             html: `
                 <div class="text-left text-xs p-3.5 rounded-xl bg-slate-50 border border-gray-200 text-slate-700 space-y-2 mt-2">
                     <div class="flex items-center justify-between pb-1.5 border-b border-gray-200">
-                        <span class="text-[#087F8A] font-extrabold uppercase text-[10px]">Telemetry Dock (Database TMS)</span>
+                        <span class="text-[#1E4E79] font-extrabold uppercase text-[10px]">Telemetry Dock (Database TMS)</span>
                         <span class="${getTmsStatusBadgeClass(dockInfo.status)}">${escapeHtml(dockInfo.status)}</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Nomor Plat Truk:</span>
-                        <strong class="font-mono text-[#0D1C42]">${escapeHtml(dockInfo.plate || tms.truck_plate)}</strong>
+                        <strong class="font-mono text-[#0F2942]">${escapeHtml(dockInfo.plate || tms.truck_plate)}</strong>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Nama Supir:</span>
@@ -2016,15 +2016,15 @@ function handleDockCardClick(dockSlot) {
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Kode Booking TAS:</span>
-                        <span class="font-mono font-bold text-[#087F8A]">${escapeHtml(dockInfo.bookingCode || tms.booking_code)}</span>
+                        <span class="font-mono font-bold text-[#1E4E79]">${escapeHtml(dockInfo.bookingCode || tms.booking_code)}</span>
                     </div>
                 </div>
                 <p class="mt-3 text-[11px] text-slate-500 text-left">Alokasi dock diatur satu kali saat <strong>Input Kargo</strong> (Zero Re-entry Data).</p>
             `,
             icon: 'info',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A',
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79',
             confirmButtonText: 'Tutup',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         });
@@ -2040,7 +2040,7 @@ function handleDockCardClick(dockSlot) {
         showConfirmButton: false,
         timer: 2000,
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
     });
 }
@@ -2097,8 +2097,8 @@ function updateTmsFilterCountsUI() {
         if (btnEl) {
             const isAct = (tmsQueueState.status === key);
             btnEl.className = isAct
-                ? 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-[#087F8A] text-white border border-transparent transition-all cursor-pointer shadow-xs'
-                : 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200 transition-all cursor-pointer';
+                ? 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] border border-transparent transition-all cursor-pointer shadow-xs'
+                : 'tms-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-50 text-slate-600 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200 transition-all cursor-pointer';
         }
     });
 }
@@ -2193,11 +2193,11 @@ function renderTmsTruckQueueTable(trucksList = [], totalCount = null) {
     tbody.innerHTML = trucksList.map(trk => {
         const isCurrentTruck = currentTmsData && trk.id === currentTmsData.truck_id;
         return `
-            <tr class="hover:bg-slate-50/70 transition-colors ${isCurrentTruck ? 'bg-teal-50/50 font-semibold' : ''}">
-                <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]">${escapeHtml(trk.truck_plate || '-')}</td>
+            <tr class="hover:bg-slate-50/70 transition-colors ${isCurrentTruck ? 'bg-sky-50/50 font-semibold' : ''}">
+                <td class="py-2 px-3 font-mono font-bold text-[#0F2942]">${escapeHtml(trk.truck_plate || '-')}</td>
                 <td class="py-2 px-3">${escapeHtml(trk.driver_name || '-')}</td>
                 <td class="py-2 px-3 text-slate-500">${escapeHtml(trk.transporter_company || '-')}</td>
-                <td class="py-2 px-3 font-mono font-bold text-[#087F8A]">${escapeHtml(trk.dock_slot || '-')}</td>
+                <td class="py-2 px-3 font-mono font-bold text-[#1E4E79]">${escapeHtml(trk.dock_slot || '-')}</td>
                 <td class="py-2 px-3 font-mono text-[11px] text-slate-500">${escapeHtml(trk.booking_code || '-')}</td>
                 <td class="py-2 px-3">
                     <span class="${getTmsStatusBadgeClass(trk.status)}">
@@ -2215,7 +2215,7 @@ function submitTMSCheckIn() {
             title: 'Data TMS Belum Dimuat',
             text: 'Silakan pilih kargo aktif atau muat ulang halaman.',
             icon: 'error',
-            confirmButtonColor: '#087F8A'
+            confirmButtonColor: '#1E4E79'
         });
         return;
     }
@@ -2226,7 +2226,7 @@ function submitTMSCheckIn() {
             title: 'Gate TMS Sudah Diverifikasi!',
             text: `Armada ini sudah diverifikasi pada Tahap 1 (${currentCargoData.status}). Lanjutkan ke Dashboard CMS untuk proses Tahap 2 & 3.`,
             icon: 'info',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             confirmButtonText: 'Buka Dashboard CMS',
             showCancelButton: true,
             cancelButtonText: 'Tutup'
@@ -2247,7 +2247,7 @@ function submitTMSCheckIn() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -2285,12 +2285,12 @@ function submitTMSCheckIn() {
                 title: 'Gerbang Terbuka · VMS LED Mengarahkan Supir!',
                 html: `
                     <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-2 mt-2">
-                        <div class="p-2.5 rounded-lg bg-[#0D1C42] text-emerald-300 font-mono text-center font-extrabold tracking-wide border border-slate-700">
+                        <div class="p-2.5 rounded-lg bg-[#0F2942] text-emerald-300 font-mono text-center font-extrabold tracking-wide border border-slate-700">
                             📺 LED VMS GATE: ${escapeHtml(vmsBoardText)}
                         </div>
                         <div class="flex justify-between items-center pb-1.5 border-b border-gray-200">
                             <span class="text-slate-500 font-bold uppercase text-[10px]">Armada &amp; Dock Alokasi</span>
-                            <span class="text-[#0D1C42] font-mono font-black text-sm">${escapeHtml(updatedTms.truck_plate)} &rarr; ${escapeHtml(updatedTms.dock_slot)}</span>
+                            <span class="text-[#0F2942] font-mono font-black text-sm">${escapeHtml(updatedTms.truck_plate)} &rarr; ${escapeHtml(updatedTms.dock_slot)}</span>
                         </div>
                         <div class="flex justify-between items-center text-[11px]">
                             <span class="text-slate-500">Nama Supir:</span>
@@ -2302,7 +2302,7 @@ function submitTMSCheckIn() {
                         </div>
                         <div class="flex justify-between items-center text-[11px]">
                             <span class="text-slate-500">Kode Booking TAS:</span>
-                            <span class="font-mono font-bold text-[#087F8A]">${escapeHtml(updatedTms.booking_code)}</span>
+                            <span class="font-mono font-bold text-[#1E4E79]">${escapeHtml(updatedTms.booking_code)}</span>
                         </div>
                         <div class="flex justify-between items-center text-[11px] pt-1 border-t border-dashed border-gray-200">
                             <span class="text-slate-500">Status Barrier &amp; TAS:</span>
@@ -2316,8 +2316,8 @@ function submitTMSCheckIn() {
                 `,
                 icon: 'success',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79',
                 confirmButtonText: 'Lanjut ke CMS (Tahap 2 &amp; 3)',
                 showCancelButton: true,
                 cancelButtonText: 'Tetap di TMS',
@@ -2332,8 +2332,8 @@ function submitTMSCheckIn() {
                 text: res.message || 'Terjadi kesalahan sistem TMS.',
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A'
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79'
             });
         }
     })
@@ -2343,8 +2343,8 @@ function submitTMSCheckIn() {
             text: 'Gagal memproses verifikasi gate TMS: ' + err,
             icon: 'error',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A'
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79'
         });
     });
 }
@@ -2419,7 +2419,7 @@ function renderTMSDashboard(c, tmsData = currentTmsData, trucksList = recentTruc
             if (verifyIcon) verifyIcon.className = 'fa-solid fa-circle-check mr-2 text-emerald-600';
             if (verifyText) verifyText.textContent = 'Gate TMS Terverifikasi (Tahap 1 Selesai)';
         } else {
-            verifyBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
+            verifyBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
             if (verifyIcon) verifyIcon.className = 'fa-solid fa-torii-gate mr-2';
             if (verifyText) verifyText.textContent = 'Verifikasi Kedatangan Truk di Gate (Tahap 1)';
         }
@@ -2447,8 +2447,8 @@ function executeStage2Scan() {
             `,
             icon: 'warning',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A',
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79',
             confirmButtonText: 'Buka Dashboard TMS (Tahap 1)',
             showCancelButton: true,
             cancelButtonText: 'Tutup',
@@ -2465,7 +2465,7 @@ function executeStage2Scan() {
         title: 'Mentransmisikan Payload JSON...',
         html: `
             <div class="p-3.5 bg-[#0B1528] rounded-xl border border-slate-700 text-xs text-left space-y-2 mt-2 font-mono">
-                <div class="flex items-center justify-between text-teal-400 font-bold border-b border-slate-700/80 pb-1.5">
+                <div class="flex items-center justify-between text-sky-400 font-bold border-b border-slate-700/80 pb-1.5">
                     <span class="flex items-center"><i class="fa-solid fa-code text-sm mr-2 animate-pulse"></i> AIDC Edge JSON Ingest</span>
                     <span class="text-[10px] text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800">TRANSMITTING</span>
                 </div>
@@ -2476,7 +2476,7 @@ function executeStage2Scan() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -2544,8 +2544,8 @@ function executeStage2Scan() {
                 `,
                 icon: 'success',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79',
                 confirmButtonText: 'Lanjut ke Validasi e-AWB',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             }).then(() => {
@@ -2557,8 +2557,8 @@ function executeStage2Scan() {
                 text: res.message || 'Transmisi payload JSON pemindaian gagal diproses.',
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A'
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79'
             });
         }
     })
@@ -2568,8 +2568,8 @@ function executeStage2Scan() {
             text: 'Gagal memproses ingest JSON: ' + err,
             icon: 'error',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A'
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79'
         });
     });
 }
@@ -2589,8 +2589,8 @@ function executeStage3Validate() {
             `,
             icon: 'warning',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A',
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79',
             confirmButtonText: parseInt(currentCargoData.current_stage || 1) < 2 ? 'Verifikasi Gate TMS Dulu' : 'Kirim Payload JSON Sekarang',
             showCancelButton: true,
             cancelButtonText: 'Tutup',
@@ -2607,7 +2607,7 @@ function executeStage3Validate() {
         title: 'Mencocokkan e-AWB di CMS...',
         html: `
             <div class="p-3 bg-slate-50 rounded-xl border border-gray-200 text-xs text-left space-y-1.5 mt-2">
-                <div class="flex items-center text-[#087F8A] font-bold">
+                <div class="flex items-center text-[#1E4E79] font-bold">
                     <i class="fa-solid fa-arrows-rotate animate-spin mr-2"></i>
                     <span>IATA e-freight Matcher Engine</span>
                 </div>
@@ -2617,7 +2617,7 @@ function executeStage3Validate() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -2662,13 +2662,13 @@ function executeStage3Validate() {
                     tr.id = `cms-cargo-row-${currentCargoData.id}`;
                     tr.className = 'hover:bg-slate-50/70 transition-colors bg-emerald-50/60 font-medium animate-pulse';
                     tr.innerHTML = `
-                        <td class="py-2.5 px-3 font-mono font-bold text-[#0D1C42]">${escapeHtml(currentCargoData.awb_number)}</td>
-                        <td class="py-2.5 px-3 font-mono text-[11px] text-[#087F8A] font-bold">${escapeHtml(currentCargoData.sscc)}</td>
+                        <td class="py-2.5 px-3 font-mono font-bold text-[#0F2942]">${escapeHtml(currentCargoData.awb_number)}</td>
+                        <td class="py-2.5 px-3 font-mono text-[11px] text-[#1E4E79] font-bold">${escapeHtml(currentCargoData.sscc)}</td>
                         <td class="py-2.5 px-3 truncate max-w-[120px]">${escapeHtml(currentCargoData.description || 'Pakaian & Tekstil')}</td>
                         <td class="py-2.5 px-3 text-slate-500 truncate max-w-[120px]">${escapeHtml(currentCargoData.shipper || '-')}</td>
-                        <td class="py-2.5 px-3 font-bold text-[#087F8A]">Tahap ${escapeHtml(currentCargoData.current_stage || 4)}</td>
+                        <td class="py-2.5 px-3 font-bold text-[#1E4E79]">Tahap ${escapeHtml(currentCargoData.current_stage || 4)}</td>
                         <td class="py-2.5 px-3">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                 ${escapeHtml(currentCargoData.status || 'SECURITY_CHECK')}
                             </span>
                         </td>
@@ -2694,11 +2694,11 @@ function executeStage3Validate() {
                     <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-1.5 mt-2">
                         <div class="flex justify-between items-center pb-1 border-b border-gray-200">
                             <span class="text-slate-500 font-bold uppercase text-[10px]">Nomor e-AWB</span>
-                            <span class="text-[#0D1C42] font-mono font-black text-sm">${escapeHtml(currentCargoData.awb_number)}</span>
+                            <span class="text-[#0F2942] font-mono font-black text-sm">${escapeHtml(currentCargoData.awb_number)}</span>
                         </div>
                         <div class="flex justify-between items-center text-[11px]">
                             <span class="text-slate-500">Kunci SSCC:</span>
-                            <span class="font-mono text-[#087F8A] font-bold">${escapeHtml(currentCargoData.sscc)}</span>
+                            <span class="font-mono text-[#1E4E79] font-bold">${escapeHtml(currentCargoData.sscc)}</span>
                         </div>
                         <div class="flex justify-between items-center text-[11px]">
                             <span class="text-slate-500">Status Pencocokan:</span>
@@ -2716,8 +2716,8 @@ function executeStage3Validate() {
                 `,
                 icon: 'success',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79',
                 confirmButtonText: 'Lanjut ke AVSEC (Tahap 4)',
                 showCancelButton: true,
                 cancelButtonText: 'Tetap di CMS',
@@ -2732,8 +2732,8 @@ function executeStage3Validate() {
                 text: res.message || 'Terjadi kesalahan saat mencocokkan dokumen di CMS.',
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A'
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79'
             });
         }
     })
@@ -2743,8 +2743,8 @@ function executeStage3Validate() {
             text: 'Gagal memproses validasi e-AWB: ' + err,
             icon: 'error',
             background: '#ffffff',
-            color: '#0D1C42',
-            confirmButtonColor: '#087F8A'
+            color: '#0F2942',
+            confirmButtonColor: '#1E4E79'
         });
     });
 }
@@ -2855,21 +2855,21 @@ function renderCMSDashboard(c) {
             jsonDisplay.textContent = JSON.stringify(readyPayload, null, 2);
         }
         if (jsonStatusTag) {
-            jsonStatusTag.className = "text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80";
+            jsonStatusTag.className = "text-[10px] font-mono text-sky-300 bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/80";
             jsonStatusTag.textContent = "PAYLOAD READY - TRUCK ARRIVED";
         }
         if (jsonPing) {
-            jsonPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75";
+            jsonPing.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75";
         }
         if (jsonDot) {
-            jsonDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500";
+            jsonDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500";
         }
         if (ssccEl) {
-            ssccEl.className = 'text-teal-300 font-bold bg-teal-950/80 px-2.5 py-0.5 rounded border border-teal-700 font-mono text-[11px]';
+            ssccEl.className = 'text-sky-300 font-bold bg-teal-950/80 px-2.5 py-0.5 rounded border border-sky-700 font-mono text-[11px]';
             ssccEl.textContent = c.sscc || '[ Menunggu Ingest JSON ]';
         }
         if (badgeEl) {
-            badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200 uppercase tracking-wide';
+            badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 uppercase tracking-wide';
             badgeEl.innerHTML = `<i class="fa-solid fa-truck-ramp-box mr-1"></i>Muatan Truk ${escapeHtml(c.truck_plate || '')} Siap Dipindai`;
         }
         if (pillStrip) {
@@ -2881,7 +2881,7 @@ function renderCMSDashboard(c) {
         }
 
         if (scanBtn) {
-            scanBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
+            scanBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
         }
         if (scanText) scanText.textContent = `Kirim / Ingest Payload JSON ${c.truck_plate || 'Truk'} (Tahap 2)`;
 
@@ -2961,7 +2961,7 @@ function renderCMSDashboard(c) {
 
         // Tombol 2 terbuka dan berkedip hijau siap diklik!
         if (valBtn) {
-            valBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md shadow-emerald-500/25 transition-all flex items-center transform hover:-translate-y-0.5 animate-pulse cursor-pointer';
+            valBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/25 transition-all flex items-center transform hover:-translate-y-0.5 animate-pulse cursor-pointer';
         }
         if (valIcon) {
             valIcon.className = 'fa-solid fa-laptop-code mr-2 text-sm';
@@ -2994,19 +2994,19 @@ function renderCMSDashboard(c) {
             jsonDisplay.textContent = JSON.stringify(processedPayload, null, 2);
         }
         if (jsonStatusTag) {
-            jsonStatusTag.className = "text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80";
+            jsonStatusTag.className = "text-[10px] font-mono text-sky-300 bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/80";
             jsonStatusTag.textContent = "PROCESSED - e-AWB MATCHED";
         }
         if (jsonPing) jsonPing.className = "hidden";
-        if (jsonDot) jsonDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500";
+        if (jsonDot) jsonDot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500";
 
         if (ssccEl) {
             ssccEl.className = 'text-emerald-400 font-bold bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-800 font-mono text-xs';
             ssccEl.textContent = c.sscc || '-';
         }
         if (badgeEl) {
-            badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200 uppercase tracking-wide';
-            badgeEl.innerHTML = '<i class="fa-solid fa-file-circle-check mr-1 text-[#087F8A]"></i>e-AWB Validated &amp; Registered';
+            badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 uppercase tracking-wide';
+            badgeEl.innerHTML = '<i class="fa-solid fa-file-circle-check mr-1 text-[#1E4E79]"></i>e-AWB Validated &amp; Registered';
         }
         if (pillStrip) {
             pillStrip.classList.remove('hidden');
@@ -3022,10 +3022,10 @@ function renderCMSDashboard(c) {
         if (scanText) scanText.textContent = 'JSON Terverifikasi';
 
         if (valBtn) {
-            valBtn.className = 'px-4 py-2.5 rounded-xl bg-teal-50 text-[#087F8A] text-xs font-bold border border-teal-200 transition-all flex items-center cursor-default';
+            valBtn.className = 'px-4 py-2.5 rounded-xl bg-sky-50 text-[#1E4E79] text-xs font-bold border border-sky-200 transition-all flex items-center cursor-default';
         }
         if (valIcon) {
-            valIcon.className = 'fa-solid fa-circle-check mr-2 text-teal-600';
+            valIcon.className = 'fa-solid fa-circle-check mr-2 text-sky-600';
         }
         if (valText) {
             valText.textContent = 'e-AWB Telah Teregistrasi';
@@ -3211,7 +3211,7 @@ function renderAVSECDashboard(c) {
                         <i class="fa-solid fa-circle-check text-emerald-600"></i>
                         <span>Screening AI Agent AVSEC (${engineTag}) selesai otonom &rarr; Status CLEARED &amp; CSD resmi diterbitkan.</span>
                     </div>
-                    <button type="button" onclick="switchSystemDashboard('load_balance'); selectStageView(5);" class="px-3.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" onclick="switchSystemDashboard('load_balance'); selectStageView(5);" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-scale-balanced"></i>
                         <span>Lanjut ke Load &amp; Balance (Tahap 5)</span>
                     </button>
@@ -3275,7 +3275,7 @@ function renderLoadBalanceDashboard(c) {
     const scaleVol = document.getElementById('lb-scale-volume');
     if (scaleVol) {
         scaleVol.textContent = `${volCbm.toFixed(2)} m³ / 0.90 m³`;
-        scaleVol.className = heavyByVolume ? 'text-rose-600 font-mono font-extrabold' : 'text-[#0D1C42] font-mono';
+        scaleVol.className = heavyByVolume ? 'text-rose-600 font-mono font-extrabold' : 'text-[#0F2942] font-mono';
     }
     
     const scaleDec = document.getElementById('lb-scale-declared');
@@ -3370,7 +3370,7 @@ function renderLoadBalanceDashboard(c) {
     if (progEl) {
         progEl.style.width = `${Math.min(100, parseFloat(uldUtilization))}%`;
         progEl.className = isUldFit 
-            ? 'h-1.5 rounded-full bg-teal-500 transition-all duration-500' 
+            ? 'h-1.5 rounded-full bg-sky-500 transition-all duration-500' 
             : 'h-1.5 rounded-full bg-rose-500 transition-all duration-500';
     }
 
@@ -3512,8 +3512,8 @@ function renderLoadBalanceDashboard(c) {
             fOpsDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
             fOpsText.textContent = '✓ ULD & CoG Siap · Masuk Flight Dispatch';
         } else if (stageNum >= 5) {
-            fOpsBadge.className = 'text-xs font-mono text-[#087F8A] bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200 font-bold flex items-center gap-1.5';
-            fOpsDot.className = 'w-2 h-2 rounded-full bg-teal-500 animate-ping';
+            fOpsBadge.className = 'text-xs font-mono text-[#1E4E79] bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 font-bold flex items-center gap-1.5';
+            fOpsDot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
             fOpsText.textContent = 'Proses Scale & ULD Build-Up Aktif';
         } else {
             fOpsBadge.className = 'text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5';
@@ -3528,7 +3528,7 @@ function renderLoadBalanceDashboard(c) {
             lbStatusTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/80 font-bold';
             lbStatusTag.textContent = 'ULD BUILT & COG LOCKED (STAGE 5-6 OK)';
         } else {
-            lbStatusTag.className = 'text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80';
+            lbStatusTag.className = 'text-[10px] font-mono text-sky-300 bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/80';
             lbStatusTag.textContent = 'SCALE & ULD SYNC ACTIVE';
         }
     }
@@ -3550,8 +3550,8 @@ function renderLoadBalanceDashboard(c) {
     if (btnGoDispatch) {
         const canDispatch = isLoaded || (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK');
         btnGoDispatch.className = canDispatch
-            ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
-            : 'px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer';
+            ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
+            : 'px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer';
     }
 
     if (Array.isArray(currentUldsList) && currentUldsList.length) {
@@ -3632,8 +3632,8 @@ function renderFlightDispatchDashboard(c) {
             fdDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
             fdText.textContent = '✓ LOADED · EFB, CEISA & ERP Terkirim';
         } else if (canDispatch) {
-            fdBadge.className = 'text-xs font-mono text-[#087F8A] bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200 font-bold flex items-center gap-1.5';
-            fdDot.className = 'w-2 h-2 rounded-full bg-teal-500 animate-ping';
+            fdBadge.className = 'text-xs font-mono text-[#1E4E79] bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
             fdText.textContent = 'Siap Finalisasi Manifes (Tahap 7)';
         } else {
             fdBadge.className = 'text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5';
@@ -3703,7 +3703,7 @@ function renderFlightDispatchDashboard(c) {
             if (fdPing) fdPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
             if (fdDotEl) fdDotEl.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
         } else if (canDispatch) {
-            fdStatusTag.className = 'text-[10px] font-mono text-teal-300 bg-teal-950/60 px-2 py-0.5 rounded border border-teal-800/80';
+            fdStatusTag.className = 'text-[10px] font-mono text-sky-300 bg-teal-950/60 px-2 py-0.5 rounded border border-sky-800/80';
             fdStatusTag.textContent = 'READY FOR FINAL DISPATCH';
         } else {
             fdStatusTag.className = 'text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80';
@@ -3735,7 +3735,7 @@ function renderFlightDispatchDashboard(c) {
                     : '';
                 fdBadgesBox.innerHTML = `
                     <span class="px-2 py-0.5 rounded bg-white text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">CEISA 4.0: ${escapeHtml(ceisaRef)}</span>
-                    <span class="px-2 py-0.5 rounded bg-white text-[#087F8A] border border-teal-200 text-[10px] font-mono font-bold">${escapeHtml(erpInv)} &middot; Rp ${erpTotal.toLocaleString('id-ID')}</span>
+                    <span class="px-2 py-0.5 rounded bg-white text-[#1E4E79] border border-sky-200 text-[10px] font-mono font-bold">${escapeHtml(erpInv)} &middot; Rp ${erpTotal.toLocaleString('id-ID')}</span>
                     ${ccaBadge}
                     ${heaBadgeS7}
                 `;
@@ -3753,7 +3753,7 @@ function renderFlightDispatchDashboard(c) {
             fdBtnStage7.className = 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer';
             fdBtnStage7.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i><span>Sudah Terkirim &amp; Dimuat (Selesai)</span>';
         } else {
-            fdBtnStage7.className = 'px-4 py-2.5 rounded-xl bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none';
+            fdBtnStage7.className = 'px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none';
             fdBtnStage7.innerHTML = '<i class="fa-solid fa-plane-departure mr-1.5"></i><span>Finalisasi Manifes, CEISA &amp; ERP (Tahap 7)</span>';
         }
     }
@@ -3825,16 +3825,16 @@ function renderUldContainersTable(ulds) {
         const isDone = (u.status === 'LOADED' || u.status === 'FULL');
         const badgeCls = isDone
             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'bg-teal-50 text-[#087F8A] border border-teal-200';
+            : 'bg-sky-50 text-[#1E4E79] border border-sky-200';
         const statusText = u.status === 'LOADED' ? 'LOADED (Terkirim)' : u.status;
         return `
             <tr class="hover:bg-slate-50/70 transition-colors">
-                <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]">${escapeHtml(u.uld_code)}</td>
+                <td class="py-2 px-3 font-mono font-bold text-[#0F2942]">${escapeHtml(u.uld_code)}</td>
                 <td class="py-2 px-3 font-semibold">${escapeHtml(u.uld_type)}</td>
                 <td class="py-2 px-3 font-mono text-emerald-700 font-bold">${parseFloat(u.current_weight_kg || 0).toFixed(1)} kg</td>
                 <td class="py-2 px-3 font-mono text-slate-500">${parseFloat(u.max_weight_kg || 1588).toFixed(1)} kg</td>
                 <td class="py-2 px-3">
-                    <span class="font-bold text-[#087F8A]">${escapeHtml(u.flight_number || 'GA-707')}</span> &bull;
+                    <span class="font-bold text-[#1E4E79]">${escapeHtml(u.flight_number || 'GA-707')}</span> &bull;
                     <span class="text-slate-500 font-mono">${escapeHtml(u.compartment)}</span>
                 </td>
                 <td class="py-2 px-3">
@@ -3864,12 +3864,12 @@ function openToleranceTestModal() {
             <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-3 mt-2">
                 <div class="pb-2 border-b border-gray-200">
                     <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Kargo Terpilih</span>
-                    <strong class="text-[#0D1C42]">${escapeHtml(currentCargoData.awb_number)}</strong> &bull; 
+                    <strong class="text-[#0F2942]">${escapeHtml(currentCargoData.awb_number)}</strong> &bull; 
                     Deklarasi Berat: <strong class="text-emerald-700 font-mono">${declared.toFixed(1)} kg</strong>
                     <div class="text-[11px] text-slate-500 mt-0.5">Batas Toleransi IATA &plusmn;5%: <strong>&plusmn;${maxTol} kg</strong> (${(declared - parseFloat(maxTol)).toFixed(1)} s/d ${(declared + parseFloat(maxTol)).toFixed(1)} kg)</div>
                 </div>
 
-                <p class="font-bold text-[#0D1C42] text-[11px]">Pilih Skenario Pengujian Tahap 5 &amp; 6:</p>
+                <p class="font-bold text-[#0F2942] text-[11px]">Pilih Skenario Pengujian Tahap 5 &amp; 6:</p>
 
                 <div class="space-y-2">
                     <button type="button" onclick="executeScaleToleranceTest('within', ${declared})" class="w-full text-left p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 transition-all cursor-pointer">
@@ -3903,7 +3903,7 @@ function openToleranceTestModal() {
         cancelButtonText: 'Tutup',
         cancelButtonColor: '#94a3b8',
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200 max-w-lg' }
     });
 }
@@ -3930,7 +3930,7 @@ function executeScaleToleranceTest(scenario, declared) {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -3950,9 +3950,9 @@ function executeScaleToleranceTest(scenario, declared) {
                 title: 'Peringatan Operasional!',
                 text: res.message,
                 icon: 'error',
-                confirmButtonColor: '#087F8A',
+                confirmButtonColor: '#1E4E79',
                 background: '#ffffff',
-                color: '#0D1C42',
+                color: '#0F2942',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             });
             return;
@@ -3990,9 +3990,9 @@ function executeScaleToleranceTest(scenario, declared) {
                     title: res6.overload ? 'AI Loadmaster: OVERLOAD PREVENTED!' : 'Hasil Konsolidasi ULD',
                     html: `<p class="text-sm text-slate-600">${escapeHtml(res6.message || '')}</p>${heaHtml6}`,
                     icon: res6.overload ? 'error' : (heaHtml6 ? 'warning' : 'success'),
-                    confirmButtonColor: res6.overload ? '#e11d48' : (heaHtml6 ? '#d97706' : '#087F8A'),
+                    confirmButtonColor: res6.overload ? '#e11d48' : (heaHtml6 ? '#d97706' : '#1E4E79'),
                     background: '#ffffff',
-                    color: '#0D1C42',
+                    color: '#0F2942',
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
                 }).then(() => {
                     initSimulation(currentCargoData.id, 6, currentSystemDashboard);
@@ -4006,9 +4006,9 @@ function executeScaleToleranceTest(scenario, declared) {
             title: isExceeded ? 'AI Loadmaster: Terbitkan e-CCA!' : (heaHtml5 ? 'Terverifikasi · Heavy Cargo (HEA)' : 'AI Loadmaster: Terverifikasi!'),
             html: `<p class="text-sm text-slate-600">${escapeHtml(res.message || '')}</p>${heaHtml5}`,
             icon: (isExceeded || heaHtml5) ? 'warning' : 'success',
-            confirmButtonColor: (isExceeded || heaHtml5) ? '#d97706' : '#087F8A',
+            confirmButtonColor: (isExceeded || heaHtml5) ? '#d97706' : '#1E4E79',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(() => {
             initSimulation(currentCargoData.id, 5, currentSystemDashboard);
@@ -4019,9 +4019,9 @@ function executeScaleToleranceTest(scenario, declared) {
             title: 'Error',
             text: 'Gagal melakukan uji penimbangan: ' + err,
             icon: 'error',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             background: '#ffffff',
-            color: '#0D1C42'
+            color: '#0F2942'
         });
     });
 }
@@ -4089,7 +4089,7 @@ function copyMasterPayloadJson() {
             showConfirmButton: false,
             timer: 2000,
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
         });
     });
@@ -4141,7 +4141,7 @@ function renderAvsecAgentPanelBox(agent) {
     if (traceEl && Array.isArray(agent.trace)) {
         traceEl.innerHTML = agent.trace.map(t => `
             <div class="p-2.5 rounded-xl bg-white border border-slate-200/80">
-                <div class="font-extrabold text-[10px] uppercase tracking-wider ${t.node === 'act' && isSus ? 'text-rose-700' : 'text-[#087F8A]'}">${escapeHtml(t.title || t.node)}</div>
+                <div class="font-extrabold text-[10px] uppercase tracking-wider ${t.node === 'act' && isSus ? 'text-rose-700' : 'text-[#1E4E79]'}">${escapeHtml(t.title || t.node)}</div>
                 <div class="text-slate-600 mt-1 leading-snug">${escapeHtml(t.detail || '')}</div>
             </div>
         `).join('');
@@ -4159,7 +4159,7 @@ function renderLoadmasterAgentPanelBox(agent) {
     const isOverload = agent.decision === 'OVERLOAD_REJECTED' || !!agent.uld_overload;
     const isCca = agent.decision === 'CCA_AMENDMENT' || !!agent.cca_required;
 
-    let boxBorder = 'border-teal-200 bg-teal-50/75';
+    let boxBorder = 'border-sky-200 bg-sky-50/75';
     let headlineStyle = 'bg-white text-emerald-800 border-emerald-200';
     if (isOverload) {
         boxBorder = 'border-rose-300 bg-rose-50/70';
@@ -4195,7 +4195,7 @@ function renderLoadmasterAgentPanelBox(agent) {
         }
         chips.push(agent.uld_overload
             ? '<span class="px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-200"><i class="fa-solid fa-ban mr-1"></i>Overload ULD (Alihkan PMC)</span>'
-            : `<span class="px-2 py-0.5 rounded-full font-bold bg-white text-[#087F8A] border border-teal-200"><i class="fa-solid fa-crosshairs mr-1"></i>CoG ${escapeHtml(String(agent.cg_mac ?? 28.4))}% MAC</span>`);
+            : `<span class="px-2 py-0.5 rounded-full font-bold bg-white text-[#1E4E79] border border-sky-200"><i class="fa-solid fa-crosshairs mr-1"></i>CoG ${escapeHtml(String(agent.cg_mac ?? 28.4))}% MAC</span>`);
         chipsEl.innerHTML = chips.join('');
     }
 
@@ -4203,7 +4203,7 @@ function renderLoadmasterAgentPanelBox(agent) {
     if (traceEl && Array.isArray(agent.trace)) {
         traceEl.innerHTML = agent.trace.map(t => `
             <div class="p-2.5 rounded-xl bg-white border border-slate-200/80">
-                <div class="font-extrabold text-[10px] uppercase tracking-wider ${t.node === 'act' && isOverload ? 'text-rose-700' : 'text-[#087F8A]'}">${escapeHtml(t.title || t.node)}</div>
+                <div class="font-extrabold text-[10px] uppercase tracking-wider ${t.node === 'act' && isOverload ? 'text-rose-700' : 'text-[#1E4E79]'}">${escapeHtml(t.title || t.node)}</div>
                 <div class="text-slate-600 mt-1 leading-snug">${escapeHtml(t.detail || '')}</div>
             </div>
         `).join('');
@@ -4236,9 +4236,9 @@ function sendAndOpenLiveSimulation() {
             title: 'Tahap 1-6 Belum Selesai',
             text: 'Selesaikan terlebih dahulu tahapan sebelumnya (hingga Tahap 6 Build-Up ULD) sebelum mengirim & membuka Simulasi Live.',
             icon: 'info',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             background: '#ffffff',
-            color: '#0D1C42'
+            color: '#0F2942'
         });
         return;
     }
@@ -4283,7 +4283,7 @@ function updateResilienceStripState(mode, statusLabel, hintText) {
 
 function runResilienceTest(scenario) {
     if (!currentCargoData || !currentCargoData.id) {
-        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#1E4E79' });
         return;
     }
 
@@ -4294,7 +4294,7 @@ function runResilienceTest(scenario) {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -4327,16 +4327,16 @@ function runResilienceTest(scenario) {
             html: `
                 <div class="text-left space-y-2.5 text-xs">
                     <p class="text-slate-700 font-medium">${escapeHtml(res.message || '')}</p>
-                    <pre class="bg-slate-900 text-teal-300 p-3 rounded-xl font-mono text-[10.5px] max-h-60 overflow-auto border border-slate-700">${tracePreview}</pre>
+                    <pre class="bg-slate-900 text-sky-300 p-3 rounded-xl font-mono text-[10.5px] max-h-60 overflow-auto border border-slate-700">${tracePreview}</pre>
                 </div>
             `,
             showCancelButton: true,
             confirmButtonText: isDlq ? 'Flush Edge Buffer & Reconcile DLQ' : 'Jalankan PDA Re-Scan Recovery',
             cancelButtonText: 'Tutup & Lihat Audit Trail',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             cancelButtonColor: '#64748b',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(sw => {
             if (sw.isConfirmed) {
@@ -4379,9 +4379,9 @@ function runBcpRecovery(recoveryScenario) {
                     <pre class="bg-slate-900 text-emerald-300 p-3 rounded-xl font-mono text-[10.5px] max-h-56 overflow-auto border border-slate-700">${tracePreview}</pre>
                 </div>
             `,
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(() => {
             initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
@@ -4394,7 +4394,7 @@ function runBcpRecovery(recoveryScenario) {
 
 async function runIdempotencyDuplicateTest() {
     if (!currentCargoData || !currentCargoData.id) {
-        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#1E4E79' });
         return;
     }
 
@@ -4412,7 +4412,7 @@ async function runIdempotencyDuplicateTest() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -4446,12 +4446,12 @@ async function runIdempotencyDuplicateTest() {
             width: '680px',
             html: `
                 <div class="text-left space-y-2.5 text-xs">
-                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px] text-[#0D1C42]">
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 font-mono text-[11px] text-[#0F2942]">
                         <strong>Idempotency-Key:</strong> ${escapeHtml(testKey)}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                            <div class="font-bold text-[#0D1C42] mb-1">Request #1 (Eksekusi Awal)</div>
+                            <div class="font-bold text-[#0F2942] mb-1">Request #1 (Eksekusi Awal)</div>
                             <div class="text-slate-600">idempotent_replay: <strong>${firstRes.idempotent_replay ? 'true' : 'false'}</strong></div>
                             <div class="text-slate-600">Stage: <strong>Tahap ${safeStage}</strong> (${escapeHtml(firstRes.cargo ? firstRes.cargo.status : '-')})</div>
                         </div>
@@ -4464,9 +4464,9 @@ async function runIdempotencyDuplicateTest() {
                     <p class="text-slate-600">${escapeHtml(secondRes.message || '')}</p>
                 </div>
             `,
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(() => {
             initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);

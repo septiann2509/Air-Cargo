@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <defs>
+    <linearGradient id="aeroBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A1D0F7" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#BAE9F4" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#FFDCA9" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="aeroStrokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A1D0F7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFDCA9" stop-opacity="0.40"/>
+    </linearGradient>
+    <pattern id="blueKawungTile" width="80" height="80" patternUnits="userSpaceOnUse">
+      <g transform="translate(40,40)">
+        <path d="M0 -34 C-12 -18 -12 0 0 0 C12 0 12 -18 0 -34 Z" fill="url(#aeroBlueGrad)" stroke="url(#aeroStrokeGrad)" stroke-width="1"/>
+        <path d="M0 34 C-12 18 -12 0 0 0 C12 0 12 18 0 34 Z" fill="url(#aeroBlueGrad)" stroke="url(#aeroStrokeGrad)" stroke-width="1"/>
+        <path d="M-34 0 C-18 -12 0 -12 0 0 C0 12 -18 12 -34 0 Z" fill="url(#aeroBlueGrad)" stroke="url(#aeroStrokeGrad)" stroke-width="1"/>
+        <path d="M34 0 C18 -12 0 -12 0 0 C0 12 18 12 34 0 Z" fill="url(#aeroBlueGrad)" stroke="url(#aeroStrokeGrad)" stroke-width="1"/>
+        <circle cx="0" cy="0" r="2.5" fill="#A1D0F7" fill-opacity="0.45"/>
+      </g>
+      <circle cx="0" cy="0" r="2.5" fill="#FFDCA9" fill-opacity="0.45"/>
+      <circle cx="80" cy="0" r="2.5" fill="#BAE9F4" fill-opacity="0.45"/>
+      <circle cx="0" cy="80" r="2.5" fill="#BAE9F4" fill-opacity="0.45"/>
+      <circle cx="80" cy="80" r="2.5" fill="#FFDCA9" fill-opacity="0.45"/>
+    </pattern>
+    <linearGradient id="fadeMaskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0"/>
+      <stop offset="45%" stop-color="white" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="white" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="fadeLeftMask">
+      <rect width="320" height="320" fill="url(#fadeMaskGrad)"/>
+    </mask>
+  </defs>
+  <rect width="320" height="320" fill="url(#blueKawungTile)" mask="url(#fadeLeftMask)"/>
+</svg>

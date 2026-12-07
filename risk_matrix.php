@@ -73,7 +73,7 @@ $riskRows = [
         'num'      => 1,
         'category' => 'system',
         'catLabel' => 'Sistem & Jaringan',
-        'catBadge' => 'bg-teal-50 text-[#087F8A] border-teal-200',
+        'catBadge' => 'bg-sky-50 text-[#1E4E79] border-sky-200',
         'title'    => 'Web / Server Input Kargo Error (HTTP 503 / Offline)',
         'impact'   => 'Antrean truk menumpuk di gerbang masuk dan percobaan klik ulang berisiko menciptakan baris ganda di database.',
         'mitigation' => 'Edge Offline Buffer (<code>localStorage</code>) menyimpan antrean lokal secara otomatis; saat koneksi pulih, sinkronisasi memakai <code>Idempotency-Key</code> sehingga database tetap masuk tepat 1 baris.',
@@ -103,7 +103,7 @@ $riskRows = [
         'num'      => 3,
         'category' => 'system',
         'catLabel' => 'Sistem & Jaringan',
-        'catBadge' => 'bg-teal-50 text-[#087F8A] border-teal-200',
+        'catBadge' => 'bg-sky-50 text-[#1E4E79] border-sky-200',
         'title'    => 'Koneksi Sistem Eksternal (DCS Maskapai / CEISA 4.0) Putus',
         'impact'   => 'Payload manifes e-AWB dan persetujuan kepabeanan hilang saat terjadi timeout jaringan mitra.',
         'mitigation' => 'Mekanisme 4x <em>Exponential Backoff + Jitter</em> mengisolasi transaksi ke <em>Dead Letter Queue (DLQ)</em> lalu melakukan rekonsiliasi idempoten otomatis saat link kembali normal.',
@@ -118,7 +118,7 @@ $riskRows = [
         'num'      => 4,
         'category' => 'system',
         'catLabel' => 'Sistem & Jaringan',
-        'catBadge' => 'bg-teal-50 text-[#087F8A] border-teal-200',
+        'catBadge' => 'bg-sky-50 text-[#1E4E79] border-sky-200',
         'title'    => 'Retry / Klik Ganda Saat Eksekusi Tahap 1–7',
         'impact'   => 'Berat ULD terakumulasi dua kali lipat dan riwayat transaksi di log audit menjadi ganda.',
         'mitigation' => 'Penjaga <code>Idempotency-Key</code> pada <code>api/simulate.php</code> dan <code>api/cargo_input.php</code> mengembalikan cache respons (<code>idempotent_replay</code>) tanpa menulis ulang ke database.',
@@ -162,7 +162,7 @@ $riskRows = [
 ];
 
 $pageTitle = 'Matriks Risiko — Business Continuity Plan';
-$bodyClass = 'bg-[#F8FAFC] text-slate-800';
+$bodyClass = 'bg-batik-canvas text-slate-800';
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -183,21 +183,21 @@ include __DIR__ . '/includes/header.php';
         border-radius: 9999px;
     }
     .risk-thin-scroll::-webkit-scrollbar-thumb:hover {
-        background-color: #087F8A;
+        background-color: #1E4E79;
     }
 </style>
 
-<div class="relative w-full overflow-x-hidden min-h-screen bg-[#F8FAFC]">
+<div class="relative w-full overflow-x-hidden min-h-screen bg-batik-canvas">
 
     <!-- Motif Batik Kawung InJourney Sisi Kiri & Kanan -->
     <div class="absolute inset-y-0 left-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90 transform -scale-x-100 origin-center"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
     <div class="absolute inset-y-0 right-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
 
@@ -205,35 +205,35 @@ include __DIR__ . '/includes/header.php';
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
 
         <!-- Top Executive Card -->
-        <div class="bg-white/95 backdrop-blur-sm p-5 lg:p-6 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="w-2 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
-                    <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-[#0D1C42] tracking-tight">Matriks Risiko &amp; Business Continuity Plan</h1>
+                    <span class="w-2 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                    <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-[#0F2942] tracking-tight">Matriks Risiko &amp; Business Continuity Plan</h1>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         BCP &middot; RPO = 0
                     </span>
                 </div>
                 <p class="text-xs lg:text-sm text-slate-500 mt-1.5 pl-4">
-                    Kontrol mitigasi gangguan sistem, jaringan, MHE, dan integritas data pada operasional <strong class="text-[#0D1C42] font-semibold"><?= htmlspecialchars($user['organization']) ?></strong>
+                    Kontrol mitigasi gangguan sistem, jaringan, MHE, dan integritas data pada operasional <strong class="text-[#0F2942] font-semibold"><?= htmlspecialchars($user['organization']) ?></strong>
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a href="cargo_input.php#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0CA1AF] via-[#087F8A] to-[#014D54] hover:from-[#04AFBF] hover:to-[#087F8A] text-white font-extrabold text-xs shadow-md shadow-teal-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-wifi text-xs text-amber-300"></i>
+                <a href="cargo_input.php#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-wifi text-xs text-[#0F2942]"></i>
                     <span>Uji Mode Web Error</span>
                 </a>
-                <a href="simulation.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0D1C42] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-microchip text-xs text-[#087F8A]"></i>
+                <a href="simulation.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-microchip text-xs text-[#1E4E79]"></i>
                     <span>Lab Exception 7-Tahap</span>
                 </a>
-                <a href="simulation_live.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0D1C42] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-gamepad text-xs text-[#087F8A]"></i>
+                <a href="simulation_live.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-gamepad text-xs text-[#1E4E79]"></i>
                     <span>Simulasi Live 3D</span>
                 </a>
-                <button type="button" onclick="window.location.reload()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-[#087F8A] border border-gray-200/90 text-xs shadow-xs transition-colors cursor-pointer" title="Muat Ulang Status Risiko">
+                <button type="button" onclick="window.location.reload()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] border border-gray-200/90 text-xs shadow-xs transition-colors cursor-pointer" title="Muat Ulang Status Risiko">
                     <i class="fa-solid fa-arrows-rotate"></i>
                 </button>
             </div>
@@ -243,25 +243,25 @@ include __DIR__ . '/includes/header.php';
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 
             <!-- KPI 1: Idempotency & Offline Buffer -->
-            <div class="bg-white p-5 rounded-2xl border border-gray-200/85 shadow-sm hover:shadow-lg hover:border-[#0CA1AF]/60 transition-all flex flex-col justify-between h-full">
+            <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 rounded-2xl border border-[#A1D0F7]/65 shadow-sm hover:shadow-lg hover:border-[#A1D0F7]/60 transition-all flex flex-col justify-between h-full">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Penjaga Anti-Duplikat</span>
-                        <h3 class="text-3xl font-black text-[#0D1C42] mt-1.5 font-mono tabular-nums"><?= $idempCount ?></h3>
+                        <h3 class="text-3xl font-black text-[#0F2942] mt-1.5 font-mono tabular-nums"><?= $idempCount ?></h3>
                         <p id="rm-offline-sub" class="text-[11px] text-slate-500 mt-1 font-medium">Antrean Offline Browser: 0</p>
                     </div>
-                    <div class="w-11 h-11 rounded-xl bg-teal-50 text-[#087F8A] border border-teal-200 flex items-center justify-center text-lg flex-shrink-0">
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-[#1E4E79] border border-sky-200 flex items-center justify-center text-lg flex-shrink-0">
                         <i class="fa-solid fa-fingerprint"></i>
                     </div>
                 </div>
                 <div class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[10.5px]">
                     <span class="text-slate-500 font-mono">Idempotency-Key</span>
-                    <span class="px-2 py-0.5 rounded-full bg-teal-50 text-[#087F8A] border border-teal-200 font-bold">RPO = 0</span>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold">RPO = 0</span>
                 </div>
             </div>
 
             <!-- KPI 2: Isolasi Keamanan & Deviasi Berat -->
-            <div class="bg-white p-5 rounded-2xl border border-gray-200/85 shadow-sm hover:shadow-lg hover:border-rose-400/60 transition-all flex flex-col justify-between h-full">
+            <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 rounded-2xl border border-[#A1D0F7]/65 shadow-sm hover:shadow-lg hover:border-rose-400/60 transition-all flex flex-col justify-between h-full">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Isolasi Karantina &amp; e-CCA</span>
@@ -282,7 +282,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- KPI 3: Insiden WCS & DLQ Jaringan -->
-            <div class="bg-white p-5 rounded-2xl border border-gray-200/85 shadow-sm hover:shadow-lg hover:border-amber-400/60 transition-all flex flex-col justify-between h-full">
+            <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 rounded-2xl border border-[#A1D0F7]/65 shadow-sm hover:shadow-lg hover:border-amber-400/60 transition-all flex flex-col justify-between h-full">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">WCS Reject &amp; DLQ Recovery</span>
@@ -300,7 +300,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- KPI 4: Hybrid AI Engine -->
-            <div class="bg-white p-5 rounded-2xl border border-gray-200/85 shadow-sm hover:shadow-lg hover:border-indigo-400/60 transition-all flex flex-col justify-between h-full">
+            <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 rounded-2xl border border-[#A1D0F7]/65 shadow-sm hover:shadow-lg hover:border-indigo-400/60 transition-all flex flex-col justify-between h-full">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Kesiapan Hybrid AI</span>
@@ -322,11 +322,11 @@ include __DIR__ . '/includes/header.php';
         <!-- Category Filter Strip -->
         <div class="bg-white p-2.5 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5" id="riskCategoryTabs">
-                <button type="button" onclick="filterRiskMatrix('all')" id="rtab-all" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-[#087F8A] text-white shadow-md shadow-teal-500/20 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('all')" id="rtab-all" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer">
                     <i class="fa-solid fa-layer-group"></i>
                     <span>Semua Kategori</span>
                 </button>
-                <button type="button" onclick="filterRiskMatrix('system')" id="rtab-system" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200/90 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('system')" id="rtab-system" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer">
                     <i class="fa-solid fa-server"></i>
                     <span>Sistem &amp; Jaringan</span>
                 </button>
@@ -340,7 +340,7 @@ include __DIR__ . '/includes/header.php';
                 </button>
             </div>
             <span id="riskFilterSummary" class="text-[11px] text-slate-500 font-semibold px-2.5 flex items-center gap-1.5 self-start lg:self-auto">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#0CA1AF]"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#A1D0F7]"></span>
                 Menampilkan seluruh kontrol mitigasi BCP
             </span>
         </div>
@@ -348,18 +348,18 @@ include __DIR__ . '/includes/header.php';
         <!-- Full Matriks Risiko Table Card -->
         <div class="bg-white rounded-2xl border border-gray-200/85 shadow-sm overflow-hidden">
             <div class="p-5 lg:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h2 class="text-base font-extrabold text-[#0D1C42] flex items-center gap-2">
-                    <i class="fa-solid fa-table-cells-large text-[#087F8A]"></i>
+                <h2 class="text-base font-extrabold text-[#0F2942] flex items-center gap-2">
+                    <i class="fa-solid fa-table-cells-large text-[#1E4E79]"></i>
                     Matriks Mitigasi Risiko Operasional &amp; Kelangsungan Bisnis
                 </h2>
-                <span class="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-teal-50 text-[#087F8A] border border-teal-200 self-start sm:self-auto">
+                <span class="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 self-start sm:self-auto">
                     BCP &middot; Zero Data Loss
                 </span>
             </div>
 
             <div class="overflow-x-auto risk-thin-scroll">
                 <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-[#F8FAFC] text-slate-600 font-bold border-b border-gray-200 uppercase text-[10.5px] tracking-wider">
+                    <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-600 font-bold border-b border-gray-200 uppercase text-[10.5px] tracking-wider">
                         <tr>
                             <th class="py-3.5 px-4 text-center w-12">#</th>
                             <th class="py-3.5 px-5 min-w-[230px]">Risiko / Gangguan</th>
@@ -371,12 +371,12 @@ include __DIR__ . '/includes/header.php';
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-[12px] bg-white">
                         <?php foreach ($riskRows as $row): ?>
-                            <tr class="risk-matrix-row hover:bg-teal-50/35 transition-colors" data-category="<?= htmlspecialchars($row['category']) ?>">
-                                <td class="py-4 px-4 text-center font-mono font-black text-[#087F8A] align-top">
+                            <tr class="risk-matrix-row hover:bg-sky-50/35 transition-colors" data-category="<?= htmlspecialchars($row['category']) ?>">
+                                <td class="py-4 px-4 text-center font-mono font-black text-[#1E4E79] align-top">
                                     <?= (int)$row['num'] ?>
                                 </td>
                                 <td class="py-4 px-5 align-top space-y-1.5">
-                                    <div class="font-extrabold text-[#0D1C42] leading-snug">
+                                    <div class="font-extrabold text-[#0F2942] leading-snug">
                                         <?= htmlspecialchars($row['title']) ?>
                                     </div>
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border <?= $row['catBadge'] ?>">
@@ -390,7 +390,7 @@ include __DIR__ . '/includes/header.php';
                                     <?= $row['mitigation'] ?>
                                 </td>
                                 <td class="py-4 px-4 align-top space-y-1.5">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0D1C42] border border-gray-200 font-mono text-[10.5px] font-bold whitespace-nowrap">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0F2942] border border-gray-200 font-mono text-[10.5px] font-bold whitespace-nowrap">
                                         <?= htmlspecialchars($row['target']) ?>
                                     </span>
                                     <div class="text-[10.5px] font-mono font-semibold text-emerald-700 flex items-center gap-1">
@@ -399,7 +399,7 @@ include __DIR__ . '/includes/header.php';
                                     </div>
                                 </td>
                                 <td class="py-4 px-4 text-center align-top">
-                                    <a href="<?= htmlspecialchars($row['href']) ?>" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-[#087F8A] text-[#087F8A] hover:text-white border border-teal-200 hover:border-[#087F8A] text-[11px] font-bold transition-all shadow-xs whitespace-nowrap">
+                                    <a href="<?= htmlspecialchars($row['href']) ?>" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-[#1E4E79] text-[#1E4E79] hover:text-white border border-sky-200 hover:border-[#1E4E79] text-[11px] font-bold transition-all shadow-xs whitespace-nowrap">
                                         <i class="fa-solid <?= htmlspecialchars($row['btnIcon']) ?> text-[10px]"></i>
                                         <span><?= htmlspecialchars($row['btnLabel']) ?></span>
                                     </a>
@@ -415,13 +415,13 @@ include __DIR__ . '/includes/header.php';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
             <!-- Left (7 cols): Recent Exception / BCP / Quarantine Audit Logs -->
-            <div class="lg:col-span-7 bg-white p-5 lg:p-6 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col gap-4 h-full">
+            <div class="lg:col-span-7 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col gap-4 h-full">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
-                    <h3 class="text-sm font-extrabold text-[#0D1C42] flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-check text-[#087F8A]"></i>
+                    <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-[#1E4E79]"></i>
                         Audit Log Mitigasi &amp; Exception Terkini
                     </h3>
-                    <a href="database_viewer.php?table=scan_logs" class="text-xs font-bold text-[#087F8A] hover:text-[#0CA1AF] inline-flex items-center gap-1">
+                    <a href="database_viewer.php?table=scan_logs" class="text-xs font-bold text-[#1E4E79] hover:text-[#A1D0F7] inline-flex items-center gap-1">
                         <span>Buka Scan Logs</span>
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </a>
@@ -435,14 +435,14 @@ include __DIR__ . '/includes/header.php';
                         <p class="font-bold text-slate-600 text-xs">Belum ada log exception atau transaksi BCP terekam</p>
                         <p class="text-[11px] text-slate-400 mt-1 mb-3">Jalankan uji Web Error 503 di Input Kargo atau Lab Exception di Simulasi 7-Tahap.</p>
                         <div class="flex flex-wrap items-center justify-center gap-2">
-                            <a href="cargo_input.php#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#087F8A] border border-teal-200 text-[11px] font-bold transition-all">Uji Web Error 503</a>
+                            <a href="cargo_input.php#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] border border-sky-200 text-[11px] font-bold transition-all">Uji Web Error 503</a>
                             <a href="simulation.php" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-gray-200 text-[11px] font-bold transition-all">Buka Simulasi 7-Tahap</a>
                         </div>
                     </div>
                 <?php else: ?>
                     <div class="overflow-x-auto risk-thin-scroll rounded-xl border border-gray-100">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-[#F8FAFC] text-slate-500 font-bold uppercase text-[10px] border-b border-gray-200">
+                            <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-500 font-bold uppercase text-[10px] border-b border-gray-200">
                                 <tr>
                                     <th class="py-2.5 px-3">Waktu</th>
                                     <th class="py-2.5 px-3">AWB / Kargo</th>
@@ -453,9 +453,9 @@ include __DIR__ . '/includes/header.php';
                             <tbody class="divide-y divide-gray-100 font-mono text-[11px]">
                                 <?php foreach ($auditLogs as $log): ?>
                                     <?php $http = (int)$log['http_status']; ?>
-                                    <tr class="hover:bg-teal-50/30">
+                                    <tr class="hover:bg-sky-50/30">
                                         <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap"><?= htmlspecialchars($log['timestamp']) ?></td>
-                                        <td class="py-2.5 px-3 font-bold text-[#0D1C42] whitespace-nowrap"><?= htmlspecialchars($log['awb_number'] ?: $log['cargo_id']) ?></td>
+                                        <td class="py-2.5 px-3 font-bold text-[#0F2942] whitespace-nowrap"><?= htmlspecialchars($log['awb_number'] ?: $log['cargo_id']) ?></td>
                                         <td class="py-2.5 px-3 font-sans text-slate-700"><?= htmlspecialchars($log['action']) ?></td>
                                         <td class="py-2.5 px-3 text-right">
                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <?= $http >= 400 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' ?>">
@@ -471,11 +471,11 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Right (5 cols): Browser Edge Buffer Live Monitor & Hybrid AI Info -->
-            <div class="lg:col-span-5 bg-white p-5 lg:p-6 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col justify-between gap-4 h-full">
+            <div class="lg:col-span-5 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col justify-between gap-4 h-full">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-                        <h3 class="text-sm font-extrabold text-[#0D1C42] flex items-center gap-2">
-                            <i class="fa-solid fa-hard-drive text-[#087F8A]"></i>
+                        <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2">
+                            <i class="fa-solid fa-hard-drive text-[#1E4E79]"></i>
                             Monitor Edge Buffer &amp; Hybrid AI
                         </h3>
                         <span id="rm-web-mode-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
@@ -485,22 +485,22 @@ include __DIR__ . '/includes/header.php';
 
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200/80 space-y-1.5 text-xs">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-[#0D1C42]">Antrean Offline Browser</span>
-                            <span id="rm-offline-count-pill" class="px-2 py-0.5 rounded-full bg-white border border-gray-200 font-mono text-[10.5px] font-bold text-[#087F8A]">0 Pending</span>
+                            <span class="font-bold text-[#0F2942]">Antrean Offline Browser</span>
+                            <span id="rm-offline-count-pill" class="px-2 py-0.5 rounded-full bg-white border border-gray-200 font-mono text-[10.5px] font-bold text-[#1E4E79]">0 Pending</span>
                         </div>
                         <p id="rm-offline-detail" class="text-[11px] text-slate-500">Tidak ada input kargo tertunda di penyimpanan lokal browser.</p>
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-1.5 text-xs">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-[#0D1C42]">Engine AI Operasional</span>
+                            <span class="font-bold text-[#0F2942]">Engine AI Operasional</span>
                             <span class="px-2 py-0.5 rounded-full bg-white border border-indigo-200 font-mono text-[10px] font-bold text-indigo-700"><?= $llmConfigured ? 'LLM + Fallback' : 'Fallback Lokal' ?></span>
                         </div>
                         <p class="text-[11px] text-slate-600"><?= htmlspecialchars($aiModeLabel) ?></p>
                     </div>
                 </div>
 
-                <a href="cargo_input.php#bcp-resilience-panel" class="block text-center py-2.5 px-3 rounded-xl bg-[#F8FAFC] hover:bg-teal-50 text-[#087F8A] hover:text-[#014D54] text-xs font-bold border border-gray-200 hover:border-teal-300 transition-all shadow-xs">
+                <a href="cargo_input.php#bcp-resilience-panel" class="block text-center py-2.5 px-3 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 hover:bg-sky-50 text-[#1E4E79] hover:text-[#0F2942] text-xs font-bold border border-gray-200 hover:border-sky-300 transition-all shadow-xs">
                     <i class="fa-solid fa-sliders mr-1"></i> Kelola Antrean Offline &amp; Konfigurasi AI
                 </a>
             </div>
@@ -524,9 +524,9 @@ include __DIR__ . '/includes/header.php';
             const btn = document.getElementById('rtab-' + key);
             if (!btn) return;
             if (key === cat) {
-                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-[#087F8A] text-white shadow-md shadow-teal-500/20 cursor-pointer';
+                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer';
             } else {
-                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200/90 cursor-pointer';
+                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer';
             }
         });
 
@@ -538,7 +538,7 @@ include __DIR__ . '/includes/header.php';
         };
         const sumEl = document.getElementById('riskFilterSummary');
         if (sumEl) {
-            sumEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#0CA1AF]"></span>${labels[cat] || labels.all}`;
+            sumEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#A1D0F7]"></span>${labels[cat] || labels.all}`;
         }
     }
 

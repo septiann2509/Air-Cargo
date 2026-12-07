@@ -23,7 +23,7 @@ $companyShort   = 'AC';
     <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' — ' : '' ?><?= $companyName ?> Advisory Portal</title>
     <link rel="shortcut icon" type="image/x-icon" href="https://injourneyairports.id/kawung.ico">
 
-    <!-- Barlow Font — Sama persis dengan InJourney Airports & Landing Page -->
+    <!-- Barlow Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&display=swap" rel="stylesheet">
@@ -36,26 +36,40 @@ $companyShort   = 'AC';
                 extend: {
                     colors: {
                         injourney: {
-                            teal: '#0CA1AF',
-                            darkteal: '#087F8A',
-                            deepcyan: '#014D54',
-                            cyanbtn: '#04AFBF',
-                            navy: '#0D1C42',
-                            dark: '#404042',
-                            light: '#F5F5F5'
+                            teal: '#1E4E79',
+                            darkteal: '#0F2942',
+                            deepcyan: '#0F2942',
+                            cyanbtn: '#A1D0F7',
+                            navy: '#0F2942',
+                            dark: '#334155',
+                            light: '#F7F7ED'
+                        },
+                        aero: {
+                            sky: '#BAE9F4',
+                            cerulean: '#A1D0F7',
+                            azure: '#1E4E79',
+                            royal: '#0F2942',
+                            cobalt: '#1E4E79',
+                            powder: '#BAE9F4',
+                            peach: '#FFDCA9',
+                            cream: '#F7F7ED',
+                            navy: '#0F2942',
+                            ice: '#BAE9F4',
+                            mist: '#F7F7ED'
                         },
                         primary: {
-                            50: '#f0fdfa',
-                            100: '#ccfbf1',
-                            500: '#04AFBF',
-                            600: '#087F8A',
-                            700: '#014D54',
-                            800: '#0D1C42',
-                            900: '#081126',
+                            50: '#F7F7ED',
+                            100: '#BAE9F4',
+                            200: '#A1D0F7',
+                            500: '#A1D0F7',
+                            600: '#1E4E79',
+                            700: '#0F2942',
+                            800: '#0F2942',
+                            900: '#0A1B2E',
                         },
-                        darkbg: '#081126',
-                        darkcard: '#0D1C42',
-                        darkborder: '#162a52'
+                        darkbg: '#0A1B2E',
+                        darkcard: '#0F2942',
+                        darkborder: '#1E4E79'
                     },
                     fontFamily: {
                         sans: ['"Barlow"', 'sans-serif'],
@@ -74,52 +88,51 @@ $companyShort   = 'AC';
     <!-- Custom CSS -->
     <link rel="stylesheet" href="assets/css/style.css?v=<?= time() ?>">
     <style>
-        /* InJourney Gradients & Theme Styles */
+        /* Pastel 4-Color Harmony (#A1D0F7 -> #BAE9F4 -> #F7F7ED -> #FFDCA9) */
         body {
             font-family: 'Barlow', sans-serif;
         }
         .bg-injourney-gradient {
-            background: linear-gradient(96.84deg, #0ca1af 17.89%, #087f8a 44.05%, #014d54 91.57%) !important;
+            background: linear-gradient(110deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%) !important;
         }
         .bg-footer-gradient, footer.bg-footer-gradient, header.bg-navbar-gradient {
-            background: linear-gradient(to right, #0CA1AF, #087F8A, #014D54) !important;
+            background: linear-gradient(125deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 72%, #FFDCA9 100%) !important;
         }
         .bg-teal-gradient {
-            background: linear-gradient(135deg, #04AFBF 0%, #087F8A 100%) !important;
+            background: linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 55%, #FFDCA9 100%) !important;
         }
         .bg-navy-gradient {
-            background: linear-gradient(135deg, #0D1C42 0%, #081126 100%) !important;
+            background: linear-gradient(135deg, #1E4E79 0%, #0F2942 100%) !important;
         }
     </style>
 </head>
-<body class="<?= isset($bodyClass) ? $bodyClass : 'bg-batik-canvas text-slate-800' ?> min-h-screen flex flex-col font-sans selection:bg-[#04AFBF] selection:text-white">
+<body class="<?= isset($bodyClass) ? $bodyClass : 'bg-batik-canvas text-slate-800' ?> min-h-screen flex flex-col font-sans selection:bg-[#A1D0F7] selection:text-[#0F2942]">
 
-    <!-- Top Navigation Bar (Kiri: Strip 3 Menu + Logo Brand, Kanan: Kontrol Utilitas Ringkas) -->
-    <header class="sticky top-0 z-50 text-white shadow-xl transition-all duration-300" style="background: linear-gradient(to right, #0CA1AF, #087F8A, #014D54) !important;">
+    <!-- Top Navigation Bar (Pastel Harmony Gradient: #A1D0F7 -> #BAE9F4 -> #F7F7ED -> #FFDCA9) -->
+    <header class="sticky top-0 z-50 text-[#0F2942] shadow-md shadow-[#1E4E79]/10 border-b border-white/80 transition-all duration-300" style="background: linear-gradient(108deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%) !important;">
         <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-[70px] gap-3">
 
                 <!-- Kiri: Tombol Strip 3 Menu + Logo & Brand + Indikator Halaman Aktif -->
                 <div class="inline-flex items-center gap-3 sm:gap-4 min-w-0">
-                    <button type="button" id="leftNavToggleBtn" onclick="toggleNavSidebar()" aria-expanded="false" aria-controls="leftNavSidebar" title="Buka Menu Navigasi" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white shadow-sm transition-all flex items-center gap-2 cursor-pointer flex-shrink-0 group">
+                    <button type="button" id="leftNavToggleBtn" onclick="toggleNavSidebar()" aria-expanded="false" aria-controls="leftNavSidebar" title="Buka Menu Navigasi" class="px-3 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-white text-[#0F2942] shadow-sm backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer flex-shrink-0 group">
                         <span class="flex flex-col gap-[3px] w-3.5 items-start" aria-hidden="true">
-                            <span class="w-3.5 h-[2px] rounded-full bg-white transition-all duration-200 group-hover:w-3"></span>
-                            <span class="w-2.5 h-[2px] rounded-full bg-teal-100 transition-all duration-200 group-hover:w-3.5"></span>
-                            <span class="w-3.5 h-[2px] rounded-full bg-white transition-all duration-200 group-hover:w-2.5"></span>
+                            <span class="w-3.5 h-[2px] rounded-full bg-[#0F2942] transition-all duration-200 group-hover:w-3"></span>
+                            <span class="w-2.5 h-[2px] rounded-full bg-[#1E4E79] transition-all duration-200 group-hover:w-3.5"></span>
+                            <span class="w-3.5 h-[2px] rounded-full bg-[#0F2942] transition-all duration-200 group-hover:w-2.5"></span>
                         </span>
                         <span class="hidden sm:inline text-xs font-extrabold tracking-wide uppercase">Menu</span>
                     </button>
 
                     <a href="index.php" class="flex items-center space-x-2.5 group cursor-pointer select-none min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white via-slate-50 to-teal-100 text-[#087F8A] flex items-center justify-center font-black shadow-lg shadow-teal-900/30 group-hover:scale-105 transition-transform flex-shrink-0">
-                            <span class="text-xs font-black tracking-tight text-[#0D1C42]">AC</span>
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED] to-[#BAE9F4] text-[#0F2942] flex items-center justify-center font-black shadow-md shadow-[#1E4E79]/15 ring-1 ring-white group-hover:scale-105 transition-transform flex-shrink-0">
+                            <span class="text-xs font-black tracking-tight text-[#0F2942]">AC</span>
                         </div>
                         <div class="leading-tight min-w-0">
                             <div class="flex items-center space-x-1.5">
-                                <span class="font-extrabold text-xs sm:text-sm tracking-tight text-white whitespace-nowrap truncate"><?= $companyName ?></span>
-                                <span class="text-[8px] px-1.5 py-0.5 rounded-full bg-white/20 text-white font-extrabold uppercase tracking-wider backdrop-blur-sm whitespace-nowrap hidden sm:inline-block">Advisory</span>
+                                <span class="font-extrabold text-xs sm:text-sm tracking-tight text-[#0F2942] whitespace-nowrap truncate"><?= $companyName ?></span>
                             </div>
-                            <p class="text-[9px] text-teal-100 font-semibold tracking-wider uppercase whitespace-nowrap hidden lg:block"><?= $companyTagline ?></p>
+                            <p class="text-[9px] text-[#1E4E79] font-bold tracking-wider uppercase whitespace-nowrap hidden lg:block"><?= $companyTagline ?></p>
                         </div>
                     </a>
 
@@ -136,8 +149,8 @@ $companyShort   = 'AC';
                         $curPageLabel = $activePageLabels[$currentPage] ?? null;
                     ?>
                     <?php if ($curPageLabel): ?>
-                        <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#087F8A] text-[11px] font-extrabold shadow-xs whitespace-nowrap">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#0CA1AF]"></span>
+                        <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-[#0F2942] text-[11px] font-extrabold shadow-sm ring-1 ring-white whitespace-nowrap">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] ring-1 ring-[#1E4E79]/40"></span>
                             <span><?= htmlspecialchars($curPageLabel) ?></span>
                         </span>
                     <?php endif; ?>
@@ -145,8 +158,8 @@ $companyShort   = 'AC';
 
                 <!-- Kanan: Kontrol Operasional Ringkas -->
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="confirmResetData()" title="Reset seluruh data kargo & dashboard ke 0" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/15 hover:bg-rose-900/50 text-white hover:text-rose-100 border border-white/25 hover:border-rose-400/40 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer">
-                        <i class="fa-solid fa-rotate-left text-amber-300 text-xs"></i>
+                    <button type="button" onclick="confirmResetData()" title="Reset seluruh data kargo & dashboard ke 0" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white/70 hover:bg-rose-500 text-[#0F2942] hover:text-white border border-white hover:border-rose-400 text-xs font-bold shadow-sm backdrop-blur-md transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-rotate-left text-[#1E4E79] group-hover:text-white text-xs"></i>
                         <span class="hidden sm:inline">Reset Demo</span>
                     </button>
                 </div>

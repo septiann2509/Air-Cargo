@@ -6,7 +6,7 @@ require_once __DIR__ . '/config/database.php';
 $user = getCurrentUser();
 
 $pageTitle = 'Buku Panduan Sistem & Prompting Guide';
-$bodyClass = 'bg-[#F8FAFC] text-slate-800';
+$bodyClass = 'bg-batik-canvas text-slate-800';
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -21,7 +21,7 @@ include __DIR__ . '/includes/header.php';
                 </span>
                 <span class="text-xs text-slate-500 font-medium">&bull; Panduan Standar &amp; Kolaborasi Tim</span>
             </div>
-            <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0D1C42] tracking-tight mt-1.5">
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight mt-1.5">
                 Buku Panduan Sistem &amp; Prompting AI Guide
             </h1>
             <p class="text-xs lg:text-sm text-slate-500 mt-1">
@@ -30,11 +30,11 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="flex items-center space-x-2.5">
-            <a href="simulation.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white font-bold text-xs shadow-md shadow-teal-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
+            <a href="simulation.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
                 <i class="fa-solid fa-play mr-2 text-xs"></i>
                 <span>Buka Simulator</span>
             </a>
-            <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#087F8A] text-xs font-semibold border border-gray-300 shadow-sm transition-colors">
+            <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-semibold border border-gray-300 shadow-sm transition-colors">
                 <i class="fa-solid fa-print"></i>
             </button>
         </div>
@@ -43,33 +43,33 @@ include __DIR__ . '/includes/header.php';
     <div class="space-y-8 text-xs sm:text-sm text-slate-700 leading-relaxed">
         
         <!-- Section 1: Ground Rules & Role Mindset -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 sm:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
             <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-gray-100">
-                <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#087F8A] border border-teal-200 flex items-center justify-center text-lg">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] border border-sky-200 flex items-center justify-center text-lg">
                     <i class="fa-solid fa-bullhorn"></i>
                 </div>
                 <div>
-                    <span class="text-[10px] text-[#087F8A] font-mono uppercase font-bold tracking-wider">Aturan Dasar #1</span>
-                    <h2 class="text-base font-bold text-[#0D1C42]">Mindset Proyek: Kita adalah KONSULTAN</h2>
+                    <span class="text-[10px] text-[#1E4E79] font-mono uppercase font-bold tracking-wider">Aturan Dasar #1</span>
+                    <h2 class="text-base font-bold text-[#0F2942]">Mindset Proyek: Kita adalah KONSULTAN</h2>
                 </div>
             </div>
 
-            <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-[#014D54] text-xs mb-4">
-                <strong class="text-[#0D1C42]">PENTING DIPAHAMI SEMUA ANGGOTA:</strong><br>
+            <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-[#0F2942] text-xs mb-4">
+                <strong class="text-[#0F2942]">PENTING DIPAHAMI SEMUA ANGGOTA:</strong><br>
                 Proyek ini <strong>BUKAN</strong> untuk membuat aplikasi operasional nyata dari nol, melainkan kita bertindak sebagai <strong>Tim Konsultan Teknologi Logistik (PT Aerospace Consultant)</strong> yang memberikan <strong>saran, rekomendasi arsitektur, dan blueprint alur kerja</strong> kepada pihak klien (Perusahaan Pengelola Terminal Kargo Bandara). Web ini berfungsi sebagai <strong>Alat Peraga / Media Simulasi Bukti Konsep (PoC)</strong> saat presentasi.
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-200">
-                    <strong class="text-[#0D1C42] block mb-1">1. Fokus Aliran Data</strong>
+                    <strong class="text-[#0F2942] block mb-1">1. Fokus Aliran Data</strong>
                     <span class="text-slate-600 text-[11px]">Menjelaskan bagaimana data berpindah antar Hardware (Layer 1) dan Software (Layer 3).</span>
                 </div>
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-200">
-                    <strong class="text-[#0D1C42] block mb-1">2. Standar Global GS1</strong>
+                    <strong class="text-[#0F2942] block mb-1">2. Standar Global GS1</strong>
                     <span class="text-slate-600 text-[11px]">Wajib menggunakan kode SSCC 18-digit, GTIN, Batch, Expiry, dan format e-AWB IATA.</span>
                 </div>
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-200">
-                    <strong class="text-[#0D1C42] block mb-1">3. Tech Stack Baku</strong>
+                    <strong class="text-[#0F2942] block mb-1">3. Tech Stack Baku</strong>
                     <span class="text-slate-600 text-[11px]">PHP Native + MySQL (XAMPP localhost) + Tailwind CSS + Vanilla JS.</span>
                 </div>
             </div>
@@ -84,7 +84,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div>
                         <span class="text-[10px] text-amber-700 font-mono uppercase font-bold tracking-wider">Wajib Digunakan</span>
-                        <h2 class="text-base font-bold text-[#0D1C42]">System Prompt Wajib untuk AI (Prompt Prefix)</h2>
+                        <h2 class="text-base font-bold text-[#0F2942]">System Prompt Wajib untuk AI (Prompt Prefix)</h2>
                     </div>
                 </div>
                 <button onclick="copySystemPrompt()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold text-xs flex items-center shadow-md shadow-amber-500/20 transition-all">
@@ -96,7 +96,7 @@ include __DIR__ . '/includes/header.php';
                 Sebelum meminta AI (ChatGPT, Claude, Gemini, dll.) membuat dokumen, kode, atau materi apapun, <strong>kopikan teks di bawah ini terlebih dahulu</strong> agar AI tidak menyimpang dari alur yang sudah kita buat:
             </p>
 
-            <div class="bg-[#0D1C42] font-mono text-[11px] text-amber-200 relative p-4 rounded-xl max-h-60 overflow-y-auto shadow-inner" id="systemPromptText">Halo AI, saya sedang mengerjakan Proyek Akhir Mata Kuliah "Teknologi dan Perangkat Lunak Logistik" di ITL Trisakti.
+            <div class="bg-[#0F2942] font-mono text-[11px] text-amber-200 relative p-4 rounded-xl max-h-60 overflow-y-auto shadow-inner" id="systemPromptText">Halo AI, saya sedang mengerjakan Proyek Akhir Mata Kuliah "Teknologi dan Perangkat Lunak Logistik" di ITL Trisakti.
 Topik kami adalah Topik 6: "Air Cargo &amp; Intermodal Terminal (Bandara)".
 Dosen Pengampu: Dr. Tigor Franky, S.T., M.T.
 
@@ -121,9 +121,9 @@ Tolong bantu saya untuk:
         </div>
 
         <!-- Section 3: Pembagian Tugas & Contoh Prompt Spesifik -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
-            <h2 class="text-base font-bold text-[#0D1C42] mb-4 pb-3 border-b border-gray-100 flex items-center">
-                <i class="fa-solid fa-users text-[#087F8A] mr-2"></i>
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 sm:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
+            <h2 class="text-base font-bold text-[#0F2942] mb-4 pb-3 border-b border-gray-100 flex items-center">
+                <i class="fa-solid fa-users text-[#1E4E79] mr-2"></i>
                 Pembagian Tugas Anggota &amp; Template Prompt Khusus
             </h2>
 
@@ -132,7 +132,7 @@ Tolong bantu saya untuk:
                 <!-- Peran 1 -->
                 <div class="p-4 rounded-xl bg-slate-50 border border-gray-200">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="font-bold text-[#087F8A] text-xs">Peran 1: Lead System Architect &amp; Blueprint SRS</span>
+                        <span class="font-bold text-[#1E4E79] text-xs">Peran 1: Lead System Architect &amp; Blueprint SRS</span>
                         <span class="text-[10px] font-mono text-slate-500 font-bold bg-white px-2 py-0.5 rounded border border-gray-200">Raden Panji</span>
                     </div>
                     <p class="text-xs text-slate-600 mb-2">Tanggung Jawab: Merancang arsitektur integrasi utama, dokumen Blueprint SRS, dan analisis gap As-Is vs To-Be.</p>
@@ -144,7 +144,7 @@ Tolong bantu saya untuk:
                 <!-- Peran 2 -->
                 <div class="p-4 rounded-xl bg-slate-50 border border-gray-200">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="font-bold text-[#087F8A] text-xs">Peran 2: Data Integration Specialist</span>
+                        <span class="font-bold text-[#1E4E79] text-xs">Peran 2: Data Integration Specialist</span>
                         <span class="text-[10px] font-mono text-slate-500 font-bold bg-white px-2 py-0.5 rounded border border-gray-200">Muhammad Fathir</span>
                     </div>
                     <p class="text-xs text-slate-600 mb-2">Tanggung Jawab: Struktur payload JSON, integrasi API, pengujian simulator, dan validasi standar GS1 SSCC 18 digit.</p>
@@ -156,7 +156,7 @@ Tolong bantu saya untuk:
                 <!-- Peran 3 -->
                 <div class="p-4 rounded-xl bg-slate-50 border border-gray-200">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="font-bold text-[#087F8A] text-xs">Peran 3: Software &amp; ERP Process Specialist</span>
+                        <span class="font-bold text-[#1E4E79] text-xs">Peran 3: Software &amp; ERP Process Specialist</span>
                         <span class="text-[10px] font-mono text-slate-500 font-bold bg-white px-2 py-0.5 rounded border border-gray-200">Riepka Tiara</span>
                     </div>
                     <p class="text-xs text-slate-600 mb-2">Tanggung Jawab: Flowchart proses bisnis CMS, validasi e-AWB, alur isolasi kargo SUSPECT di AVSEC, dan SOP kargo.</p>
@@ -168,7 +168,7 @@ Tolong bantu saya untuk:
                 <!-- Peran 4 -->
                 <div class="p-4 rounded-xl bg-slate-50 border border-gray-200">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="font-bold text-[#087F8A] text-xs">Peran 4: Hardware &amp; Business Analyst QA</span>
+                        <span class="font-bold text-[#1E4E79] text-xs">Peran 4: Hardware &amp; Business Analyst QA</span>
                         <span class="text-[10px] font-mono text-slate-500 font-bold bg-white px-2 py-0.5 rounded border border-gray-200">Nessa Amanda</span>
                     </div>
                     <p class="text-xs text-slate-600 mb-2">Tanggung Jawab: Spesifikasi teknis perangkat keras lapangan, pengujian fungsional sistem, dan kalkulasi manfaat ROI untuk klien.</p>
@@ -181,9 +181,9 @@ Tolong bantu saya untuk:
         </div>
 
         <!-- Section 4: Alur Baku 7 Tahapan Kargo -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
-            <h2 class="text-base font-bold text-[#0D1C42] mb-3 pb-3 border-b border-gray-100 flex items-center">
-                <i class="fa-solid fa-arrows-turn-to-dots text-[#087F8A] mr-2"></i>
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 sm:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
+            <h2 class="text-base font-bold text-[#0F2942] mb-3 pb-3 border-b border-gray-100 flex items-center">
+                <i class="fa-solid fa-arrows-turn-to-dots text-[#1E4E79] mr-2"></i>
                 Tabel Acuan Baku: 7 Tahapan Perpindahan Data Kargo
             </h2>
             <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
@@ -199,50 +199,50 @@ Tolong bantu saya untuk:
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-[11.5px] bg-white">
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">1</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Kedatangan Truk</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">1</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Kedatangan Truk</td>
                             <td class="py-3 px-3 text-slate-600">Barrier Gate &amp; RFID Reader</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">TMS / TAS</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Plat truk, slot dock, booking code, ETA</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">2</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Scan RFID Gate</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">2</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Scan RFID Gate</td>
                             <td class="py-3 px-3 text-slate-600">High-Speed Scanner (2.5 m/s)</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">CMS Inbound Gate</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">GS1 SSCC (18 digit), GTIN, batch, expiry</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">3</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Registrasi di CMS</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">3</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Registrasi di CMS</td>
                             <td class="py-3 px-3 text-slate-600">CMS Core Server</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">Cargo Management Software</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Nomor e-AWB, shipper, consignee, routing</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">4</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">X-Ray AVSEC</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">4</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">X-Ray AVSEC</td>
                             <td class="py-3 px-3 text-slate-600">Dual-View X-Ray (180x180cm)</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">AVSEC System</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Status CLEARED/SUSPECT, sertifikat CSD</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">5</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Penimbangan</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">5</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Penimbangan</td>
                             <td class="py-3 px-3 text-slate-600">Smart ULD Floor Scale (15 Ton)</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">CMS &amp; Weight Module</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Berat aktual (kg), verifikasi toleransi e-AWB</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">6</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Build-Up ULD</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">6</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Build-Up ULD</td>
                             <td class="py-3 px-3 text-slate-600">Workstation ULD Dock</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">Weight &amp; Balance / CoG</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Kode ULD (AKE/PMC), kompartemen, CoG</td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">7</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Loading Pesawat</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">7</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Loading Pesawat</td>
                             <td class="py-3 px-3 text-slate-600">Cargo High-Loader / EFB</td>
                             <td class="py-3 px-3 text-slate-700 font-semibold">CMS &amp; Flight Ops</td>
                             <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">Electronic Loadsheet, status DEPARTED</td>
@@ -253,10 +253,10 @@ Tolong bantu saya untuk:
         </div>
 
         <!-- Section 5: Matriks Mitigasi Risiko & Business Continuity Plan (BCP) -->
-        <div id="bcp-risk-matrix" class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
+        <div id="bcp-risk-matrix" class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 sm:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-gray-100">
-                <h2 class="text-base font-bold text-[#0D1C42] flex items-center">
-                    <i class="fa-solid fa-shield-halved text-[#087F8A] mr-2"></i>
+                <h2 class="text-base font-bold text-[#0F2942] flex items-center">
+                    <i class="fa-solid fa-shield-halved text-[#1E4E79] mr-2"></i>
                     Matriks Mitigasi Risiko &amp; Business Continuity Plan (BCP)
                 </h2>
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -278,47 +278,47 @@ Tolong bantu saya untuk:
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-[11.5px] bg-white">
-                        <tr class="bg-teal-50/30">
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">1</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Web / Server Input Kargo Error (HTTP 503 / Offline)</td>
+                        <tr class="bg-sky-50/30">
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">1</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Web / Server Input Kargo Error (HTTP 503 / Offline)</td>
                             <td class="py-3 px-3 text-slate-600">Antrean truk macet di gerbang &amp; risiko klik ulang memicu data ganda di database.</td>
                             <td class="py-3 px-3 text-slate-700"><strong>Edge Offline Buffer (<code class="font-mono text-[10px]">localStorage</code>) + <code class="font-mono text-[10px]">Idempotency-Key</code>:</strong> Data disimpan lokal saat error; saat normal disinkronkan dan kiriman ganda diblokir sehingga DB tetap masuk 1 baris.</td>
-                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#087F8A] font-bold hover:underline">Input Kargo &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#1E4E79] font-bold hover:underline">Input Kargo &rarr;</a></td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">2</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Hardware Scanner Gagal Baca (<em>Barcode No-Read</em>)</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">2</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Hardware Scanner Gagal Baca (<em>Barcode No-Read</em>)</td>
                             <td class="py-3 px-3 text-slate-600">Konveyor utama 2.5 m/s berhenti &amp; barang tersumbat.</td>
                             <td class="py-3 px-3 text-slate-700">WCS Pneumatic Diverter membelokkan kargo ke <em>Reject Spur 01</em> + pemulihan scan ulang via PDA Handheld (RTO &lt; 90 detik).</td>
-                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#1E4E79] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">3</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Jaringan ke Sistem Eksternal (DCS / CEISA) Putus</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">3</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Jaringan ke Sistem Eksternal (DCS / CEISA) Putus</td>
                             <td class="py-3 px-3 text-slate-600">Payload manifes hilang saat timeout jaringan.</td>
                             <td class="py-3 px-3 text-slate-700">4x <em>Exponential Backoff + Jitter</em>, isolasi ke <em>Dead Letter Queue (DLQ)</em>, lalu auto-rekonsiliasi idempoten saat koneksi pulih.</td>
-                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#1E4E79] font-bold hover:underline">Lab BCP 7-Tahap &rarr;</a></td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">4</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Retry / Klik Ganda Saat Proses Tahap 1&ndash;7</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">4</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Retry / Klik Ganda Saat Proses Tahap 1&ndash;7</td>
                             <td class="py-3 px-3 text-slate-600">Berat ULD bertambah dua kali atau log transaksi ganda.</td>
                             <td class="py-3 px-3 text-slate-700">Penjaga <code class="font-mono text-[10px]">Idempotency-Key</code> pada <code class="font-mono text-[10px]">api/simulate.php</code> mengembalikan respons cache (<code class="font-mono text-[10px]">idempotent_replay</code>) tanpa menulis ulang.</td>
-                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#087F8A] font-bold hover:underline">Uji Anti-Duplikat &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="simulation.php" class="text-[#1E4E79] font-bold hover:underline">Uji Anti-Duplikat &rarr;</a></td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">5</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Server AI (LangGraph / Cloud Gemini) Offline</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">5</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Server AI (LangGraph / Cloud Gemini) Offline</td>
                             <td class="py-3 px-3 text-slate-600">Screening keamanan AVSEC &amp; Loadmaster terhenti.</td>
                             <td class="py-3 px-3 text-slate-700"><strong>Hybrid Auto-Fallback:</strong> PHP otomatis mengambil alih dengan aturan deterministik IATA + pengecekan kepadatan fisik tanpa menunggu server eksternal.</td>
-                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#087F8A] font-bold hover:underline">Hybrid AI Status &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="cargo_input.php" class="text-[#1E4E79] font-bold hover:underline">Hybrid AI Status &rarr;</a></td>
                         </tr>
                         <tr>
-                            <td class="py-3 px-3 font-bold text-[#087F8A]">6</td>
-                            <td class="py-3 px-3 font-bold text-[#0D1C42]">Data Buruk, DG Tersembunyi, &amp; Overload Pesawat</td>
+                            <td class="py-3 px-3 font-bold text-[#1E4E79]">6</td>
+                            <td class="py-3 px-3 font-bold text-[#0F2942]">Data Buruk, DG Tersembunyi, &amp; Overload Pesawat</td>
                             <td class="py-3 px-3 text-slate-600">Risiko kebakaran/kerusakan kabin &amp; ketidakseimbangan CoG.</td>
                             <td class="py-3 px-3 text-slate-700">Deteksi AI langsung mengarahkan <code class="font-mono text-[10px]">SUSPECT</code> ke Karantina Zone 3B; Loadmaster memblokir AKE &gt; 1.588 kg &amp; menagih surcharge HEA &ge; 0.90 m&sup3;.</td>
-                            <td class="py-3 px-3"><a href="simulation_live.php" class="text-[#087F8A] font-bold hover:underline">Simulasi Live 3D &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="simulation_live.php" class="text-[#1E4E79] font-bold hover:underline">Simulasi Live 3D &rarr;</a></td>
                         </tr>
                     </tbody>
                 </table>
@@ -342,7 +342,7 @@ Tolong bantu saya untuk:
                 showConfirmButton: false,
                 timer: 3000,
                 background: '#ffffff',
-                color: '#0D1C42',
+                color: '#0F2942',
                 customClass: { popup: 'rounded-xl shadow-lg border border-gray-200' }
             });
         });
