@@ -2,28 +2,6 @@
 // config/database.php
 // Konfigurasi Database MySQL & Session Handler
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-@date_default_timezone_set('Asia/Jakarta');
-
-// Force browser to always fetch fresh content (anti-cache)
-header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-header("Cache-Control: post-check=0, pre-check=0", false);
-header("Pragma: no-cache");
-header("Expires: Thu, 01 Jan 1970 00:00:00 GMT");
-
-define('CLUSTER_CONFIG_FILE', __DIR__ . '/cluster_config.json');
-define('ONLINE_DB_CONFIG_FILE', __DIR__ . '/db_online.php');
-define('AIRCARGO_DEFAULT_DB_HOST', 'localhost');
-define('AIRCARGO_DEFAULT_DB_PORT', 3306);
-define('AIRCARGO_DEFAULT_DB_NAME', 'air_cargo_db');
-define('AIRCARGO_DEFAULT_DB_USER', 'root');
-define('AIRCARGO_DEFAULT_DB_PASS', '');
-define('AIRCARGO_SYNC_USER', 'aircargo_sync');
-define('AIRCARGO_SYNC_PASS', 'AirCargoSync2026!');
-
 function isOnlineWebHost(): bool {
     if (php_sapi_name() === 'cli') {
         return false;
@@ -45,6 +23,224 @@ function isOnlineWebHost(): bool {
         return ($isPublicIp !== false);
     }
     return true;
+}
+
+if (php_sapi_name() !== 'cli') {
+    if (isOnlineWebHost()) {
+        @ini_set('display_errors', '0');
+    }
+    if (session_status() === PHP_SESSION_NONE) {
+        @ini_set('session.use_only_cookies', '1');
+        @ini_set('session.use_strict_mode', '1');
+        @ini_set('session.cookie_httponly', '1');
+        @ini_set('session.cookie_samesite', 'Lax');
+        $isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+        @session_set_cookie_params([
+            'lifetime' => 0,
+            'path'     => '/',
+            'secure'   => $isHttpsReq,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
+    if (empty($_SESSION['aircargo_csrf_token'])) {
+        $_SESSION['aircargo_csrf_token'] = bin2hex(random_bytes(32));
+    }
+} elseif (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+@date_default_timezone_set('Asia/Jakarta');
+
+if (php_sapi_name() !== 'cli' && !headers_sent()) {
+    // Force browser to always fetch fresh content (anti-cache) + Security Headers
+    header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+    header("Cache-Control: post-check=0, pre-check=0", false);
+    header("Pragma: no-cache");
+    header("Expires: Thu, 01 Jan 1970 00:00:00 GMT");
+    header("X-Content-Type-Options: nosniff");
+    header("X-Frame-Options: SAMEORIGIN");
+    header("X-XSS-Protection: 1; mode=block");
+    header("Referrer-Policy: strict-origin-when-cross-origin");
+    header("Permissions-Policy: geolocation=(), microphone=(), camera=()");
+}
+
+define('CLUSTER_CONFIG_FILE', __DIR__ . '/cluster_config.json');
+define('ONLINE_DB_CONFIG_FILE', __DIR__ . '/db_online.php');
+define('AIRCARGO_DEFAULT_DB_HOST', 'localhost');
+define('AIRCARGO_DEFAULT_DB_PORT', 3306);
+define('AIRCARGO_DEFAULT_DB_NAME', 'air_cargo_db');
+define('AIRCARGO_DEFAULT_DB_USER', 'root');
+define('AIRCARGO_DEFAULT_DB_PASS', '');
+define('AIRCARGO_SYNC_USER', 'aircargo_sync');
+define('AIRCARGO_SYNC_PASS', 'AirCargoSync2026!');
+
+function getCsrfToken(): string {
+    if (session_status() === PHP_SESSION_NONE) {
+        return '';
+    }
+    if (empty($_SESSION['aircargo_csrf_token'])) {
+        $_SESSION['aircargo_csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return (string)$_SESSION['aircargo_csrf_token'];
+}
+
+function sanitizePlainText($value, int $maxLen = 200): string {
+    $clean = trim((string)($value ?? ''));
+    $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $clean) ?? '';
+    $clean = strip_tags($clean);
+    $clean = trim($clean);
+    if ($maxLen > 0 && mb_strlen($clean, 'UTF-8') > $maxLen) {
+        $clean = mb_substr($clean, 0, $maxLen, 'UTF-8');
+    }
+    return $clean;
+}
+
+function getSafeErrorMessage(Throwable $e, string $fallback = 'Terjadi gangguan internal server. Silakan coba kembali.'): string {
+    $cfg = Database::getActiveConfig();
+    if (isOnlineWebHost() || ($cfg['mode'] ?? '') === 'online') {
+        return $fallback;
+    }
+    return $e->getMessage();
+}
+
+function enforceApiRateLimit(string $scriptBase, string $method): void {
+    $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+    if ($scriptBase === 'reset.php') {
+        $bucket = 'reset';
+        $limit = 6;
+    } elseif ($method === 'POST') {
+        $bucket = 'write';
+        $limit = 60;
+    } else {
+        $bucket = 'read';
+        $limit = 240;
+    }
+    $windowSec = 60;
+    $now = time();
+
+    $rlDir = rtrim((string)sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'aircargo_rl';
+    if ((is_dir($rlDir) || @mkdir($rlDir, 0750, true)) && is_writable($rlDir)) {
+        $file = $rlDir . DIRECTORY_SEPARATOR . sha1($ip . '|' . $bucket) . '.json';
+        $fp = @fopen($file, 'c+');
+        if ($fp) {
+            if (@flock($fp, LOCK_EX)) {
+                $raw = stream_get_contents($fp);
+                $st = $raw ? json_decode($raw, true) : null;
+                if (!is_array($st) || !isset($st['reset']) || $now >= (int)$st['reset']) {
+                    $st = ['count' => 0, 'reset' => $now + $windowSec];
+                }
+                $st['count'] = (int)$st['count'] + 1;
+                ftruncate($fp, 0);
+                rewind($fp);
+                fwrite($fp, json_encode($st));
+                fflush($fp);
+                flock($fp, LOCK_UN);
+                fclose($fp);
+                if ($st['count'] > $limit) {
+                    header('Retry-After: ' . max(1, (int)$st['reset'] - $now));
+                    jsonResponse([
+                        'success' => false,
+                        'code'    => 'RATE_LIMITED',
+                        'message' => 'Terlalu banyak permintaan ke API. Tunggu beberapa detik sebelum mencoba lagi.'
+                    ], 429);
+                }
+                return;
+            }
+            fclose($fp);
+        }
+    }
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        if (!isset($_SESSION['_rl'][$bucket]) || $now >= (int)$_SESSION['_rl'][$bucket]['reset']) {
+            $_SESSION['_rl'][$bucket] = ['count' => 0, 'reset' => $now + $windowSec];
+        }
+        $_SESSION['_rl'][$bucket]['count']++;
+        if ($_SESSION['_rl'][$bucket]['count'] > $limit) {
+            header('Retry-After: ' . max(1, (int)$_SESSION['_rl'][$bucket]['reset'] - $now));
+            jsonResponse([
+                'success' => false,
+                'code'    => 'RATE_LIMITED',
+                'message' => 'Terlalu banyak permintaan ke API. Tunggu beberapa detik sebelum mencoba lagi.'
+            ], 429);
+        }
+    }
+}
+
+function enforceApiSecurityGate(): void {
+    if (php_sapi_name() === 'cli') {
+        return;
+    }
+    $scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (!preg_match('#/api/([^/]+\.php)$#i', $scriptName, $m)) {
+        return;
+    }
+    $scriptBase = strtolower($m[1]);
+    $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+
+    if (!in_array($method, ['GET', 'POST', 'HEAD'], true)) {
+        jsonResponse(['success' => false, 'message' => 'Metode HTTP tidak diizinkan'], 405);
+    }
+
+    $contentLen = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($contentLen > 1048576) {
+        jsonResponse(['success' => false, 'message' => 'Ukuran payload melebihi batas aman 1 MB'], 413);
+    }
+
+    $secFetchSite = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
+    if ($secFetchSite === 'cross-site') {
+        jsonResponse([
+            'success' => false,
+            'code'    => 'CROSS_SITE_BLOCKED',
+            'message' => 'Permintaan lintas-situs (cross-site) ditolak demi keamanan.'
+        ], 403);
+    }
+
+    $httpHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+    $httpHostOnly = preg_replace('/:\d+$/', '', trim($httpHost, '[]'));
+
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        $originHost = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+        $originPort = parse_url($origin, PHP_URL_PORT);
+        $originHostFull = $originPort ? ($originHost . ':' . $originPort) : $originHost;
+        if ($originHost === '' || ($originHost !== $httpHostOnly && $originHostFull !== $httpHost)) {
+            jsonResponse([
+                'success' => false,
+                'code'    => 'ORIGIN_DENIED',
+                'message' => 'Origin permintaan tidak cocok dengan server aplikasi.'
+            ], 403);
+        }
+    }
+
+    $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($referer !== '') {
+        $refHost = strtolower((string)(parse_url($referer, PHP_URL_HOST) ?? ''));
+        if ($refHost === '' || $refHost !== $httpHostOnly) {
+            jsonResponse([
+                'success' => false,
+                'code'    => 'REFERER_DENIED',
+                'message' => 'Referer lintas domain tidak diizinkan.'
+            ], 403);
+        }
+    }
+
+    $sessionToken = (string)($_SESSION['aircargo_csrf_token'] ?? '');
+    $headerToken = trim((string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    $formToken = ($method === 'POST') ? trim((string)($_POST['csrf_token'] ?? '')) : '';
+    $reqToken = $headerToken !== '' ? $headerToken : $formToken;
+
+    if ($sessionToken === '' || $reqToken === '' || !hash_equals($sessionToken, $reqToken)) {
+        jsonResponse([
+            'success' => false,
+            'code'    => 'CSRF_REQUIRED',
+            'message' => 'Akses langsung ditolak: token sesi browser tidak valid atau kedaluwarsa.'
+        ], 403);
+    }
+
+    enforceApiRateLimit($scriptBase, $method);
 }
 
 function getServerLanIp(): string {
@@ -138,9 +334,13 @@ class Database {
                     // Abaikan jika host tidak mengizinkan SET time_zone
                 }
             } catch (PDOException $e) {
+                $cfgMode = $cfg['mode'] ?? 'local';
+                $msg = (isOnlineWebHost() || $cfgMode === 'online')
+                    ? 'Koneksi database sementara tidak dapat dijangkau. Silakan periksa konfigurasi atau coba kembali.'
+                    : ('Database connection failed (' . $cfg['host'] . ':' . $cfg['port'] . '): ' . $e->getMessage());
                 die(json_encode([
                     'success' => false,
-                    'message' => 'Database connection failed (' . $cfg['host'] . ':' . $cfg['port'] . '): ' . $e->getMessage()
+                    'message' => $msg
                 ]));
             }
         }
@@ -184,3 +384,5 @@ function requireAuth() {
     // Akses terbuka langsung tanpa kewajiban login
     return;
 }
+
+enforceApiSecurityGate();

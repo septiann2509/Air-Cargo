@@ -11,8 +11,14 @@ require_once __DIR__ . '/../config/avsec_agent.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
 
+$isOnlineEnv = isOnlineWebHost() || ((Database::getActiveConfig()['mode'] ?? 'local') === 'online');
+
 if ($method === 'GET' && $action === 'health') {
-    jsonResponse(['success' => true] + avsecAgentHealth());
+    $health = avsecAgentHealth();
+    if ($isOnlineEnv) {
+        $health['masked_key'] = '';
+    }
+    jsonResponse(['success' => true] + $health);
 }
 
 if ($method === 'GET' && $action === 'decision') {
@@ -28,6 +34,12 @@ if ($method === 'GET' && $action === 'decision') {
 }
 
 if ($method === 'POST' && ($action === 'save_config' || $action === 'test_gemini')) {
+    if ($isOnlineEnv) {
+        jsonResponse([
+            'success' => false,
+            'message' => 'Perubahan konfigurasi API Key & tes eksternal dinonaktifkan pada server online demi keamanan.'
+        ], 403);
+    }
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $model = trim((string)($input['model'] ?? 'gemini-3.5-flash-lite')) ?: 'gemini-3.5-flash-lite';
     $rawKey = isset($input['api_key']) ? trim((string)$input['api_key']) : null;

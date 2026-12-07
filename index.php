@@ -1,6 +1,5 @@
 <?php
 // index.php — Homepage 100% InJourney Airports Architecture dengan Video Latar Jelas
-if (session_status() === PHP_SESSION_NONE) session_start();
 require_once __DIR__ . '/config/database.php';
 $user = getCurrentUser();
 $currentPage = basename($_SERVER['PHP_SELF']);

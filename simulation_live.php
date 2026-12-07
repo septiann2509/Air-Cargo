@@ -654,11 +654,15 @@ include __DIR__ . '/includes/header.php';
                     <div class="text-[11px] font-mono text-amber-300 font-extrabold" id="hud-awb-code">GA-777F &bull; 126-88492019</div>
                 </div>
             </div>
-            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau jalankan simulasi manual">
+            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau ubah mode simulasi">
                 <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-1 flex items-center"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
                 <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 1</button>
                 <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer">Truk 2</button>
                 <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 3</button>
+                <span class="h-3.5 w-px bg-white/20 mx-1"></span>
+                <button type="button" id="hud-top-mode-btn" onclick="toggleLiveSyncMode()" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-400/40 bg-blue-950/90 text-sky-200 hover:bg-amber-500/25 hover:text-amber-200 transition-all cursor-pointer whitespace-nowrap" title="Ubah antara Follow Stage (tunggu klik Tahap 1-7 di simulation.php) dan Autopilot (jalan otomatis 1-7)">
+                    🔗 Follow DB ⇄ Auto
+                </button>
             </div>
         </div>
 
@@ -9689,6 +9693,13 @@ let liveQueueFetching = false;
 let liveQueueRefetchQueued = false;
 let liveChannel = null;
 const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($_GET['cargo_id'] ?? '') ?>;
+const HAS_AUTOSTART_PARAM = (() => {
+    try {
+        return new URLSearchParams(window.location.search).get('autostart') === '1';
+    } catch (e) {
+        return false;
+    }
+})();
 <?php
 $detectedLanIp = '';
 foreach ((gethostbynamel(gethostname()) ?: []) as $candIp) {
@@ -9761,26 +9772,38 @@ function renderLiveSyncModeUi() {
     const title = document.getElementById('live-mode-title');
     const desc = document.getElementById('live-mode-desc');
     const btn = document.getElementById('btn-toggle-live-mode');
-    if (!bar || !title || !desc || !btn) return;
+    const topBtn = document.getElementById('hud-top-mode-btn');
 
     const syncSuffix = lastDbSyncTimeStr
         ? ` · Sync DB ${lastDbSyncTimeStr} (${lastDbPollCounts.total ?? 0} kargo di ${SERVER_CURRENT_HOST})`
         : '';
 
     if (liveSyncMode === 'follow') {
-        bar.className = 'rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm';
-        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-blue-200 tracking-wide';
-        title.innerHTML = '<i class="fa-solid fa-link text-emerald-400"></i><span>MODE: FOLLOW STAGE (LIVE)</span>';
-        desc.textContent = 'Ikuti Tahap 1→7 DB' + syncSuffix;
-        btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all';
-        btn.textContent = '⇄ Autopilot';
+        if (bar && title && desc && btn) {
+            bar.className = 'rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm';
+            title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-blue-200 tracking-wide';
+            title.innerHTML = '<i class="fa-solid fa-link text-emerald-400"></i><span>MODE: FOLLOW STAGE (LIVE)</span>';
+            desc.textContent = 'Ikuti Tahap 1→7 DB' + syncSuffix;
+            btn.className = 'px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[9px] font-extrabold text-amber-300 flex-shrink-0 cursor-pointer transition-all';
+            btn.textContent = '⇄ Autopilot';
+        }
+        if (topBtn) {
+            topBtn.className = 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-400/40 bg-blue-950/90 text-sky-200 hover:bg-amber-500/25 hover:text-amber-200 transition-all cursor-pointer whitespace-nowrap';
+            topBtn.textContent = '🔗 Follow Stage ⇄ Auto';
+        }
     } else {
-        bar.className = 'rounded-xl px-2.5 py-1.5 bg-amber-950/75 border border-amber-400/45 flex items-center justify-between gap-2 shadow-sm';
-        title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-amber-200 tracking-wide';
-        title.innerHTML = '<i class="fa-solid fa-robot text-amber-400"></i><span>MODE: AUTOPILOT (1→7)</span>';
-        desc.textContent = 'Otomatis Tahap 1→7' + syncSuffix;
-        btn.className = 'px-2 py-1 rounded-lg bg-blue-500/25 hover:bg-blue-500/40 border border-sky-400/40 text-[9px] font-extrabold text-blue-200 flex-shrink-0 cursor-pointer transition-all';
-        btn.textContent = '⇄ Follow Stage';
+        if (bar && title && desc && btn) {
+            bar.className = 'rounded-xl px-2.5 py-1.5 bg-amber-950/75 border border-amber-400/45 flex items-center justify-between gap-2 shadow-sm';
+            title.className = 'flex items-center gap-1.5 text-[9.5px] font-black text-amber-200 tracking-wide';
+            title.innerHTML = '<i class="fa-solid fa-robot text-amber-400"></i><span>MODE: AUTOPILOT (1→7)</span>';
+            desc.textContent = 'Otomatis Tahap 1→7' + syncSuffix;
+            btn.className = 'px-2 py-1 rounded-lg bg-blue-500/25 hover:bg-blue-500/40 border border-sky-400/40 text-[9px] font-extrabold text-blue-200 flex-shrink-0 cursor-pointer transition-all';
+            btn.textContent = '⇄ Follow Stage';
+        }
+        if (topBtn) {
+            topBtn.className = 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-amber-400/50 bg-amber-950/90 text-amber-200 hover:bg-blue-500/30 hover:text-blue-100 transition-all cursor-pointer whitespace-nowrap';
+            topBtn.textContent = '🤖 Autopilot ⇄ Follow';
+        }
     }
 }
 
@@ -9849,7 +9872,7 @@ function syncFocusedCargoData(job) {
     activeCargoData.awb = job.awb;
 
     const elAwb = document.getElementById('hud-awb-code');
-    if (elAwb) elAwb.textContent = `GA-777F • ${job.awb}`;
+    if (elAwb) elAwb.textContent = `${job.flightNumber || 'GA-777F'} • ${job.awb}`;
     const elTitle = document.getElementById('hud-cargo-title');
     if (elTitle) elTitle.textContent = `${job.truckPlate} • ${job.name} (${job.weight} kg)`;
 
@@ -9923,6 +9946,7 @@ function buildJobFromDbRow(row, forceReplay = false) {
     return {
         id: row.id,
         cargoId: row.id,
+        flightNumber: row.flight_number || 'GA-777F',
         awb: row.awb_number || '126-DEMO',
         name: row.description || 'Kargo Udara',
         commodity: row.commodity_type || 'GENERAL_CARGO',
@@ -10093,12 +10117,17 @@ function applyDbRowUpdateToJob(job, row) {
     }
 
     const rawSlot = String(row.dock_slot || '').toUpperCase();
-    if (/^DOCK-0[1-3]$/.test(rawSlot) && job.dockSlot !== rawSlot) {
+    if (/^DOCK-0[1-3]$/.test(rawSlot) && (job.dockSlot !== rawSlot || (newStage >= 2 && bayTruckBusy[parseDockNum(rawSlot)] !== job.id))) {
         const newBay = parseDockNum(rawSlot);
-        if (job.phase <= 2 && job.bay !== newBay) {
-            if (bayTruckBusy[job.bay] === job.id) bayTruckBusy[job.bay] = null;
+        if (job.phase <= 2) {
+            if (job.bay !== newBay && bayTruckBusy[job.bay] === job.id) bayTruckBusy[job.bay] = null;
             if (bayTruckBusy[newBay] === null || bayTruckBusy[newBay] === job.id) {
                 bayTruckBusy[newBay] = job.id;
+            } else {
+                const blocker = liveJobs.find(b => b.id === bayTruckBusy[newBay]);
+                if (!blocker || blocker.waitingForDbStage === 1) {
+                    bayTruckBusy[newBay] = job.id;
+                }
             }
             job.bay = newBay;
         }
@@ -10196,6 +10225,9 @@ function applyDbRowUpdateToJob(job, row) {
         if (getFocusedJob()?.id === job.id) {
             syncFocusedCargoData(job);
             renderAgentPanelForJob(job);
+        } else if (!job.finished && (newStage > oldStage || (newStatus !== oldStatus && newStatus !== 'REGISTERED'))) {
+            // Otomatis alihkan fokus kamera & HUD ke truk yang tahapnya baru saja digerakkan di DB
+            focusJobById(job.id);
         }
         renderLiveQueueHud();
         if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
@@ -10351,6 +10383,14 @@ function tryDispatchFromQueue() {
         return;
     }
 
+    // Prioritaskan kargo yang sudah melaju ke Stage 2+ agar tidak tersalip antrean kargo Stage 1 yang masih standby
+    pendingDbQueue.sort((a, b) => {
+        const aAdv = (Number(a.current_stage || 1) > 1 || String(a.status || 'REGISTERED').toUpperCase() !== 'REGISTERED') ? 1 : 0;
+        const bAdv = (Number(b.current_stage || 1) > 1 || String(b.status || 'REGISTERED').toUpperCase() !== 'REGISTERED') ? 1 : 0;
+        if (aAdv !== bAdv) return bAdv - aAdv;
+        return Number(b.current_stage || 1) - Number(a.current_stage || 1);
+    });
+
     const remaining = [];
     for (const item of pendingDbQueue) {
         const alreadyRunning = liveJobs.some(j => j.cargoId === item.id && !j.finished);
@@ -10358,27 +10398,63 @@ function tryDispatchFromQueue() {
 
         const init = dbStageToInitialSim(item.current_stage, item.status);
         const needsBay = (init.phase <= 2);
+        const dbStageNum = Number(item.current_stage || 1);
+        const dbStatusStr = String(item.status || 'REGISTERED').toUpperCase();
+        const isFollowStage1GateWait = (liveSyncMode === 'follow' && dbStageNum <= 1 && dbStatusStr === 'REGISTERED');
 
         const rawSlot = String(item.dock_slot || 'PENDING_TMS').toUpperCase();
         const isPendingAutoDock = (!/^DOCK-0[1-3]$/.test(rawSlot));
         let bay = 2;
-        if (isPendingAutoDock) {
-            const freeBay = [2, 1, 3].find(b => bayTruckBusy[b] === null);
-            if (needsBay && !freeBay) {
-                remaining.push(item);
-                continue;
+
+        // Jangan biarkan truk Stage 1 yang belum check-in TMS mencuri kunci bayTruckBusy (DOCK-01/02/03)
+        if (!isFollowStage1GateWait) {
+            [1, 2, 3].forEach(b => {
+                if (bayTruckBusy[b] !== null) {
+                    const holder = liveJobs.find(j => j.id === bayTruckBusy[b]);
+                    if (!holder || holder.finished || holder.waitingForDbStage === 1) {
+                        bayTruckBusy[b] = null;
+                    }
+                }
+            });
+            if (isPendingAutoDock) {
+                const freeBay = [2, 1, 3].find(b => bayTruckBusy[b] === null);
+                if (needsBay && !freeBay) {
+                    remaining.push(item);
+                    continue;
+                }
+                bay = freeBay || 2;
+            } else {
+                bay = parseDockNum(rawSlot);
+                if (needsBay && bayTruckBusy[bay] !== null) {
+                    remaining.push(item);
+                    continue;
+                }
             }
-            bay = freeBay || 2;
         } else {
-            bay = parseDockNum(rawSlot);
-            if (needsBay && bayTruckBusy[bay] !== null) {
+            // Untuk Stage 1 standby di Gate TMS, cukup batasi visual antre gerbang maks 2 truk agar slot jalan & bay selalu lapang
+            const gateStandbyCount = liveJobs.filter(j => !j.finished && Number(j.dbStage || 1) <= 1 && j.dbStatus === 'REGISTERED').length;
+            if (gateStandbyCount >= 2) {
                 remaining.push(item);
                 continue;
             }
         }
 
-        // Pastikan titik masuk Jalur Kedatangan (-5.5, -118) memiliki jarak aman minimal 18.5m sebelum truk baru masuk berurutan
-        if (needsBay) {
+        // Pastikan titik masuk Jalur Kedatangan (-5.5, -118) aman, tetapi JANGAN tertahan oleh truk Stage 1 yang masih standby di Gate
+        const hasGateStandbyBlockingEntry = liveJobs.some(o => {
+            if (!o.truckRig || !o.truckRig.group.visible) return false;
+            return o.waitingForDbStage === 1 || (liveSyncMode === 'follow' && Number(o.dbStage || 1) <= 1 && o.dbStatus === 'REGISTERED');
+        });
+        if (needsBay && isFollowStage1GateWait) {
+            const entryBlocked = liveJobs.some(o => {
+                if (!o.truckRig || !o.truckRig.group.visible) return false;
+                const p = o.truckRig.group.position;
+                return Math.abs(p.x - (-5.5)) < 4.5 && p.z < -99.5;
+            });
+            if (entryBlocked) {
+                remaining.push(item);
+                continue;
+            }
+        } else if (needsBay && !hasGateStandbyBlockingEntry) {
             const entryBlocked = liveJobs.some(o => {
                 if (!o.truckRig || !o.truckRig.group.visible) return false;
                 const p = o.truckRig.group.position;
@@ -10390,25 +10466,48 @@ function tryDispatchFromQueue() {
             }
         }
 
-        // Batasi total truk+kargo aktif paralel agar visual apron tetap rapi (maks 4 sekaligus)
+        // Batasi total truk+kargo aktif paralel (maks 4 sekaligus); jika penuh oleh truk Stage 1 standby, sisihkan 1 agar Stage 2+ langsung masuk!
         if (liveJobs.filter(j => !j.finished).length >= 4) {
-            remaining.push(item);
-            continue;
+            if (!isFollowStage1GateWait) {
+                const evictIdx = liveJobs.findIndex(j => !j.finished && (j.waitingForDbStage === 1 || (Number(j.dbStage || 1) <= 1 && j.dbStatus === 'REGISTERED')));
+                if (evictIdx >= 0) {
+                    const evicted = liveJobs.splice(evictIdx, 1)[0];
+                    disposeJobRigs(evicted);
+                    [1, 2, 3, 4].forEach(b => { if (bayTruckBusy[b] === evicted.id) bayTruckBusy[b] = null; });
+                    if (evicted._rawDbRow) remaining.push(evicted._rawDbRow);
+                } else {
+                    remaining.push(item);
+                    continue;
+                }
+            } else {
+                remaining.push(item);
+                continue;
+            }
         }
 
-        const itemResolved = (isPendingAutoDock && !(liveSyncMode === 'follow' && Number(item.current_stage || 1) <= 1))
+        const itemResolved = (isPendingAutoDock && !isFollowStage1GateWait)
             ? Object.assign({}, item, { dock_slot: 'DOCK-0' + bay })
             : item;
         const job = buildJobFromDbRow(itemResolved, false);
+        job._rawDbRow = item;
+        // Jika truk sudah Stage 2+ sementara di gerbang ada truk Stage 1 standby, munculkan tepat setelah palang gate agar langsung meluncur ke bay
+        if (!isFollowStage1GateWait && job.phase === 1 && hasGateStandbyBlockingEntry) {
+            job.progress = 0.28;
+            job._gateOpenedLog = true;
+        }
         attachRigsToJob(job);
-        if (needsBay) {
+        if (!isFollowStage1GateWait && job.phase === 1 && hasGateStandbyBlockingEntry && job.truckRig?.group) {
+            job.truckRig.group.position.set(-5.5, 0, -76);
+            job.truckRig.group.rotation.y = 0;
+        }
+        if (needsBay && !isFollowStage1GateWait) {
             bayTruckBusy[job.bay] = job.id;
         }
         liveJobs.push(job);
-        const dockTxt = (isPendingAutoDock && liveSyncMode === 'follow') ? 'GERBANG TMS (Menunggu Tahap 1)' : (isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot);
+        const dockTxt = isFollowStage1GateWait ? 'GERBANG TMS (Menunggu Tahap 1)' : (isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot);
         addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) menuju ${dockTxt} (Stage ${job.dbStage}/7).`);
 
-        if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished)) {
+        if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished) || (!isFollowStage1GateWait && dbStageNum >= 2)) {
             focusJobById(job.id);
         }
         if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
@@ -10426,10 +10525,14 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
     liveQueueFetching = true;
     try {
         const prio = priorityCargoId || INITIAL_PRIORITY_CARGO_ID || '';
-        const trackIds = liveJobs
-            .filter(j => !j.replayOnly && j.cargoId && j.cargoId !== 'CRG-DEMO' && !String(j.id).startsWith('QUICK-LOAD-'))
-            .map(j => j.cargoId)
-            .slice(0, 30);
+        const trackIds = Array.from(new Set([
+            ...liveJobs
+                .filter(j => !j.replayOnly && j.cargoId && j.cargoId !== 'CRG-DEMO' && !String(j.id).startsWith('QUICK-LOAD-'))
+                .map(j => j.cargoId),
+            ...pendingDbQueue
+                .filter(q => q && q.id)
+                .map(q => q.id)
+        ])).slice(0, 30);
         let url = 'api/cargo.php?action=live_queue' + (prio ? ('&cargo_id=' + encodeURIComponent(prio)) : '');
         if (trackIds.length > 0) {
             url += '&track_ids=' + encodeURIComponent(Array.from(new Set(trackIds)).join(','));
@@ -10492,6 +10595,33 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         });
 
+        // Perbarui status/stage item yang sedang menunggu di pendingDbQueue agar perubahan dari laptop lain langsung memicu dispatch!
+        if (pendingDbQueue.length > 0) {
+            const refreshedWaitQueue = [];
+            pendingDbQueue.forEach(q => {
+                if (!q || !q.id) return;
+                const fresh = latestById[q.id];
+                if (!fresh) {
+                    updatedExistingCount++;
+                    return;
+                }
+                const freshStatus = String(fresh.status || 'REGISTERED').toUpperCase();
+                if (freshStatus === 'SUSPECT' || freshStatus === 'RETURNED_TO_TRUCK' || freshStatus === 'LOADED') {
+                    updatedExistingCount++;
+                    return;
+                }
+                if (
+                    Number(fresh.current_stage || 1) !== Number(q.current_stage || 1) ||
+                    freshStatus !== String(q.status || 'REGISTERED').toUpperCase() ||
+                    String(fresh.dock_slot || '') !== String(q.dock_slot || '')
+                ) {
+                    updatedExistingCount++;
+                }
+                refreshedWaitQueue.push(fresh);
+            });
+            pendingDbQueue = refreshedWaitQueue;
+        }
+
         let addedCount = 0;
         serverList.forEach(row => {
             const inActive = liveJobs.some(j => j.cargoId === row.id);
@@ -10518,12 +10648,26 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             focusJobById(addedHoldJob.id);
         }
 
-        // Jika cargo_id dari URL sudah LOADED sebelum halaman dibuka, arahkan fokus ke palka Boeing 777F
+        // Jika cargo_id dari URL sudah LOADED sebelum halaman dibuka, putar Replay 3D bila autostart=1 atau fokus ke Boeing 777F
         if (res.priority_item && res.priority_item.status === 'LOADED' && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !window._notedLoadedPrioIds?.[res.priority_item.id]) {
             window._notedLoadedPrioIds = window._notedLoadedPrioIds || {};
             window._notedLoadedPrioIds[res.priority_item.id] = true;
             const stowedSlot = res.aircraft_hold?.slots?.find(s => s.cargo_id === res.priority_item.id);
-            if (stowedSlot) {
+            if (HAS_AUTOSTART_PARAM) {
+                const replayJob = buildJobFromDbRow(res.priority_item, true);
+                replayJob.id = 'REPLAY-' + res.priority_item.id;
+                replayJob.progress = 0.30;
+                replayJob._gateOpenedLog = true;
+                attachRigsToJob(replayJob);
+                if (replayJob.truckRig && replayJob.truckRig.group) {
+                    replayJob.truckRig.group.position.set(-5.5, 0, -76);
+                    replayJob.truckRig.group.rotation.y = 0;
+                }
+                liveJobs.push(replayJob);
+                focusJobById(replayJob.id);
+                if (typeof setCameraView === 'function') setCameraView('follow');
+                addSimLog(`🎬 [REPLAY 3D] ${res.priority_item.awb_number} sudah LOADED di DB — memutar ulang animasi 3D Tahap 1→7.`);
+            } else if (stowedSlot) {
                 addSimLog(`✈️ [PALKA BOEING 777F · S${stowedSlot.slot_no}/${res.aircraft_hold.max_slots}] ${res.priority_item.awb_number} sudah dimuat di slot ${stowedSlot.slot_code}.`);
                 if (typeof setCameraView === 'function' && serverList.length === 0) setCameraView('plane');
             } else {
@@ -12426,6 +12570,10 @@ function checkTruckYield(job, candX, candZ, dirX, dirZ, isDeparting) {
     const myP = (job.truckState === 'RETURN_APPROACH') ? (job.truckReturnProgress || 0) : (job.progress || 0);
     for (const o of liveJobs) {
         if (!o || o.id === job.id || !o.truckRig || !o.truckRig.group.visible) continue;
+        // Jangan biarkan truk yang sudah mendapat izin Stage 2+/Replay/Autopilot terkunci di belakang truk Stage 1 yang masih standby di Gate
+        if (o.waitingForDbStage === 1 && (Number(job.dbStage || 1) >= 2 || job.replayOnly || !isJobFollowMode(job))) {
+            continue;
+        }
         const oPos = o.truckRig.group.position;
         const dx = oPos.x - candX;
         const dz = oPos.z - candZ;
@@ -12724,7 +12872,7 @@ function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 
             }
             if (isFocused) {
                 const stEl = document.getElementById('hud-stage-name');
-                if (stEl) stEl.innerHTML = `TAHAP 1 STANDBY: SIAGA GATE TMS <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 1</span>`;
+                if (stEl) stEl.innerHTML = `TAHAP 1 STANDBY: SIAGA GATE TMS <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold" title="Jalankan Tahap 1 di simulation.php atau klik ⇄ Auto">TUNGGU KLIK TAHAP 1 / ⇄ AUTO</span>`;
             }
             return false;
         } else {

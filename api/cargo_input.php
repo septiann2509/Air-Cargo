@@ -106,11 +106,11 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
     $awbNumber = '126-' . random_int(10000000, 99999999);
     $sscc = buildGs1Sscc($seqIndex + random_int(1, 50));
 
-    $shipper = trim((string)($input['shipper'] ?? '')) ?: 'PT Logistik Nusantara';
-    $consignee = trim((string)($input['consignee'] ?? '')) ?: 'Bali Distribution Center';
-    $shipperAddress = trim((string)($input['shipper_address'] ?? ''));
-    $consigneeAddress = trim((string)($input['consignee_address'] ?? ''));
-    $requestedFlightId = trim((string)($input['flight_id'] ?? ''));
+    $shipper = sanitizePlainText($input['shipper'] ?? '', 100) ?: 'PT Logistik Nusantara';
+    $consignee = sanitizePlainText($input['consignee'] ?? '', 100) ?: 'Bali Distribution Center';
+    $shipperAddress = sanitizePlainText($input['shipper_address'] ?? '', 250);
+    $consigneeAddress = sanitizePlainText($input['consignee_address'] ?? '', 250);
+    $requestedFlightId = sanitizePlainText($input['flight_id'] ?? '', 50);
     $selectedFlight = null;
     if ($requestedFlightId !== '') {
         $flStmt = $db->prepare("SELECT id, flight_number, airline, aircraft_type, origin, destination FROM flight_manifests WHERE id = ? LIMIT 1");
@@ -121,15 +121,15 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
         $flFallback = $db->query("SELECT id, flight_number, airline, aircraft_type, origin, destination FROM flight_manifests WHERE status IN ('OPEN','LOADING') ORDER BY departure_time ASC LIMIT 1");
         $selectedFlight = $flFallback->fetch() ?: null;
     }
-    $description = trim((string)($input['description'] ?? '')) ?: 'Pakaian & Tekstil Premium Ekspor';
+    $description = sanitizePlainText($input['description'] ?? '', 255) ?: 'Pakaian & Tekstil Premium Ekspor';
     $validCommodities = ['GENERAL_CARGO', 'PERISHABLE', 'DANGEROUS_GOODS', 'VALUABLE', 'PHARMA'];
     $commodityType = in_array($input['commodity_type'] ?? '', $validCommodities, true) ? $input['commodity_type'] : 'GENERAL_CARGO';
-    $quantity = max(1, (int)($input['quantity'] ?? 50));
-    $declaredWeight = max(1, (float)($input['declared_weight_kg'] ?? 350.0));
+    $quantity = max(1, min(100000, (int)($input['quantity'] ?? 50)));
+    $declaredWeight = max(1.0, min(100000.0, (float)($input['declared_weight_kg'] ?? 350.0)));
 
-    $driverName = trim((string)($input['driver_name'] ?? '')) ?: 'Suryadi Pratama';
-    $truckPlate = strtoupper(trim((string)($input['truck_plate'] ?? ''))) ?: ('B ' . random_int(1000, 9999) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90)));
-    $transporterCompany = trim((string)($input['transporter_company'] ?? '')) ?: 'PT Intermodal Logistik Sejahtera';
+    $driverName = sanitizePlainText($input['driver_name'] ?? '', 100) ?: 'Suryadi Pratama';
+    $truckPlate = strtoupper(sanitizePlainText($input['truck_plate'] ?? '', 20)) ?: ('B ' . random_int(1000, 9999) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90)));
+    $transporterCompany = sanitizePlainText($input['transporter_company'] ?? '', 100) ?: 'PT Intermodal Logistik Sejahtera';
     $validDocks = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
     $rawDockReq = strtoupper(trim((string)($input['dock_slot'] ?? 'AUTO')));
     $dock = in_array($rawDockReq, $validDocks, true) ? $rawDockReq : 'PENDING_TMS';
@@ -148,9 +148,10 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
         : null;
     $batchId = $opts['batch_id'] ?? null;
 
-    $gtin = $input['gtin'] ?? ('0899' . random_int(1000000000, 9999999999));
-    $batchNo = $input['batch_no'] ?? ('LOT-' . strtoupper(substr($commodityType, 0, 3)) . '-' . random_int(1000, 9999));
-    $expiryDate = $input['expiry_date'] ?? date('Y-m-d', strtotime('+1 year'));
+    $gtin = sanitizePlainText($input['gtin'] ?? '', 20) ?: ('0899' . random_int(1000000000, 9999999999));
+    $batchNo = sanitizePlainText($input['batch_no'] ?? '', 50) ?: ('LOT-' . strtoupper(substr($commodityType, 0, 3)) . '-' . random_int(1000, 9999));
+    $rawExp = trim((string)($input['expiry_date'] ?? ''));
+    $expiryDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawExp) ? $rawExp : date('Y-m-d', strtotime('+1 year'));
 
     $db->beginTransaction();
 
@@ -577,5 +578,5 @@ try {
     if ($db->inTransaction()) {
         $db->rollBack();
     }
-    jsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
 }

@@ -80,10 +80,10 @@ try {
             'success' => true,
             'mode' => $isOnlineMode ? 'online' : $cfg['mode'],
             'online_host' => $isOnlineMode,
-            'active_db_host' => $cfg['host'],
-            'active_db_port' => (int)$cfg['port'],
-            'active_db_name' => $cfg['dbname'],
-            'active_db_user' => $cfg['username'],
+            'active_db_host' => $isOnlineMode ? 'Managed Cloud DB' : $cfg['host'],
+            'active_db_port' => $isOnlineMode ? 3306 : (int)$cfg['port'],
+            'active_db_name' => $isOnlineMode ? '[PROTECTED]' : $cfg['dbname'],
+            'active_db_user' => $isOnlineMode ? '[PROTECTED]' : $cfg['username'],
             'lan_ip' => $lanIp,
             'http_host' => $httpHost,
             'hub_grant_active' => $hubGrantActive,
@@ -93,7 +93,7 @@ try {
                 'trucks' => $trucks,
                 'hold_slots' => $holds
             ],
-            'sync_credentials' => [
+            'sync_credentials' => $isOnlineMode ? null : [
                 'user' => AIRCARGO_SYNC_USER,
                 'port' => 3306
             ]
@@ -103,12 +103,9 @@ try {
     if ($action === 'enable_hub') {
         if ($isOnlineMode) {
             jsonResponse([
-                'success' => true,
-                'mode' => 'online',
-                'lan_ip' => $lanIp,
-                'urls' => $urls,
-                'message' => 'Website sudah berjalan di Hosting Online — semua perangkat otomatis tersinkron ke 1 database yang sama.'
-            ]);
+                'success' => false,
+                'message' => 'Pengaturan Master Hub lokal dinonaktifkan pada server online.'
+            ], 403);
         }
         if (file_exists(CLUSTER_CONFIG_FILE)) {
             @unlink(CLUSTER_CONFIG_FILE);
@@ -126,6 +123,9 @@ try {
     }
 
     if ($action === 'connect_remote') {
+        if ($isOnlineMode) {
+            jsonResponse(['success' => false, 'message' => 'Koneksi DB remote dinonaktifkan pada server online.'], 403);
+        }
         $host = trim((string)($bodyJson['host'] ?? ''));
         $port = (int)($bodyJson['port'] ?? 3306);
         $dbname = trim((string)($bodyJson['dbname'] ?? AIRCARGO_DEFAULT_DB_NAME));
@@ -190,6 +190,9 @@ try {
     }
 
     if ($action === 'reset_local') {
+        if ($isOnlineMode) {
+            jsonResponse(['success' => false, 'message' => 'Aksi reset konfigurasi DB dinonaktifkan pada server online.'], 403);
+        }
         if (file_exists(CLUSTER_CONFIG_FILE)) {
             @unlink(CLUSTER_CONFIG_FILE);
         }
@@ -203,5 +206,5 @@ try {
 
     jsonResponse(['success' => false, 'message' => 'Action tidak dikenal'], 400);
 } catch (Throwable $e) {
-    jsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
 }

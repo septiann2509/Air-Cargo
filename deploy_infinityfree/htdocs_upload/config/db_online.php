@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Konfigurasi Database InfinityFree (ISI 4 DATA DARI VPANEL -> MySQL Databases).
  *
@@ -17,3 +17,4 @@ return [
     'password'   => 'ISI_PASSWORD_VPANEL',
     'updated_at' => '2026-12-05',
 ];
+

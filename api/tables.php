@@ -6,7 +6,7 @@ require_once __DIR__ . '/../config/avsec_agent.php';
 require_once __DIR__ . '/../config/loadmaster_agent.php';
 
 $table = $_GET['table'] ?? 'cargo_shipments';
-$search = trim($_GET['search'] ?? '');
+$search = sanitizePlainText($_GET['search'] ?? '', 100);
 $allowedTables = [
     'cargo_shipments',
     'truck_arrivals',
@@ -94,5 +94,5 @@ try {
     ]);
 
 } catch (Exception $e) {
-    jsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
 }

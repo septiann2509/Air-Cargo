@@ -1,12 +1,10 @@
 <?php
 // includes/header.php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 require_once __DIR__ . '/../config/database.php';
 
 $currentPage = basename($_SERVER['PHP_SELF']);
 $user = getCurrentUser();
+$csrfToken = getCsrfToken();
 
 $companyName    = 'PT Aerospace Consultant';
 $companyTagline = 'Air Cargo & Intermodal Advisory';
@@ -20,7 +18,73 @@ $companyShort   = 'AC';
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
+    <meta name="aircargo-csrf" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
     <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' — ' : '' ?><?= $companyName ?> Advisory Portal</title>
+    <script>
+        (function () {
+            const meta = document.querySelector('meta[name="aircargo-csrf"]');
+            const csrf = meta ? (meta.getAttribute('content') || '') : '';
+            window.__AIRCARGO_CSRF__ = csrf;
+            if (!csrf || typeof window.fetch !== 'function') return;
+
+            const isProtectedApiUrl = (rawUrl) => {
+                try {
+                    const parsed = new URL(String(rawUrl || ''), window.location.href);
+                    return parsed.origin === window.location.origin && /\/api\/[^\/]+\.php$/i.test(parsed.pathname);
+                } catch (e) {
+                    return false;
+                }
+            };
+
+            const origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+                const reqUrl = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+                if (isProtectedApiUrl(reqUrl)) {
+                    const opts = init ? Object.assign({}, init) : {};
+                    const headers = new Headers(opts.headers || (typeof input === 'object' && input && input.headers ? input.headers : undefined));
+                    if (!headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrf);
+                    if (!headers.has('X-Requested-With')) headers.set('X-Requested-With', 'XMLHttpRequest');
+                    opts.headers = headers;
+                    if (!opts.credentials) opts.credentials = 'same-origin';
+
+                    return origFetch(input, opts).then((resp) => {
+                        if (resp && resp.status === 403 && (!opts.method || String(opts.method).toUpperCase() === 'GET')) {
+                            resp.clone().json().then((d) => {
+                                if (d && d.code === 'CSRF_REQUIRED') {
+                                    const now = Date.now();
+                                    const last = Number(sessionStorage.getItem('aircargo_csrf_reload_ts') || 0);
+                                    if (now - last > 15000) {
+                                        sessionStorage.setItem('aircargo_csrf_reload_ts', String(now));
+                                        window.location.reload();
+                                    }
+                                }
+                            }).catch(() => {});
+                        }
+                        return resp;
+                    });
+                }
+                return origFetch(input, init);
+            };
+
+            if (typeof XMLHttpRequest !== 'undefined' && XMLHttpRequest.prototype) {
+                const origOpen = XMLHttpRequest.prototype.open;
+                const origSend = XMLHttpRequest.prototype.send;
+                XMLHttpRequest.prototype.open = function (method, url) {
+                    this._isAirCargoApi = isProtectedApiUrl(url);
+                    return origOpen.apply(this, arguments);
+                };
+                XMLHttpRequest.prototype.send = function () {
+                    if (this._isAirCargoApi) {
+                        try {
+                            this.setRequestHeader('X-CSRF-Token', csrf);
+                            this.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                        } catch (e) {}
+                    }
+                    return origSend.apply(this, arguments);
+                };
+            }
+        })();
+    </script>
     <link rel="shortcut icon" type="image/x-icon" href="https://injourneyairports.id/kawung.ico">
 
     <!-- Barlow Font -->

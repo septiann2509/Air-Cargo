@@ -150,7 +150,10 @@ try {
 
         $pendingRows = $db->query($baseLiveSelectSql . "
             WHERE ((c.current_stage < 7 OR c.status = 'ALLOCATED') AND c.status NOT IN ('SUSPECT', 'RETURNED_TO_TRUCK', 'LOADED'))
-            ORDER BY c.created_at ASC, c.id ASC
+            ORDER BY CASE WHEN c.current_stage > 1 OR c.status != 'REGISTERED' THEN 0 ELSE 1 END ASC,
+                     c.current_stage DESC,
+                     c.created_at DESC,
+                     c.id DESC
             LIMIT 30
         ")->fetchAll();
 
@@ -586,5 +589,5 @@ try {
     if ($db->inTransaction()) {
         $db->rollBack();
     }
-    jsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
 }

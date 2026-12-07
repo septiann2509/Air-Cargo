@@ -41,5 +41,5 @@ try {
     ]);
 
 } catch (Exception $e) {
-    jsonResponse(['success' => false, 'message' => $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
 }

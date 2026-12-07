@@ -160,7 +160,7 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <script>
-    let currentTable = '<?= htmlspecialchars($activeTable) ?>';
+    let currentTable = <?= json_encode((string)$activeTable, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     let loadedRows = [];
     let dbLiveSyncEnabled = true;
     let dbLiveSyncTimer = null;

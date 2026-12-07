@@ -166,6 +166,7 @@ if (!function_exists('getStatusBadgeClass')) {
         <!-- Section 2: Input Form Card (2-column grid on large screens) -->
         <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
             <form id="cargoForm" action="api/cargo_input.php" method="POST" autocomplete="off" onsubmit="event.preventDefault(); submitCargoForm('live');">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     
                     <!-- Left column (lg:col-span-7) -->
@@ -716,7 +717,8 @@ if (!function_exists('getStatusBadgeClass')) {
                                                 <i class="fa-solid fa-truck"></i>
                                                 <span>TMS</span>
                                             </a>
-                                            <a href="simulation_live.php?cargo_id=<?= urlencode($cargo['id']) ?>&autostart=1" 
+                                            <?php $liveModeSuffix = ((int)$cargo['current_stage'] <= 1 && strtoupper((string)($cargo['status'] ?? '')) === 'REGISTERED') ? '&mode=autopilot' : ''; ?>
+                                            <a href="simulation_live.php?cargo_id=<?= urlencode($cargo['id']) . $liveModeSuffix ?>&autostart=1" 
                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs" 
                                                title="Simulasi Live (Input &amp; Visual)">
                                                 <i class="fa-solid fa-gamepad text-amber-300"></i>
@@ -1287,7 +1289,7 @@ function generateAutoPreGateBatch() {
                         <div class="mt-1">${badge}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#A1D0F7] hover:bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-bold text-[10px] text-center">
+                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&mode=autopilot&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#A1D0F7] hover:bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-bold text-[10px] text-center">
                             Live 3D
                         </a>
                         <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
@@ -1322,7 +1324,7 @@ function generateAutoPreGateBatch() {
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(result => {
             if (result.isConfirmed && res.items && res.items[0]) {
-                window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.items[0].cargo_id)}&autostart=1`;
+                window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.items[0].cargo_id)}&mode=autopilot&autostart=1`;
             } else {
                 window.location.reload();
             }
@@ -1772,7 +1774,7 @@ function submitCargoForm(redirectTo = 'sim') {
                     color: '#0F2942'
                 });
                 setTimeout(() => {
-                    window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
+                    window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
                 }, 450);
                 return;
             }
@@ -1842,7 +1844,7 @@ function submitCargoForm(redirectTo = 'sim') {
             }).then(result => {
                 if (result.isConfirmed) {
                     if (isSuspectDetected) {
-                        window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
+                        window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
                     } else if (redirectTo === 'tms') {
                         window.location.href = `simulation.php?system=tms&cargo_id=${res.cargo_id}`;
                     } else {
@@ -1852,7 +1854,7 @@ function submitCargoForm(redirectTo = 'sim') {
                     if (isSuspectDetected) {
                         window.location.href = `simulation.php?cargo_id=${encodeURIComponent(res.cargo_id)}`;
                     } else {
-                        window.location.href = `simulation_live.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}&autostart=1`;
+                        window.location.href = `simulation_live.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}&mode=autopilot&autostart=1`;
                     }
                 } else {
                     window.location.reload();
@@ -2121,7 +2123,7 @@ async function refreshRegisteredCargosTable() {
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-1.5 flex-wrap">
                             <a href="simulation.php?system=tms&cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs"><i class="fa-solid fa-truck"></i><span>TMS</span></a>
-                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
+                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}${(Number(c.current_stage || 1) <= 1 && stUpper === 'REGISTERED') ? '&mode=autopilot' : ''}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
                             <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#1E4E79]"></i><span>7-Tahap</span></a>
                         </div>
                     </td>

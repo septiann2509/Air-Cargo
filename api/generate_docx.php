@@ -4,6 +4,14 @@
  * Proyek: Air Cargo & Intermodal Terminal Management System
  */
 
+if (php_sapi_name() !== 'cli') {
+    require_once __DIR__ . '/../config/database.php';
+    jsonResponse([
+        'success' => false,
+        'message' => 'Endpoint generator dokumen hanya dapat dijalankan dari CLI server.'
+    ], 403);
+}
+
 require_once __DIR__ . '/DocxGenerator.php';
 
 $outputFile = dirname(__DIR__) . '/Rangkuman_Materi_dan_Alur_Air_Cargo.docx';

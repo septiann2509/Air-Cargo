@@ -2248,7 +2248,11 @@ include __DIR__ . '/includes/header.php';
 <script>
     // Inisialisasi simulasi dengan kargo terpilih, tahap awal, dan sistem awal
     document.addEventListener('DOMContentLoaded', () => {
-        initSimulation('<?= htmlspecialchars($selectedCargoId) ?>', <?= $initialStage > 0 ? $initialStage : 'null' ?>, '<?= htmlspecialchars($activeSystem) ?>');
+        initSimulation(
+            <?= json_encode((string)$selectedCargoId, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>,
+            <?= $initialStage > 0 ? $initialStage : 'null' ?>,
+            <?= json_encode((string)$activeSystem, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
+        );
         if (typeof startSimulationDbSyncWatcher === 'function') {
             startSimulationDbSyncWatcher();
         }
