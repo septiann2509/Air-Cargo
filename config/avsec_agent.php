@@ -11,6 +11,27 @@ if (!defined('AVSEC_AGENT_URL')) {
 }
 
 /**
+ * Cek cepat apakah daemon opsional Node.js LangGraph (:8787) sedang berjalan (maks ~80 ms)
+ * agar PHP tidak menunggu timeout TCP berlama-lama saat memakai engine PHP Hybrid/Gemini.
+ */
+function isLocalLangGraphAlive(): bool {
+    static $checked = null;
+    if ($checked !== null) return $checked;
+    if (function_exists('isOnlineWebHost') && isOnlineWebHost()) {
+        $checked = false;
+        return false;
+    }
+    $fp = @fsockopen('127.0.0.1', 8787, $errno, $errstr, 0.08);
+    if (is_resource($fp)) {
+        @fclose($fp);
+        $checked = true;
+        return true;
+    }
+    $checked = false;
+    return false;
+}
+
+/**
  * Muat konfigurasi Google AI Studio (Gemini) dari environment atau file .env.
  */
 function loadAvsecGeminiConfig(bool $forceReload = false): array {
@@ -194,7 +215,7 @@ function avsecAgentInspect(array $cargo, string $scenario = 'CLEARED', bool $all
     $scenario = ($scenario === 'SUSPECT') ? 'SUSPECT' : 'CLEARED';
     $body = json_encode(['cargo' => $cargo, 'scenario' => $scenario], JSON_UNESCAPED_UNICODE);
 
-    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+    if (isLocalLangGraphAlive()) {
         $ctx = stream_context_create([
             'http' => [
                 'method'        => 'POST',
@@ -220,7 +241,7 @@ function avsecAgentInspect(array $cargo, string $scenario = 'CLEARED', bool $all
 function avsecAgentHealth(): array {
     $gem = loadAvsecGeminiConfig();
     $raw = false;
-    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+    if (isLocalLangGraphAlive()) {
         $ctx = stream_context_create(['http' => ['timeout' => 1.5, 'ignore_errors' => true]]);
         $raw = @file_get_contents(AVSEC_AGENT_URL . '/health', false, $ctx);
     }
@@ -229,25 +250,29 @@ function avsecAgentHealth(): array {
         $llmOn = !empty($d['llm_enabled']) || $gem['configured'];
         $model = $d['llm_model'] ?? ($gem['configured'] ? $gem['model'] : null);
         return [
-            'online'         => true,
-            'engine'         => $d['engine'] ?? 'langgraph-js',
-            'llm_enabled'    => $llmOn,
-            'llm_configured' => $gem['configured'] || !empty($d['llm_enabled']),
-            'llm_model'      => $model ?: $gem['model'],
-            'masked_key'     => $gem['masked_key'],
-            'mode'           => $llmOn ? 'langgraph+gemini' : 'langgraph-rules',
-            'mode_label'     => $llmOn ? "Hybrid Aktif: LangGraph.js + Gemini ({$model})" : 'LangGraph.js Aktif (Mode Aturan; atur GEMINI_API_KEY untuk LLM)',
+            'online'                => true,
+            'langgraph_node_online' => true,
+            'php_hybrid_ready'      => true,
+            'engine'                => $d['engine'] ?? 'langgraph-js',
+            'llm_enabled'           => $llmOn,
+            'llm_configured'        => $gem['configured'] || !empty($d['llm_enabled']),
+            'llm_model'             => $model ?: $gem['model'],
+            'masked_key'            => $gem['masked_key'],
+            'mode'                  => $llmOn ? 'langgraph+gemini' : 'langgraph-rules',
+            'mode_label'            => $llmOn ? "Hybrid Aktif: LangGraph.js + Gemini ({$model})" : 'LangGraph.js Aktif (Mode Aturan; atur GEMINI_API_KEY untuk LLM)',
         ];
     }
     return [
-        'online'         => false,
-        'engine'         => $gem['configured'] ? 'php-hybrid-gemini' : 'php-rules',
-        'llm_enabled'    => $gem['configured'],
-        'llm_configured' => $gem['configured'],
-        'llm_model'      => $gem['model'],
-        'masked_key'     => $gem['masked_key'],
-        'mode'           => $gem['configured'] ? 'php+gemini' : 'php-rules',
-        'mode_label'     => $gem['configured']
+        'online'                => true,
+        'langgraph_node_online' => false,
+        'php_hybrid_ready'      => true,
+        'engine'                => $gem['configured'] ? 'php-hybrid-gemini' : 'php-rules',
+        'llm_enabled'           => $gem['configured'],
+        'llm_configured'        => $gem['configured'],
+        'llm_model'             => $gem['model'],
+        'masked_key'            => $gem['masked_key'],
+        'mode'                  => $gem['configured'] ? 'php+gemini' : 'php-rules',
+        'mode_label'            => $gem['configured']
             ? "Hybrid PHP + Google AI Studio ({$gem['model']})"
             : 'Aturan Hybrid Lokal Aktif (Atur API Key Gemini untuk penalaran LLM)',
     ];

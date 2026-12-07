@@ -182,10 +182,15 @@ try {
             $preGateProfile = null;
             $simScaleWt = null;
             $volumeCbm = null;
+            $selectedFlightNumber = null;
+            $selectedFlightDest = null;
+            $shipperAddress = null;
+            $consigneeAddress = null;
             if (!empty($row['cargo_payload'])) {
                 $dec = json_decode($row['cargo_payload'], true);
                 if (is_array($dec)) {
                     $sm = $dec['system_metadata'] ?? [];
+                    $ci = $dec['cargo_identity'] ?? [];
                     if (!empty($sm['pre_alert_xray_scenario'])) {
                         $preAlertXray = strtoupper((string)$sm['pre_alert_xray_scenario']);
                     }
@@ -193,10 +198,14 @@ try {
                     if (isset($sm['simulated_scale_weight_kg']) && is_numeric($sm['simulated_scale_weight_kg'])) {
                         $simScaleWt = (float)$sm['simulated_scale_weight_kg'];
                     }
-                    $v = $sm['volume_cbm'] ?? ($dec['cargo_identity']['volume_cbm'] ?? null);
+                    $v = $sm['volume_cbm'] ?? ($ci['volume_cbm'] ?? null);
                     if ($v !== null && is_numeric($v) && (float)$v > 0) {
                         $volumeCbm = round((float)$v, 2);
                     }
+                    $selectedFlightNumber = $sm['selected_flight_number'] ?? ($dec['lifecycle']['assigned_flight'] ?? null);
+                    $selectedFlightDest = $sm['selected_flight_destination'] ?? ($ci['destination'] ?? null);
+                    $shipperAddress = $sm['shipper_address'] ?? ($ci['shipper_address'] ?? null);
+                    $consigneeAddress = $sm['consignee_address'] ?? ($ci['consignee_address'] ?? null);
                 }
             }
             $evalWt = $row['actual_weight_kg'] !== null
@@ -218,6 +227,10 @@ try {
                 'id' => $row['id'],
                 'awb_number' => $row['awb_number'],
                 'sscc' => $row['sscc'],
+                'shipper' => $row['shipper'],
+                'consignee' => $row['consignee'],
+                'shipper_address' => $shipperAddress,
+                'consignee_address' => $consigneeAddress,
                 'description' => $row['description'],
                 'commodity_type' => $row['commodity_type'],
                 'quantity' => (int)$row['quantity'],
@@ -243,7 +256,8 @@ try {
                 'pre_gate_profile' => $preGateProfile,
                 'uld_code' => $row['uld_code'] ?: 'AKE-12345-GA',
                 'uld_max_weight_kg' => (float)($row['uld_max_weight_kg'] ?? 1588.0),
-                'flight_number' => $row['flight_number'] ?: 'GA-707',
+                'flight_number' => $row['flight_number'] ?: ($selectedFlightNumber ?: 'GA-707'),
+                'flight_destination' => $row['flight_destination'] ?: ($selectedFlightDest ?: 'DPS (Denpasar/Bali)'),
                 'agent' => $agentObj,
                 'loadmaster_agent' => $loadmasterObj
             ];
@@ -427,6 +441,17 @@ try {
 
         // Sinkronkan dan ambil Master JSON Payload Terpadu
         $masterPayload = syncCargoPayload($db, $id);
+        if (empty($cargo['flight_number']) && !empty($masterPayload['system_metadata']['selected_flight_number'])) {
+            $cargo['flight_number'] = $masterPayload['system_metadata']['selected_flight_number'];
+        }
+        if (empty($cargo['flight_destination']) && !empty($masterPayload['cargo_identity']['destination'])) {
+            $cargo['flight_destination'] = $masterPayload['cargo_identity']['destination'];
+        }
+        if (empty($cargo['aircraft_type']) && !empty($masterPayload['system_metadata']['selected_aircraft_type'])) {
+            $cargo['aircraft_type'] = $masterPayload['system_metadata']['selected_aircraft_type'];
+        }
+        $cargo['shipper_address'] = $masterPayload['cargo_identity']['shipper_address'] ?? null;
+        $cargo['consignee_address'] = $masterPayload['cargo_identity']['consignee_address'] ?? null;
         $cargoVolCbm = extractCargoVolumeCbm($cargo) ?? ($masterPayload['cargo_identity']['volume_cbm'] ?? null);
         $evalWtDetail = isset($cargo['actual_weight_kg']) && $cargo['actual_weight_kg'] !== null
             ? (float)$cargo['actual_weight_kg']

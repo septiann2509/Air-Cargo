@@ -135,7 +135,10 @@ function loadmasterAgentEvaluate(array $cargo, float $actualWeight, array $uld =
         'stage'            => $stage,
     ], JSON_UNESCAPED_UNICODE);
 
-    if (!function_exists('isOnlineWebHost') || !isOnlineWebHost()) {
+    $langGraphUp = function_exists('isLocalLangGraphAlive')
+        ? isLocalLangGraphAlive()
+        : (!function_exists('isOnlineWebHost') || !isOnlineWebHost());
+    if ($langGraphUp) {
         $ctx = stream_context_create([
             'http' => [
                 'method'        => 'POST',

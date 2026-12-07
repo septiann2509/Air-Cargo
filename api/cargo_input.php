@@ -22,6 +22,7 @@ if (!$input) {
 $db = getDb();
 ensureAvsecDecisionTable($db); // DDL harus sebelum transaksi dimulai
 ensureCargoPayloadColumn($db);
+ensureDefaultAirportFlightNetwork($db);
 
 function buildCargoInputIdempLogId(string $idempKey): string {
     return 'LOG-INP-' . substr(hash('sha256', $idempKey), 0, 20);
@@ -52,25 +53,32 @@ function findIdempotentCargoReplay(PDO $db, string $idempKey): ?array {
     $plate = $row['truck_plate'] ?? ($decodedResp['truck_plate'] ?? '-');
 
     return array_merge($decodedResp, [
-        'success'           => true,
-        'idempotent_replay' => true,
-        'duplicate_blocked' => true,
-        'idempotency_key'   => $idempKey,
-        'log_id'            => $idempLogId,
-        'cached_at'         => $cached['timestamp'],
-        'cargo_id'          => $row['id'] ?? $cached['cargo_id'],
-        'awb_number'        => $awb,
-        'sscc'              => $row['sscc'] ?? ($decodedResp['sscc'] ?? '-'),
-        'description'       => $row['description'] ?? ($decodedResp['description'] ?? ''),
-        'commodity_type'    => $row['commodity_type'] ?? ($decodedResp['commodity_type'] ?? 'GENERAL_CARGO'),
-        'declared_weight_kg'=> isset($row['declared_weight_kg']) ? (float)$row['declared_weight_kg'] : ($decodedResp['declared_weight_kg'] ?? 0),
-        'truck_plate'       => $plate,
-        'dock_slot'         => $row['dock_slot'] ?? ($decodedResp['dock_slot'] ?? '-'),
-        'driver_name'       => $row['driver_name'] ?? ($decodedResp['driver_name'] ?? '-'),
+        'success'            => true,
+        'idempotent_replay'  => true,
+        'duplicate_blocked'  => true,
+        'idempotency_key'    => $idempKey,
+        'log_id'             => $idempLogId,
+        'cached_at'          => $cached['timestamp'],
+        'cargo_id'           => $row['id'] ?? $cached['cargo_id'],
+        'awb_number'         => $awb,
+        'sscc'               => $row['sscc'] ?? ($decodedResp['sscc'] ?? '-'),
+        'shipper'            => $row['shipper'] ?? ($decodedResp['shipper'] ?? ''),
+        'consignee'          => $row['consignee'] ?? ($decodedResp['consignee'] ?? ''),
+        'shipper_address'    => $decodedResp['shipper_address'] ?? null,
+        'consignee_address'  => $decodedResp['consignee_address'] ?? null,
+        'flight_number'      => $decodedResp['flight_number'] ?? null,
+        'flight_origin'      => $decodedResp['flight_origin'] ?? null,
+        'flight_destination' => $decodedResp['flight_destination'] ?? null,
+        'description'        => $row['description'] ?? ($decodedResp['description'] ?? ''),
+        'commodity_type'     => $row['commodity_type'] ?? ($decodedResp['commodity_type'] ?? 'GENERAL_CARGO'),
+        'declared_weight_kg' => isset($row['declared_weight_kg']) ? (float)$row['declared_weight_kg'] : ($decodedResp['declared_weight_kg'] ?? 0),
+        'truck_plate'        => $plate,
+        'dock_slot'          => $row['dock_slot'] ?? ($decodedResp['dock_slot'] ?? '-'),
+        'driver_name'        => $row['driver_name'] ?? ($decodedResp['driver_name'] ?? '-'),
         'transporter_company'=> $row['transporter_company'] ?? ($decodedResp['transporter_company'] ?? '-'),
-        'booking_code'      => $row['booking_code'] ?? ($decodedResp['booking_code'] ?? '-'),
-        'xray_result'       => $decodedResp['xray_result'] ?? 'CLEARED',
-        'message'           => "ANTI-DUPLIKAT AKTIF: Data dengan Idempotency-Key ini sudah tersimpan pada {$cached['timestamp']} ({$awb} · {$plate}). Request ganda diabaikan — database tetap 1 data!",
+        'booking_code'       => $row['booking_code'] ?? ($decodedResp['booking_code'] ?? '-'),
+        'xray_result'        => $decodedResp['xray_result'] ?? 'CLEARED',
+        'message'            => "ANTI-DUPLIKAT AKTIF: Data dengan Idempotency-Key ini sudah tersimpan pada {$cached['timestamp']} ({$awb} · {$plate}). Request ganda diabaikan — database tetap 1 data!",
     ]);
 }
 
@@ -100,6 +108,19 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
 
     $shipper = trim((string)($input['shipper'] ?? '')) ?: 'PT Logistik Nusantara';
     $consignee = trim((string)($input['consignee'] ?? '')) ?: 'Bali Distribution Center';
+    $shipperAddress = trim((string)($input['shipper_address'] ?? ''));
+    $consigneeAddress = trim((string)($input['consignee_address'] ?? ''));
+    $requestedFlightId = trim((string)($input['flight_id'] ?? ''));
+    $selectedFlight = null;
+    if ($requestedFlightId !== '') {
+        $flStmt = $db->prepare("SELECT id, flight_number, airline, aircraft_type, origin, destination FROM flight_manifests WHERE id = ? LIMIT 1");
+        $flStmt->execute([$requestedFlightId]);
+        $selectedFlight = $flStmt->fetch() ?: null;
+    }
+    if (!$selectedFlight) {
+        $flFallback = $db->query("SELECT id, flight_number, airline, aircraft_type, origin, destination FROM flight_manifests WHERE status IN ('OPEN','LOADING') ORDER BY departure_time ASC LIMIT 1");
+        $selectedFlight = $flFallback->fetch() ?: null;
+    }
     $description = trim((string)($input['description'] ?? '')) ?: 'Pakaian & Tekstil Premium Ekspor';
     $validCommodities = ['GENERAL_CARGO', 'PERISHABLE', 'DANGEROUS_GOODS', 'VALUABLE', 'PHARMA'];
     $commodityType = in_array($input['commodity_type'] ?? '', $validCommodities, true) ? $input['commodity_type'] : 'GENERAL_CARGO';
@@ -233,11 +254,19 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
     $db->commit();
 
     $masterPayload = syncCargoPayload($db, $cargoId, $xrayScenario, [
-        'pre_gate_profile' => $preGateProfile,
-        'pre_gate_anomaly_label' => $anomalyLabel,
-        'pre_gate_batch_id' => $batchId,
+        'pre_gate_profile'          => $preGateProfile,
+        'pre_gate_anomaly_label'    => $anomalyLabel,
+        'pre_gate_batch_id'         => $batchId,
         'simulated_scale_weight_kg' => $simScaleWt,
-        'volume_cbm' => $volumeCbm
+        'volume_cbm'                => $volumeCbm,
+        'shipper_address'           => $shipperAddress,
+        'consignee_address'         => $consigneeAddress,
+        'selected_flight_id'        => $selectedFlight['id'] ?? null,
+        'selected_flight_number'    => $selectedFlight['flight_number'] ?? null,
+        'selected_airline'          => $selectedFlight['airline'] ?? null,
+        'selected_aircraft_type'    => $selectedFlight['aircraft_type'] ?? null,
+        'selected_flight_origin'    => $selectedFlight['origin'] ?? null,
+        'selected_flight_destination' => $selectedFlight['destination'] ?? null,
     ]);
 
     return [
@@ -250,6 +279,14 @@ function createSinglePreGateCargo(PDO $db, array $input, array $opts = []): arra
         'payload' => $masterPayload,
         'awb_number' => $awbNumber,
         'sscc' => $sscc,
+        'shipper' => $shipper,
+        'consignee' => $consignee,
+        'shipper_address' => $shipperAddress !== '' ? $shipperAddress : null,
+        'consignee_address' => $consigneeAddress !== '' ? $consigneeAddress : null,
+        'flight_id' => $selectedFlight['id'] ?? null,
+        'flight_number' => $selectedFlight['flight_number'] ?? 'GA-707',
+        'flight_origin' => $masterPayload['cargo_identity']['origin'] ?? ($selectedFlight['origin'] ?? 'CGK (Jakarta)'),
+        'flight_destination' => $masterPayload['cargo_identity']['destination'] ?? ($selectedFlight['destination'] ?? 'DPS (Denpasar/Bali)'),
         'description' => $description,
         'commodity_type' => $commodityType,
         'declared_weight_kg' => $declaredWeight,
@@ -293,7 +330,10 @@ function buildPreGateBatchTemplates(int $count): array {
     $normalPool = [
         [
             'shipper' => 'PT Tekstil Bandung Mandiri',
+            'shipper_address' => 'Jl. Soekarno-Hatta No. 412, Bandung',
             'consignee' => 'Bali Resort Apparel Hub',
+            'consignee_address' => 'Jl. Bypass Ngurah Rai No. 88, Denpasar',
+            'flight_id' => 'FL-GA707-2026',
             'description' => 'Pakaian Jadi & Kain Katun Ekspor',
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 40,
@@ -306,7 +346,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'PT BioFarma Medika Jaya',
-            'consignee' => 'RSUP Sanglah Cold Hub DPS',
+            'shipper_address' => 'Kawasan Industri Pulogadung Blok K-12, Jakarta Timur',
+            'consignee' => 'RSUD Dr. Soetomo Cold Hub SUB',
+            'consignee_address' => 'Jl. Mayjen Prof. Dr. Moestopo No. 6-8, Surabaya',
+            'flight_id' => 'FL-GA712-2026',
             'description' => 'Vaksin & Reagen Klinis Cold-Chain (2-8C)',
             'commodity_type' => 'PHARMA',
             'quantity' => 18,
@@ -319,7 +362,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'CV Agro Segar Nusantara',
+            'shipper_address' => 'Jl. Muara Baru Ujung No. 27, Jakarta Utara',
             'consignee' => 'Singapore Fresh Market Pte Ltd',
+            'consignee_address' => '18 Changi South Street 3, Singapore 486132',
+            'flight_id' => 'FL-SQ801-2026',
             'description' => 'Fillet Ikan Tuna & Udang Segar Pendingin',
             'commodity_type' => 'PERISHABLE',
             'quantity' => 24,
@@ -332,7 +378,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'PT Semikonduktor Cikarang',
-            'consignee' => 'Denpasar Avionics Assembly',
+            'shipper_address' => 'Kawasan Jababeka II Kav. C-9, Bekasi',
+            'consignee' => 'Tokyo Avionics & Precision Hub',
+            'consignee_address' => '2-14-1 Narita Cargo Terminal, Chiba, Japan',
+            'flight_id' => 'FL-NH836-2026',
             'description' => 'Modul PCB Kontrol Presisi & Sensor Optik',
             'commodity_type' => 'VALUABLE',
             'quantity' => 12,
@@ -348,7 +397,10 @@ function buildPreGateBatchTemplates(int $count): array {
     $anomalyPool = [
         [
             'shipper' => 'CV Aneka Niaga Ekspres',
-            'consignee' => 'Toko Jaya Abadi Denpasar',
+            'shipper_address' => 'Jl. Mangga Dua Raya No. 19, Jakarta Barat',
+            'consignee' => 'Toko Jaya Abadi Makassar',
+            'consignee_address' => 'Jl. Somba Opu No. 154, Makassar, Sulsel',
+            'flight_id' => 'FL-JT890-2026',
             'description' => 'Kaos Katun & Kain Tekstil Ringan (Kepadatan Janggal)',
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 15,
@@ -361,7 +413,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'PT Kimia Teknik Pratama',
-            'consignee' => 'Gudang Distribusi Kuta Selatan',
+            'shipper_address' => 'Jl. Raya Bekasi Km 21, Cakung, Jakarta',
+            'consignee' => 'Gudang Distribusi Medan Kualanamu',
+            'consignee_address' => 'Jl. Medan-Binjai Km 12, Deli Serdang, Sumut',
+            'flight_id' => 'FL-ID751-2026',
             'description' => 'Aerosol Spray Pembersih & Baterai Lithium-Ion 18650 (Non-DGR)',
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 25,
@@ -374,7 +429,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'PT Logistik Elektronik Barat',
-            'consignee' => 'Distributor Elektronik Bali',
+            'shipper_address' => 'Jl. Daan Mogot Km 14, Tangerang',
+            'consignee' => 'Kuala Lumpur Audio Distribution Sdn Bhd',
+            'consignee_address' => 'Free Commercial Zone KLIA, Sepang, Malaysia',
+            'flight_id' => 'FL-MH720-2026',
             'description' => 'Perangkat Audio & Amplifier Komersial',
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 20,
@@ -387,7 +445,10 @@ function buildPreGateBatchTemplates(int $count): array {
         ],
         [
             'shipper' => 'PT Baja Industri Surabaya',
+            'shipper_address' => 'Kawasan Industri Cikupa Mas, Tangerang',
             'consignee' => 'Proyek Infrastruktur Nusa Dua',
+            'consignee_address' => 'Kawasan ITDC Lot N-4, Nusa Dua, Bali',
+            'flight_id' => 'FL-GA707-2026',
             'description' => 'Komponen Turbin Heavy-Duty & Valve Tekanan',
             'commodity_type' => 'GENERAL_CARGO',
             'quantity' => 8,

@@ -2,13 +2,27 @@
 // cargo_input.php
 // Form Input Data Kargo untuk Simulasi 3D Interaktif
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/cargo_payload.php';
 
 $user = getCurrentUser();
 $db = getDb();
+ensureDefaultAirportFlightNetwork($db);
 
-// Ambil daftar penerbangan aktif untuk dropdown
-$flightsStmt = $db->query("SELECT id, flight_number, airline, aircraft_type, destination, departure_time, max_cargo_weight_kg, current_total_weight_kg, status FROM flight_manifests WHERE status IN ('OPEN','LOADING') ORDER BY departure_time ASC");
+// Ambil daftar penerbangan aktif untuk dropdown (Domestik & Internasional)
+$flightsStmt = $db->query("SELECT id, flight_number, airline, aircraft_type, origin, destination, departure_time, max_cargo_weight_kg, current_total_weight_kg, status FROM flight_manifests WHERE status IN ('OPEN','LOADING') ORDER BY departure_time ASC");
 $flights = $flightsStmt->fetchAll();
+if (empty($flights)) {
+    $flights = $db->query("SELECT id, flight_number, airline, aircraft_type, origin, destination, departure_time, max_cargo_weight_kg, current_total_weight_kg, status FROM flight_manifests ORDER BY departure_time DESC LIMIT 14")->fetchAll();
+}
+$domesticFlights = [];
+$internationalFlights = [];
+foreach ($flights as $flRow) {
+    if (isInternationalCargoRoute((string)($flRow['destination'] ?? ''), (string)($flRow['flight_number'] ?? ''))) {
+        $internationalFlights[] = $flRow;
+    } else {
+        $domesticFlights[] = $flRow;
+    }
+}
 
 // Ambil daftar kargo yang sudah dibuat
 $cargosStmt = $db->query("
@@ -21,7 +35,7 @@ $cargosStmt = $db->query("
 $existingCargos = $cargosStmt->fetchAll();
 
 $pageTitle = 'Input Data Kargo (Single Entry) — Terminal Terintegrasi';
-$bodyClass = 'bg-[#F8FAFC] text-slate-800';
+$bodyClass = 'bg-batik-canvas text-slate-800';
 include __DIR__ . '/includes/header.php';
 
 if (!function_exists('getStatusBadgeClass')) {
@@ -30,13 +44,15 @@ if (!function_exists('getStatusBadgeClass')) {
             case 'REGISTERED':
                 return 'bg-blue-50 text-blue-700 border-blue-200';
             case 'SCANNED':
-                return 'bg-teal-50 text-teal-700 border-teal-200';
+                return 'bg-sky-50 text-sky-700 border-sky-200';
             case 'SECURITY_CHECK':
                 return 'bg-amber-50 text-amber-700 border-amber-200';
             case 'CLEARED':
                 return 'bg-emerald-50 text-emerald-700 border-emerald-200';
             case 'SUSPECT':
                 return 'bg-rose-50 text-rose-700 border-rose-300';
+            case 'RETURNED_TO_TRUCK':
+                return 'bg-orange-50 text-orange-800 border-orange-300';
             case 'WEIGHED':
                 return 'bg-indigo-50 text-indigo-700 border-indigo-200';
             case 'ALLOCATED':
@@ -50,7 +66,7 @@ if (!function_exists('getStatusBadgeClass')) {
 }
 ?>
 
-<div class="relative w-full overflow-x-hidden min-h-screen bg-[#F8FAFC]">
+<div class="relative w-full overflow-x-hidden min-h-screen bg-batik-canvas">
 
     <!-- ═══════════════════════════════════════════════════════════════════════════
          MOTIF BATIK INJOURNEY RESMI (SISI KIRI & KANAN MENGALIR KE BAWAH)
@@ -60,14 +76,14 @@ if (!function_exists('getStatusBadgeClass')) {
     <!-- Kolom Motif Sisi Kiri (Full Height Mengalir ke Bawah, Mirrored Symmetrical) -->
     <div class="absolute inset-y-0 left-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90 transform -scale-x-100 origin-center"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
 
     <!-- Kolom Motif Sisi Kanan (Full Height Mengalir ke Bawah, Natural Orientation) -->
     <div class="absolute inset-y-0 right-0 w-48 sm:w-64 lg:w-80 xl:w-96 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
         <div class="w-full h-full opacity-90"
-             style="background-image: url('assets/img/injourney/pattern-green-BTZ3yksm.png'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
+             style="background-image: url('assets/img/injourney/pattern-blue-gradient.svg'); background-repeat: repeat-y; background-position: right top; background-size: 100% auto;">
         </div>
     </div>
 
@@ -75,57 +91,42 @@ if (!function_exists('getStatusBadgeClass')) {
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
         <!-- Section 1: Page Header Card -->
-        <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
-                    <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
-                    <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0D1C42] tracking-tight">Input Data Kargo (Single Entry Point)</h1>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30 uppercase tracking-wider">
-                        ZERO RE-ENTRY
-                    </span>
-                </div>
-                <p class="text-xs lg:text-sm text-slate-500 mt-1 pl-5">
-                    Input data cukup dilakukan <strong class="text-[#0D1C42]">satu kali di sini</strong>. Data armada truk otomatis masuk ke <strong class="text-[#087F8A]">Dashboard TMS</strong> (hanya data transportasi &amp; dock yang dibutuhkan TMS), dan data kargo mengalir otomatis ke <strong class="text-[#0D1C42]">CMS, AVSEC, Weight &amp; Balance, hingga Denah 3D</strong> tanpa input ulang.
-                </p>
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
+                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Input Data Kargo (Single Entry Point)</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider">
+                    ZERO RE-ENTRY
+                </span>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="simulation.php?system=tms" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0CA1AF] to-[#087F8A] text-white font-bold text-xs shadow-md shadow-teal-900/10 hover:opacity-95 transition-all">
+                <a href="simulation.php?system=tms" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-900/10 hover:opacity-95 transition-all">
                     <i class="fa-solid fa-truck"></i>
                     <span>Buka Dashboard TMS</span>
                 </a>
-                <a href="simulation_live.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-teal-300 bg-teal-50 text-[#087F8A] hover:bg-teal-100 font-bold text-xs transition-all">
+                <a href="simulation_live.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-[#1E4E79] hover:bg-sky-100 font-bold text-xs transition-all">
                     <i class="fa-solid fa-gamepad"></i>
                     <span>Simulasi Live</span>
                 </a>
-                <a href="simulation.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#087F8A]/30 bg-white text-[#087F8A] hover:bg-[#087F8A]/5 font-bold text-xs transition-all">
+                <a href="simulation.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#1E4E79]/30 bg-white text-[#1E4E79] hover:bg-[#1E4E79]/5 font-bold text-xs transition-all">
                     <i class="fa-solid fa-microchip"></i>
                     <span>Simulasi 7-Tahap</span>
-                </a>
-                <a href="layout_3d.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs transition-all">
-                    <i class="fa-solid fa-cubes text-[#087F8A]"></i>
-                    <span>Denah 3D</span>
                 </a>
             </div>
         </div>
 
         <!-- Section 1B: Panel Mitigasi Risiko Web Error & Antrean Offline (BCP Anti-Duplikat) -->
-        <div id="bcp-resilience-panel" class="bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm space-y-3 transition-all">
+        <div id="bcp-resilience-panel" class="bg-white p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-shield-virus text-[#087F8A] text-base"></i>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-shield-virus text-[#1E4E79] text-base"></i>
                     </div>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm lg:text-base font-extrabold text-[#0D1C42]">Mitigasi Risiko: Mode Web Error &amp; Antrean Offline (BCP Anti-Duplikat)</h2>
-                            <span id="bcp-connection-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                WEB NORMAL (ONLINE) &middot; RPO=0
-                            </span>
-                        </div>
-                        <p class="text-[11.5px] text-slate-600 mt-0.5">
-                            Jika web/server sedang error, operasional input truk tetap berjalan ke <strong>Antrean Offline Browser</strong> dengan 1 <code class="font-mono text-[10px] px-1 rounded bg-slate-100">Idempotency-Key</code>. Saat web kembali normal, data masuk ke database <strong>hanya 1 kali (tidak double)</strong>.
-                            <a href="panduan.php#bcp-risk-matrix" class="text-[#087F8A] font-bold hover:underline ml-1">Lihat 6 Matriks Risiko &rarr;</a>
-                        </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm lg:text-base font-extrabold text-[#0F2942]">Mitigasi Risiko: Mode Web Error &amp; Antrean Offline (BCP Anti-Duplikat)</h2>
+                        <span id="bcp-connection-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            WEB NORMAL (ONLINE) &middot; RPO=0
+                        </span>
                     </div>
                 </div>
                 <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-50 cursor-pointer shrink-0 select-none">
@@ -140,7 +141,7 @@ if (!function_exists('getStatusBadgeClass')) {
             <div id="bcp-offline-queue-box" class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <span id="bcp-queue-count" class="px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0D1C42] border border-slate-300">
+                        <span id="bcp-queue-count" class="px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0F2942] border border-slate-300">
                             0 Antrean Offline
                         </span>
                         <span id="bcp-queue-summary" class="text-[11px] text-slate-600 font-medium">
@@ -152,7 +153,7 @@ if (!function_exists('getStatusBadgeClass')) {
                             <i class="fa-solid fa-fingerprint"></i>
                             <span>Uji Kirim Ganda 2x (Anti-Double)</span>
                         </button>
-                        <button type="button" id="btn-bcp-sync-now" onclick="flushOfflineBcpQueue()" class="px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#087F8A] hover:bg-[#0CA1AF] text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        <button type="button" id="btn-bcp-sync-now" onclick="flushOfflineBcpQueue()" class="px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] transition-all cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled>
                             <i class="fa-solid fa-rotate"></i>
                             <span>Sinkronkan Antrean ke DB</span>
                         </button>
@@ -163,8 +164,8 @@ if (!function_exists('getStatusBadgeClass')) {
         </div>
 
         <!-- Section 2: Input Form Card (2-column grid on large screens) -->
-        <div class="bg-white p-6 lg:p-8 rounded-2xl border border-gray-200/90 shadow-sm">
-            <form id="cargoForm" action="api/cargo_input.php" method="POST" onsubmit="event.preventDefault(); submitCargoForm('live');">
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
+            <form id="cargoForm" action="api/cargo_input.php" method="POST" autocomplete="off" onsubmit="event.preventDefault(); submitCargoForm('live');">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     
                     <!-- Left column (lg:col-span-7) -->
@@ -172,55 +173,110 @@ if (!function_exists('getStatusBadgeClass')) {
                         
                         <!-- Group 1: Informasi Pengiriman -->
                         <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
-                            <h3 class="text-sm font-bold text-[#0D1C42] mb-3 flex items-center gap-2">
-                                <i class="fa-solid fa-truck-ramp-box text-[#087F8A]"></i>
+                            <h3 class="text-sm font-bold text-[#0F2942] mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-truck-ramp-box text-[#1E4E79]"></i>
                                 Informasi Pengiriman
                             </h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="shipper">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="shipper">
                                         Nama Pengirim (Shipper) <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="text" id="shipper" name="shipper" required 
-                                           value="PT Logistik Nusantara" 
-                                           placeholder="PT Logistik Nusantara"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="consignee">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="consignee">
                                         Nama Penerima (Consignee) <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="text" id="consignee" name="consignee" required 
-                                           value="Bali Distribution Center" 
-                                           placeholder="Bali Distribution Center"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="shipper_address">
+                                        Alamat Pengirim <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" id="shipper_address" name="shipper_address" required 
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="consignee_address">
+                                        Alamat Penerima <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" id="consignee_address" name="consignee_address" required 
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="description">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="flight_id">
+                                        Penerbangan / Rute Bandara <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select id="flight_id" name="flight_id" required 
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                        <option value="" selected hidden></option>
+                                        <?php
+                                            $renderFlightOption = function(array $fl) {
+                                                $flOrig = !empty($fl['origin']) ? $fl['origin'] : 'CGK (Jakarta)';
+                                                $flDest = !empty($fl['destination']) ? $fl['destination'] : '-';
+                                                $flAirline = !empty($fl['airline']) ? (' · ' . $fl['airline']) : '';
+                                                $flLabel = $fl['flight_number'] . ' · ' . $flOrig . ' → ' . $flDest . ' · ' . $fl['aircraft_type'] . $flAirline;
+                                                ?>
+                                                <option value="<?= htmlspecialchars($fl['id']) ?>"
+                                                        data-flight-number="<?= htmlspecialchars($fl['flight_number']) ?>"
+                                                        data-origin="<?= htmlspecialchars($flOrig) ?>"
+                                                        data-destination="<?= htmlspecialchars($flDest) ?>"
+                                                        data-aircraft="<?= htmlspecialchars($fl['aircraft_type']) ?>">
+                                                    <?= htmlspecialchars($flLabel) ?>
+                                                </option>
+                                                <?php
+                                            };
+                                        ?>
+                                        <?php if (!empty($domesticFlights)): ?>
+                                            <optgroup label="Rute Domestik (Indonesia)">
+                                                <?php foreach ($domesticFlights as $fl) { $renderFlightOption($fl); } ?>
+                                            </optgroup>
+                                        <?php endif; ?>
+                                        <?php if (!empty($internationalFlights)): ?>
+                                            <optgroup label="Rute Internasional (Ekspor / Freighter)">
+                                                <?php foreach ($internationalFlights as $fl) { $renderFlightOption($fl); } ?>
+                                            </optgroup>
+                                        <?php endif; ?>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="description">
                                         Deskripsi Barang <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="text" id="description" name="description" required 
-                                           value="Pakaian &amp; Tekstil Premium Ekspor" 
-                                           placeholder="Pakaian & Tekstil Premium Ekspor"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                             </div>
                         </div>
 
                         <!-- Group 2: Detail Kargo -->
                         <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
-                            <h3 class="text-sm font-bold text-[#0D1C42] mb-3 flex items-center gap-2">
-                                <i class="fa-solid fa-boxes-stacked text-[#087F8A]"></i>
+                            <h3 class="text-sm font-bold text-[#0F2942] mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-boxes-stacked text-[#1E4E79]"></i>
                                 Detail Kargo
                             </h3>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="commodity_type">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="commodity_type">
                                         Tipe Komoditas <span class="text-rose-500">*</span>
                                     </label>
                                     <select id="commodity_type" name="commodity_type" required 
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
-                                        <option value="GENERAL_CARGO" selected>GENERAL_CARGO</option>
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                        <option value="" selected hidden></option>
+                                        <option value="GENERAL_CARGO">GENERAL_CARGO</option>
                                         <option value="PERISHABLE">PERISHABLE</option>
                                         <option value="DANGEROUS_GOODS">DANGEROUS_GOODS</option>
                                         <option value="VALUABLE">VALUABLE</option>
@@ -228,24 +284,26 @@ if (!function_exists('getStatusBadgeClass')) {
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="quantity">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="quantity">
                                         Jumlah Koli <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="number" id="quantity" name="quantity" required min="1" max="500" 
-                                           value="50" 
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="declared_weight_kg">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="declared_weight_kg">
                                         Berat Deklarasi (kg) <span class="text-rose-500">*</span>
                                     </label>
                                     <input type="number" id="declared_weight_kg" name="declared_weight_kg" required min="1" max="15000" step="0.1" 
-                                           value="350" 
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <div class="flex items-center justify-between gap-2 mb-1.5">
-                                        <label class="block text-xs font-bold text-[#0D1C42]" for="volume_cbm">
+                                        <label class="block text-xs font-bold text-[#0F2942]" for="volume_cbm">
                                             Volume Kargo (m&sup3; / CBM) <span class="text-rose-500">*</span>
                                         </label>
                                         <span id="input-volume-hea-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
@@ -253,8 +311,9 @@ if (!function_exists('getStatusBadgeClass')) {
                                         </span>
                                     </div>
                                     <input type="number" id="volume_cbm" name="volume_cbm" required min="0.01" max="50" step="0.01" 
-                                           value="0.80" 
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                     <p class="text-[11px] text-slate-500 mt-1" id="input-volume-hea-hint">
                                         Jika volume &ge; <strong>0.90 m&sup3;</strong> (berat volumetrik IATA &ge; 150 kg) atau berat &ge; 150 kg, kargo otomatis berstatus <strong>Heavy Cargo (HEA)</strong> dan memicu notifikasi tambahan pembayaran pada tahap penimbangan &amp; ULD.
                                     </p>
@@ -266,53 +325,54 @@ if (!function_exists('getStatusBadgeClass')) {
                         <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <div>
-                                    <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
-                                        <i class="fa-solid fa-truck text-[#087F8A]"></i>
+                                    <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
+                                        <i class="fa-solid fa-truck text-[#1E4E79]"></i>
                                         Data Truk &amp; Booking Pre-Gate (Forwarder / Transporter)
                                     </h3>
                                     <p class="text-[11px] text-slate-500 mt-0.5">
                                         Diisi sebelum truk berangkat ke bandara. Nomor dock diumumkan ke supir lewat <strong>LED VMS Gerbang</strong> saat check-in TMS (Tahap 1).
                                     </p>
                                 </div>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
                                     Auto-Sync ke TMS
                                 </span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="driver_name">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="driver_name">
                                         Nama Sopir
                                     </label>
                                     <input type="text" id="driver_name" name="driver_name" 
-                                           value="Suryadi Pratama" 
-                                           placeholder="Suryadi Pratama"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="truck_plate">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="truck_plate">
                                         Plat Nomor Truk
                                     </label>
                                     <input type="text" id="truck_plate" name="truck_plate" 
-                                           value="B 9482 XX" 
-                                           placeholder="B 9482 XX"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all uppercase font-mono">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all uppercase font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="transporter_company">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="transporter_company">
                                         Vendor / Perusahaan Transporter
                                     </label>
                                     <input type="text" id="transporter_company" name="transporter_company" 
-                                           value="PT Intermodal Logistik Sejahtera" 
-                                           placeholder="PT Intermodal Logistik Sejahtera"
-                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all">
+                                           value="" 
+                                           autocomplete="off"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-[#0D1C42] mb-1.5" for="dock_slot">
+                                    <label class="block text-xs font-bold text-[#0F2942] mb-1.5" for="dock_slot">
                                         Penentuan Dermaga (Dock Slot TMS)
                                     </label>
                                     <select id="dock_slot" name="dock_slot" 
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none transition-all font-semibold">
-                                        <option value="AUTO" selected>Otomatis Dialokasikan TMS di Gerbang (Rekomendasi)</option>
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all font-semibold">
+                                        <option value="" selected hidden></option>
+                                        <option value="AUTO">Otomatis Dialokasikan TMS di Gerbang (Rekomendasi)</option>
                                         <option value="DOCK-01">Override Manual: Dermaga 01 (DOCK-01)</option>
                                         <option value="DOCK-02">Override Manual: Dermaga 02 (DOCK-02)</option>
                                         <option value="DOCK-03">Override Manual: Dermaga 03 (DOCK-03)</option>
@@ -325,7 +385,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         <!-- Group 4: Screening Otomatis Hybrid AI Agent (LangGraph + Google AI Studio) -->
                         <div class="p-5 rounded-2xl bg-violet-50/70 border border-violet-200/90 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
                                     <i class="fa-solid fa-robot text-violet-600"></i>
                                     Screening Keamanan Otomatis (Hybrid AI Agent)
                                 </h3>
@@ -333,7 +393,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                     <span id="avsec-hybrid-status-badge" class="text-[10px] font-extrabold text-violet-700 bg-white border border-violet-200 rounded-full px-2.5 py-0.5">
                                         LangGraph + Gemini AI
                                     </span>
-                                    <button type="button" onclick="openGeminiConfigModal()" class="text-[10px] font-bold text-[#087F8A] bg-white hover:bg-teal-50 border border-teal-300 rounded-full px-2.5 py-0.5 cursor-pointer transition-all flex items-center gap-1" title="Atur Google AI Studio GEMINI_API_KEY &amp; model Gemini">
+                                    <button type="button" onclick="openGeminiConfigModal()" class="text-[10px] font-bold text-[#1E4E79] bg-white hover:bg-sky-50 border border-sky-300 rounded-full px-2.5 py-0.5 cursor-pointer transition-all flex items-center gap-1" title="Atur Google AI Studio GEMINI_API_KEY &amp; model Gemini">
                                         <i class="fa-solid fa-key text-[9px]"></i>
                                         <span>Atur API Key</span>
                                     </button>
@@ -344,8 +404,8 @@ if (!function_exists('getStatusBadgeClass')) {
                             </p>
                             <div id="live-ai-prescreen-box" class="p-3 rounded-xl bg-white border border-violet-200 space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span id="live-ai-prescreen-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fa-solid fa-shield-check"></i> Pra-Cek Lokal: Manifes Konsisten
+                                    <span id="live-ai-prescreen-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+                                        <i class="fa-solid fa-hourglass-half"></i> Pra-Cek Lokal: Menunggu Input Data
                                     </span>
                                     <button type="button" id="btn-test-hybrid-ai" onclick="analyzeCargoWithHybridAi()" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-violet-600 hover:bg-violet-700 text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-xs">
                                         <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -360,13 +420,13 @@ if (!function_exists('getStatusBadgeClass')) {
                         </div>
 
                         <!-- Group 5: Generator Input Otomatis Pre-Gate (Campuran Normal & Anomali) -->
-                        <div id="autoPreGateGeneratorBox" class="p-5 rounded-2xl bg-gradient-to-br from-teal-50/80 via-white to-amber-50/60 border border-[#087F8A]/30 space-y-3 shadow-xs">
+                        <div id="autoPreGateGeneratorBox" class="p-5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-amber-50/60 border border-[#1E4E79]/30 space-y-3 shadow-xs">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="text-sm font-bold text-[#0D1C42] flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
                                     <i class="fa-solid fa-bolt text-amber-500"></i>
                                     Input Otomatis Data Pre-Gate (Normal + Anomali)
                                 </h3>
-                                <span class="text-[10px] font-extrabold text-[#087F8A] bg-teal-50 border border-teal-200 rounded-full px-2.5 py-0.5 uppercase tracking-wider">
+                                <span class="text-[10px] font-extrabold text-[#1E4E79] bg-sky-50 border border-sky-200 rounded-full px-2.5 py-0.5 uppercase tracking-wider">
                                     PRE-GATE · TAS SCHEDULED
                                 </span>
                             </div>
@@ -374,16 +434,16 @@ if (!function_exists('getStatusBadgeClass')) {
                                 Generate batch kargo &amp; armada truk otomatis dalam status <strong>PRE-GATE (REGISTERED)</strong>. Sebagian data valid dan sebagian sengaja memuat anomali (X-Ray Tersembunyi, DG Tak Terdeklarasi, Deviasi Berat &gt; &plusmn;5% e-CCA, atau Overload ULD AKE &gt; 1.588 kg) agar terdeteksi oleh sistem simulasi.
                             </p>
                             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1">
-                                <select id="autoBatchCount" aria-label="Jumlah Data Batch Pre-Gate" class="px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-[#0D1C42] focus:border-[#0CA1AF] focus:ring-2 focus:ring-[#0CA1AF]/20 focus:outline-none">
+                                <select id="autoBatchCount" aria-label="Jumlah Data Batch Pre-Gate" class="px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-[#0F2942] focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none">
                                     <option value="3">3 Data Pre-Gate (2 Normal + 1 Anomali)</option>
                                     <option value="5" selected>5 Data Pre-Gate (3 Normal + 2 Anomali)</option>
                                     <option value="8">8 Data Pre-Gate (4 Normal + 4 Anomali Lengkap)</option>
                                 </select>
-                                <button type="button" id="btn-auto-pregate-batch" onclick="generateAutoPreGateBatch()" class="px-4 py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#087F8A] to-[#0D1C42] hover:opacity-95 shadow-md shadow-teal-900/15 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                <button type="button" id="btn-auto-pregate-batch" onclick="generateAutoPreGateBatch()" class="px-4 py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#1E4E79] to-[#0F2942] hover:opacity-95 shadow-md shadow-sky-900/15 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer">
                                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
                                     <span>Generate Batch Pre-Gate Otomatis</span>
                                 </button>
-                                <button type="button" id="btn-autofill-form" onclick="fillRandomPreGateForm()" class="px-3.5 py-2.5 rounded-xl font-bold text-[#087F8A] bg-white hover:bg-teal-50 border border-teal-300 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                <button type="button" id="btn-autofill-form" onclick="fillRandomPreGateForm()" class="px-3.5 py-2.5 rounded-xl font-bold text-[#1E4E79] bg-white hover:bg-sky-50 border border-sky-300 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-shuffle"></i>
                                     <span>Isi Form Acak</span>
                                 </button>
@@ -397,8 +457,8 @@ if (!function_exists('getStatusBadgeClass')) {
                         <div class="sticky top-24 bg-slate-50 border border-slate-200/90 rounded-2xl p-5 space-y-4 shadow-sm">
                             <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="w-2 h-4 rounded-full bg-[#087F8A]"></span>
-                                    <h3 class="text-sm font-bold text-[#0D1C42]">Preview Data Kargo</h3>
+                                    <span class="w-2 h-4 rounded-full bg-[#1E4E79]"></span>
+                                    <h3 class="text-sm font-bold text-[#0F2942]">Preview Data Kargo</h3>
                                 </div>
                                 <span id="prev-xray" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">
                                     🤖 Evaluasi AI Agent
@@ -412,40 +472,59 @@ if (!function_exists('getStatusBadgeClass')) {
                                 </div>
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                     <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">SSCC</span>
-                                    <span class="font-mono font-bold text-[#087F8A] text-xs">Auto-generated</span>
+                                    <span class="font-mono font-bold text-[#1E4E79] text-xs">Auto-generated</span>
                                 </div>
                             </div>
 
                             <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
                                 <div class="flex items-center justify-between text-xs">
                                     <span class="text-[10px] uppercase font-bold text-slate-400">Rute Pengiriman</span>
-                                    <span id="prev-commodity" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                                        GENERAL_CARGO
+                                    <span id="prev-commodity" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                        -
                                     </span>
                                 </div>
-                                <div class="text-xs font-semibold text-[#0D1C42] flex items-center gap-1.5 flex-wrap">
-                                    <span id="prev-shipper">PT Logistik Nusantara</span>
+                                <div class="text-xs font-semibold text-[#0F2942] flex items-center gap-1.5 flex-wrap">
+                                    <i class="fa-solid fa-location-dot text-[10px] text-[#1E4E79]"></i>
+                                    <span id="prev-shipper-address">-</span>
                                     <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
-                                    <span id="prev-consignee">Bali Distribution Center</span>
+                                    <span id="prev-consignee-address">-</span>
+                                </div>
+                                <div class="text-[11px] text-slate-600 pt-1.5 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
+                                    <i class="fa-solid fa-plane-departure text-[#1E4E79] text-[10px]"></i>
+                                    <span id="prev-flight-route" class="font-semibold text-[#0F2942]">-</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Pengirim, Penerima &amp; Deskripsi Barang</span>
+                                <div class="grid grid-cols-2 gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <span class="text-[10px] text-slate-400 block">Nama Pengirim</span>
+                                        <span id="prev-shipper" class="font-semibold text-[#0F2942] break-words">-</span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[10px] text-slate-400 block">Nama Penerima</span>
+                                        <span id="prev-consignee" class="font-semibold text-[#0F2942] break-words">-</span>
+                                    </div>
                                 </div>
                                 <div class="text-xs text-slate-600 pt-1.5 border-t border-slate-100 flex items-start gap-1.5">
                                     <i class="fa-solid fa-box text-slate-400 text-xs mt-0.5"></i>
-                                    <span id="prev-desc" class="line-clamp-2">Pakaian &amp; Tekstil Premium Ekspor</span>
+                                    <span id="prev-desc" class="line-clamp-2">-</span>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-3 gap-2 text-xs">
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                     <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Berat</span>
-                                    <span id="prev-weight" class="font-bold text-[#0D1C42] text-xs">350 kg</span>
+                                    <span id="prev-weight" class="font-bold text-[#0F2942] text-xs">-</span>
                                 </div>
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                     <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Volume (CBM)</span>
-                                    <span id="prev-volume" class="font-bold text-[#0D1C42] text-xs">0.80 m&sup3;</span>
+                                    <span id="prev-volume" class="font-bold text-[#0F2942] text-xs">-</span>
                                 </div>
                                 <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                     <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Kuantitas</span>
-                                    <span id="prev-qty" class="font-bold text-[#0D1C42] text-xs">50 koli</span>
+                                    <span id="prev-qty" class="font-bold text-[#0F2942] text-xs">-</span>
                                 </div>
                             </div>
                             <div id="prev-hea-notice" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 font-semibold flex items-center gap-2">
@@ -456,18 +535,18 @@ if (!function_exists('getStatusBadgeClass')) {
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[10px] uppercase font-bold text-slate-400">Data Masuk ke TMS (Filter Khusus TMS)</span>
-                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-teal-50 text-[#087F8A] font-bold border border-teal-200">Zero Re-entry</span>
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-50 text-[#1E4E79] font-bold border border-sky-200">Zero Re-entry</span>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <span id="prev-plate" class="font-mono font-bold text-slate-800">B 9482 XX</span>
+                                    <span id="prev-plate" class="font-mono font-bold text-slate-800">-</span>
                                     <span class="text-slate-500 text-[11px] flex items-center gap-1">
                                         <i class="fa-solid fa-id-card text-slate-400 text-[10px]"></i>
-                                        <span id="prev-driver">Suryadi Pratama</span>
+                                        <span id="prev-driver">-</span>
                                     </span>
                                 </div>
                                 <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                                    <span id="prev-transporter" class="truncate max-w-[180px]">PT Intermodal Logistik Sejahtera</span>
-                                    <span class="font-mono text-[#087F8A] font-semibold">TAS: Auto-generated</span>
+                                    <span id="prev-transporter" class="truncate max-w-[180px]">-</span>
+                                    <span class="font-mono text-[#1E4E79] font-semibold">TAS: Auto-generated</span>
                                 </div>
                             </div>
 
@@ -486,19 +565,19 @@ if (!function_exists('getStatusBadgeClass')) {
 
                 <!-- Section 3: Submit Buttons Row -->
                 <div class="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-3">
-                    <button type="reset" onclick="singlePreGateOverride = null; setTimeout(updatePreview, 50)" class="px-4 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <button type="reset" onclick="resetCargoFormState()" class="px-4 py-3 rounded-xl font-bold text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-rotate-left"></i>
                         <span>Reset</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('tms')" class="px-4 py-3 rounded-xl font-bold text-[#0D1C42] border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
-                        <i class="fa-solid fa-truck text-[#087F8A]"></i>
+                    <button type="button" onclick="submitCargoForm('tms')" class="px-4 py-3 rounded-xl font-bold text-[#0F2942] border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                        <i class="fa-solid fa-truck text-[#1E4E79]"></i>
                         <span>Simpan &amp; TMS</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('stay')" class="px-4 py-3 rounded-xl font-bold text-[#087F8A] border-2 border-[#087F8A] bg-teal-50/70 hover:bg-teal-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm" title="Simpan ke Database &amp; Antrean Live lalu langsung input truk berikutnya">
-                        <i class="fa-solid fa-plus text-[#087F8A]"></i>
+                    <button type="button" onclick="submitCargoForm('stay')" class="px-4 py-3 rounded-xl font-bold text-[#1E4E79] border-2 border-[#1E4E79] bg-sky-50/70 hover:bg-sky-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm" title="Simpan ke Database &amp; Antrean Live lalu langsung input truk berikutnya">
+                        <i class="fa-solid fa-plus text-[#1E4E79]"></i>
                         <span>Simpan &amp; Input Truk Lagi</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('live')" class="px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-teal-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-teal-400/40" style="background: linear-gradient(135deg, #0CA1AF 0%, #087F8A 50%, #014D54 100%);">
+                    <button type="button" onclick="submitCargoForm('live')" class="px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-sky-400/40" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                         <i class="fa-solid fa-play text-amber-300 text-sm"></i>
                         <span>Simpan &amp; Langsung Simulasi Live</span>
                     </button>
@@ -507,16 +586,16 @@ if (!function_exists('getStatusBadgeClass')) {
         </div>
 
         <!-- Section 4: Existing Cargo Table -->
-        <div class="bg-white p-6 lg:p-8 rounded-2xl border border-gray-200/90 shadow-sm space-y-4">
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-gray-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
+                    <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
                     <div>
-                        <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Kargo yang Sudah Terdaftar</h2>
-                        <p class="text-xs text-slate-500">Daftar kargo hasil Single Entry Point yang otomatis terintegrasi ke Dashboard TMS, Simulasi 7-Tahap, dan Denah 3D.</p>
+                        <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Kargo yang Sudah Terdaftar</h2>
+                        <p class="text-xs text-slate-500">Daftar kargo hasil Single Entry Point yang otomatis terintegrasi ke Dashboard TMS, Simulasi 7-Tahap, dan Simulasi Live.</p>
                     </div>
                 </div>
-                <span id="registered-cargo-count" class="px-3 py-1 rounded-full text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/20 self-start sm:self-auto">
+                <span id="registered-cargo-count" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/20 self-start sm:self-auto">
                     <?= count($existingCargos) ?> Kargo Tersedia
                 </span>
             </div>
@@ -547,31 +626,49 @@ if (!function_exists('getStatusBadgeClass')) {
                                 $xrayHint = $cargo['status'];
                                 $preGateProfile = null;
                                 $preGateAnomalyLabel = null;
+                                $rowShipperAddr = null;
+                                $rowConsigneeAddr = null;
+                                $rowFlightRoute = null;
                                 if (!empty($cargo['cargo_payload'])) {
                                     $decodedPayload = json_decode($cargo['cargo_payload'], true);
-                                    if (is_array($decodedPayload) && !empty($decodedPayload['system_metadata'])) {
-                                        $sysMeta = $decodedPayload['system_metadata'];
+                                    if (is_array($decodedPayload)) {
+                                        $sysMeta = $decodedPayload['system_metadata'] ?? [];
+                                        $ciMeta = $decodedPayload['cargo_identity'] ?? [];
                                         if (!empty($sysMeta['pre_alert_xray_scenario'])) {
                                             $xrayHint = $sysMeta['pre_alert_xray_scenario'];
                                         }
                                         $preGateProfile = $sysMeta['pre_gate_profile'] ?? null;
                                         $preGateAnomalyLabel = $sysMeta['pre_gate_anomaly_label'] ?? null;
+                                        $rowShipperAddr = $sysMeta['shipper_address'] ?? ($ciMeta['shipper_address'] ?? null);
+                                        $rowConsigneeAddr = $sysMeta['consignee_address'] ?? ($ciMeta['consignee_address'] ?? null);
+                                        $flNum = $sysMeta['selected_flight_number'] ?? ($decodedPayload['lifecycle']['assigned_flight'] ?? null);
+                                        $flDest = $sysMeta['selected_flight_destination'] ?? ($ciMeta['destination'] ?? null);
+                                        if ($flNum && $flDest) {
+                                            $rowFlightRoute = $flNum . ' → ' . $flDest;
+                                        }
                                     }
                                 }
                                 $isRegistered = (strtoupper((string)$cargo['status']) === 'REGISTERED');
                             ?>
                                 <tr class="hover:bg-slate-50/60 transition-colors">
                                     <td class="py-3 px-4">
-                                        <div class="font-bold text-[#0D1C42] font-mono text-xs"><?= htmlspecialchars($cargo['awb_number']) ?></div>
+                                        <div class="font-bold text-[#0F2942] font-mono text-xs"><?= htmlspecialchars($cargo['awb_number']) ?></div>
                                         <div class="text-[10px] text-slate-400 font-mono"><?= htmlspecialchars($cargo['sscc']) ?></div>
                                     </td>
                                     <td class="py-3 px-4">
                                         <div class="font-medium text-slate-800 max-w-[220px] truncate" title="<?= htmlspecialchars($cargo['description']) ?>">
                                             <?= htmlspecialchars($cargo['description']) ?>
                                         </div>
-                                        <div class="text-[10px] text-slate-400 truncate max-w-[220px]">
+                                        <div class="text-[10px] text-slate-500 truncate max-w-[220px]">
                                             <?= htmlspecialchars($cargo['shipper']) ?> &rarr; <?= htmlspecialchars($cargo['consignee']) ?>
                                         </div>
+                                        <?php if ($rowFlightRoute || ($rowShipperAddr && $rowConsigneeAddr)): ?>
+                                            <div class="text-[9.5px] text-slate-400 truncate max-w-[220px]" title="<?= htmlspecialchars(($rowFlightRoute ? $rowFlightRoute . ' · ' : '') . ($rowShipperAddr ? ($rowShipperAddr . ' → ' . $rowConsigneeAddr) : '')) ?>">
+                                                <?= $rowFlightRoute ? '<span class="font-semibold text-[#1E4E79]">' . htmlspecialchars($rowFlightRoute) . '</span>' : '' ?>
+                                                <?= ($rowFlightRoute && $rowShipperAddr && $rowConsigneeAddr) ? ' &middot; ' : '' ?>
+                                                <?= ($rowShipperAddr && $rowConsigneeAddr) ? htmlspecialchars($rowShipperAddr . ' → ' . $rowConsigneeAddr) : '' ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="py-3 px-4">
                                         <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">
@@ -583,12 +680,18 @@ if (!function_exists('getStatusBadgeClass')) {
                                         <div class="text-[10px] text-slate-400"><?= (int)$cargo['quantity'] ?> koli</div>
                                     </td>
                                     <td class="py-3 px-4">
+                                        <?php
+                                            $statusUpperRow = strtoupper((string)$cargo['status']);
+                                            $statusTextRow = $isRegistered
+                                                ? 'PRE-GATE · REGISTERED'
+                                                : ($statusUpperRow === 'RETURNED_TO_TRUCK' ? 'DITOLAK · Kembali ke Truk' : $cargo['status']);
+                                        ?>
                                         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border <?= getStatusBadgeClass($cargo['status']) ?>">
-                                            <?= $isRegistered ? 'PRE-GATE · REGISTERED' : htmlspecialchars($cargo['status']) ?>
+                                            <?= htmlspecialchars($statusTextRow) ?>
                                         </span>
                                         <?php if ($isRegistered): ?>
                                             <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
-                                                <span class="font-mono text-[#087F8A] font-semibold">TAS: <?= htmlspecialchars($cargo['truck_status'] ?? 'SCHEDULED') ?></span>
+                                                <span class="font-mono text-[#1E4E79] font-semibold">TAS: <?= htmlspecialchars($cargo['truck_status'] ?? 'SCHEDULED') ?></span>
                                                 <?php if ($preGateProfile && $preGateProfile !== 'NORMAL_PREGATE'): ?>
                                                     <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold text-[9px]" title="<?= htmlspecialchars($preGateAnomalyLabel ?? 'Anomali Siap Uji Simulasi') ?>">
                                                         Anomali Uji
@@ -614,7 +717,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                                 <span>TMS</span>
                                             </a>
                                             <a href="simulation_live.php?cargo_id=<?= urlencode($cargo['id']) ?>&autostart=1" 
-                                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition-all shadow-xs" 
+                                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs" 
                                                title="Simulasi Live (Input &amp; Visual)">
                                                 <i class="fa-solid fa-gamepad text-amber-300"></i>
                                                 <span>Live 3D</span>
@@ -622,14 +725,8 @@ if (!function_exists('getStatusBadgeClass')) {
                                             <a href="simulation.php?cargo_id=<?= urlencode($cargo['id']) ?>" 
                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs" 
                                                title="Simulasi 7-Tahap">
-                                                <i class="fa-solid fa-chart-column text-[#087F8A]"></i>
+                                                <i class="fa-solid fa-chart-column text-[#1E4E79]"></i>
                                                 <span>7-Tahap</span>
-                                            </a>
-                                            <a href="layout_3d.php?cargo_id=<?= urlencode($cargo['id']) ?>&xray=<?= urlencode($xrayHint) ?>" 
-                                               class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] hover:bg-[#087F8A] hover:text-white transition-all shadow-xs" 
-                                               title="Denah 3D Terminal">
-                                                <i class="fa-solid fa-cubes"></i>
-                                                <span>Denah 3D</span>
                                             </a>
                                         </div>
                                     </td>
@@ -645,27 +742,75 @@ if (!function_exists('getStatusBadgeClass')) {
 </div>
 
 <script>
+// Reset form state back to empty fields & clean preview
+function resetCargoFormState() {
+    singlePreGateOverride = null;
+    const remoteBox = document.getElementById('live-ai-remote-result');
+    if (remoteBox) {
+        delete remoteBox.dataset.dirtyForm;
+        remoteBox.classList.add('hidden');
+        remoteBox.innerHTML = '';
+    }
+    setTimeout(() => {
+        const form = document.getElementById('cargoForm');
+        if (form) {
+            if (form.flight_id) form.flight_id.value = '';
+            if (form.commodity_type) form.commodity_type.value = '';
+            if (form.dock_slot) form.dock_slot.value = '';
+        }
+        updatePreview();
+    }, 50);
+}
+
 // Live preview update
 function updatePreview() {
     const form = document.getElementById('cargoForm');
-    // Update preview elements with form values
-    document.getElementById('prev-shipper').textContent = form.shipper.value || 'PT Logistik Nusantara';
-    document.getElementById('prev-consignee').textContent = form.consignee.value || 'Bali Distribution Center';
-    document.getElementById('prev-desc').textContent = form.description.value || 'Paket Kargo Umum';
-    const wtVal = parseFloat(form.declared_weight_kg.value || '350') || 350;
-    const volVal = parseFloat(form.volume_cbm?.value || '0.80') || 0.80;
-    const volWt = +(volVal * 166.67).toFixed(1);
-    const isHeaByVol = volVal >= 0.90;
-    const isHeaByWt = wtVal >= 150.0;
+    const shipperVal = (form.shipper?.value || '').trim();
+    const consigneeVal = (form.consignee?.value || '').trim();
+    const shipperAddrVal = (form.shipper_address?.value || '').trim();
+    const consigneeAddrVal = (form.consignee_address?.value || '').trim();
+    const flightSel = form.flight_id;
+    const flightOpt = (flightSel && flightSel.selectedIndex >= 0) ? flightSel.options[flightSel.selectedIndex] : null;
+    const flightRouteLabel = (flightSel && flightSel.value && flightOpt)
+        ? `${flightOpt.dataset.flightNumber || ''} · ${flightOpt.dataset.origin || 'CGK'} → ${flightOpt.dataset.destination || ''}`
+        : '';
+    const descVal = (form.description?.value || '').trim();
+    const commodityVal = (form.commodity_type?.value || '').trim();
+    const qtyRaw = (form.quantity?.value || '').trim();
+    const wtRaw = (form.declared_weight_kg?.value || '').trim();
+    const volRaw = (form.volume_cbm?.value || '').trim();
+
+    const wtNum = parseFloat(wtRaw);
+    const volNum = parseFloat(volRaw);
+    const hasWt = wtRaw !== '' && Number.isFinite(wtNum) && wtNum > 0;
+    const hasVol = volRaw !== '' && Number.isFinite(volNum) && volNum > 0;
+
+    // Update preview elements: Route card vs Shipper/Consignee/Cargo card
+    const prevShipAddrEl = document.getElementById('prev-shipper-address');
+    const prevConsAddrEl = document.getElementById('prev-consignee-address');
+    const prevFlightRouteEl = document.getElementById('prev-flight-route');
+    if (prevShipAddrEl) prevShipAddrEl.textContent = shipperAddrVal || '-';
+    if (prevConsAddrEl) prevConsAddrEl.textContent = consigneeAddrVal || '-';
+    if (prevFlightRouteEl) prevFlightRouteEl.textContent = flightRouteLabel || '-';
+
+    document.getElementById('prev-shipper').textContent = shipperVal || '-';
+    document.getElementById('prev-consignee').textContent = consigneeVal || '-';
+    document.getElementById('prev-desc').textContent = descVal || '-';
+    document.getElementById('prev-commodity').textContent = commodityVal || '-';
+
+    const wtVal = hasWt ? wtNum : 0;
+    const volVal = hasVol ? volNum : 0;
+    const volWt = hasVol ? +(volVal * 166.67).toFixed(1) : 0;
+    const isHeaByVol = hasVol && volVal >= 0.90;
+    const isHeaByWt = hasWt && wtVal >= 150.0;
     const isHeaPreview = isHeaByVol || isHeaByWt;
     const chgWt = Math.max(wtVal, volWt);
     const surchargeEst = isHeaPreview ? (250000 + Math.round(Math.max(0, chgWt - 150) * 500)) : 0;
 
-    document.getElementById('prev-commodity').textContent = form.commodity_type.value;
-    document.getElementById('prev-weight').textContent = wtVal + ' kg';
+    document.getElementById('prev-weight').textContent = hasWt ? (wtVal + ' kg') : '-';
     const prevVolEl = document.getElementById('prev-volume');
-    if (prevVolEl) prevVolEl.textContent = volVal.toFixed(2) + ' m³';
-    document.getElementById('prev-qty').textContent = (form.quantity.value || '50') + ' koli';
+    if (prevVolEl) prevVolEl.textContent = hasVol ? (volVal.toFixed(2) + ' m³') : '-';
+    document.getElementById('prev-qty').textContent = qtyRaw ? (qtyRaw + ' koli') : '-';
 
     const heaInputBadge = document.getElementById('input-volume-hea-badge');
     if (heaInputBadge) {
@@ -690,18 +835,35 @@ function updatePreview() {
             prevHeaBox.classList.add('hidden');
         }
     }
-    document.getElementById('prev-driver').textContent = form.driver_name.value || 'Auto-assign';
-    const transEl = document.getElementById('prev-transporter');
-    if (transEl && form.transporter_company) {
-        transEl.textContent = form.transporter_company.value || 'PT Intermodal Logistik Sejahtera';
-    }
-    const rawDockVal = form.dock_slot ? form.dock_slot.value : 'AUTO';
+
+    const driverVal = (form.driver_name?.value || '').trim();
+    const transVal = (form.transporter_company?.value || '').trim();
+    const plateVal = (form.truck_plate?.value || '').trim().toUpperCase();
+    const rawDockVal = form.dock_slot ? form.dock_slot.value : '';
     const dockText = (rawDockVal === 'AUTO')
         ? 'Dock: Auto TMS di Gate'
         : rawDockVal;
-    document.getElementById('prev-plate').textContent = (form.truck_plate.value || 'Auto-assign') + ' • ' + dockText;
+
+    document.getElementById('prev-driver').textContent = driverVal || '-';
+    const transEl = document.getElementById('prev-transporter');
+    if (transEl && form.transporter_company) {
+        transEl.textContent = transVal || '-';
+    }
+    const prevPlateEl = document.getElementById('prev-plate');
+    if (prevPlateEl) {
+        if (plateVal && dockText) {
+            prevPlateEl.textContent = plateVal + ' • ' + dockText;
+        } else if (plateVal) {
+            prevPlateEl.textContent = plateVal;
+        } else if (dockText) {
+            prevPlateEl.textContent = dockText;
+        } else {
+            prevPlateEl.textContent = '-';
+        }
+    }
     
     // Analisis pra-cek lokal real-time (deteksi data buruk, DG terselubung, dan anomali kepadatan)
+    const hasAnyCargoData = Boolean(descVal || commodityVal || hasWt || hasVol || qtyRaw);
     const preCheck = evaluateLocalManifestSignals(form, wtVal, volVal);
     const xrayBadge = document.getElementById('prev-xray');
     const preBox = document.getElementById('live-ai-prescreen-box');
@@ -712,7 +874,20 @@ function updatePreview() {
         remoteBox.classList.add('hidden');
     }
 
-    if (preCheck.issues.length > 0) {
+    if (!hasAnyCargoData) {
+        if (xrayBadge) {
+            xrayBadge.textContent = '🤖 Evaluasi AI Agent';
+            xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200';
+        }
+        if (preBox) preBox.className = 'p-3 rounded-xl bg-white border border-violet-200 space-y-2';
+        if (preBadge) {
+            preBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
+            preBadge.innerHTML = `<i class="fa-solid fa-hourglass-half"></i> Pra-Cek Lokal: Menunggu Input Data`;
+        }
+        if (preText) {
+            preText.textContent = 'Kepadatan fisik dan deskripsi barang akan otomatis dianalisis untuk mendeteksi data tidak sesuai atau barang berbahaya.';
+        }
+    } else if (preCheck.issues.length > 0) {
         if (xrayBadge) {
             xrayBadge.textContent = '⚠ Potensi SUSPECT (AI)';
             xrayBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-300';
@@ -747,8 +922,8 @@ function evaluateLocalManifestSignals(form, wtVal, volVal) {
     const desc = (form.description?.value || '').trim();
     const descLower = desc.toLowerCase();
     const normDesc = descLower.replace(/[^a-z0-9]/g, '');
-    const commType = (form.commodity_type?.value || 'GENERAL_CARGO').toUpperCase();
-    const qty = parseFloat(form.quantity?.value || '1') || 1;
+    const commType = (form.commodity_type?.value || '').toUpperCase();
+    const qty = parseFloat(form.quantity?.value || '0') || 0;
     const density = (volVal > 0 && wtVal > 0) ? Math.round((wtVal / volVal) * 10) / 10 : null;
     const avgPiece = (qty > 0 && wtVal > 0) ? Math.round((wtVal / qty) * 100) / 100 : null;
     const issues = [];
@@ -794,6 +969,18 @@ function analyzeCargoWithHybridAi() {
     const btn = document.getElementById('btn-test-hybrid-ai');
     if (!form || !outBox) return;
 
+    if (!(form.description?.value || '').trim() && !(form.declared_weight_kg?.value || '').trim()) {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'warning',
+            title: 'Isi deskripsi barang & berat kargo terlebih dahulu sebelum analisis AI.',
+            showConfirmButton: false,
+            timer: 2400
+        });
+        return;
+    }
+
     outBox.classList.remove('hidden');
     outBox.dataset.dirtyForm = 'keep';
     outBox.innerHTML = '<div class="text-violet-700 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Memanggil Hybrid AI (LangGraph + Google AI Studio Gemini)...</div>';
@@ -809,7 +996,10 @@ function analyzeCargoWithHybridAi() {
             declared_weight_kg: parseFloat(form.declared_weight_kg?.value || '0') || 0,
             volume_cbm: parseFloat(form.volume_cbm?.value || '0') || null,
             shipper: form.shipper?.value || '',
-            consignee: form.consignee?.value || ''
+            shipper_address: form.shipper_address?.value || '',
+            consignee: form.consignee?.value || '',
+            consignee_address: form.consignee_address?.value || '',
+            flight_id: form.flight_id?.value || ''
         }
     };
 
@@ -851,7 +1041,7 @@ function updateFlowDiagram(isSuspectPreview) {
         <div class="flex items-center flex-wrap gap-1.5 justify-center">
             <span class="px-2 py-1 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">🚚 Truk</span>
             <i class="fa-solid fa-arrow-right text-slate-400"></i>
-            <span class="px-2 py-1 rounded-lg bg-teal-100 text-teal-700 text-xs font-bold">📡 RFID</span>
+            <span class="px-2 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-bold">📡 RFID</span>
             <i class="fa-solid fa-arrow-right text-slate-400"></i>
             <span class="px-2 py-1 rounded-lg bg-violet-100 text-violet-700 text-xs font-bold">🤖 Hybrid AI AVSEC</span>
             <i class="fa-solid fa-code-branch text-slate-400"></i>
@@ -880,9 +1070,12 @@ function escHtmlInput(str) {
 function fillRandomPreGateForm() {
     const samples = [
         {
-            label: 'Valid Cold Chain Pharma',
+            label: 'Valid Cold Chain Pharma (SUB · Surabaya)',
             shipper: 'PT BioFarma Medika Jaya',
-            consignee: 'RSUP Sanglah Cold Hub DPS',
+            shipper_address: 'Kawasan Industri Pulogadung Blok K-12, Jakarta Timur',
+            consignee: 'RSUD Dr. Soetomo Cold Hub SUB',
+            consignee_address: 'Jl. Mayjen Prof. Dr. Moestopo No. 6-8, Surabaya',
+            flight_id: 'FL-GA712-2026',
             description: 'Vaksin & Reagen Klinis Cold-Chain (2-8C)',
             commodity_type: 'PHARMA',
             quantity: 18,
@@ -898,7 +1091,10 @@ function fillRandomPreGateForm() {
         {
             label: 'Anomali Data Buruk: Kain Katun Kepadatan 1.950 kg/m³',
             shipper: 'CV Aneka Niaga Ekspres',
+            shipper_address: 'Jl. Mangga Dua Raya No. 19, Jakarta Barat',
             consignee: 'Toko Jaya Abadi Denpasar',
+            consignee_address: 'Jl. Teuku Umar No. 154, Denpasar, Bali',
+            flight_id: 'FL-GA707-2026',
             description: 'Kaos Katun & Kain Tekstil Ringan',
             commodity_type: 'GENERAL_CARGO',
             quantity: 15,
@@ -915,7 +1111,10 @@ function fillRandomPreGateForm() {
         {
             label: 'Anomali Data: Dangerous Goods Terselubung',
             shipper: 'PT Kimia Teknik Pratama',
-            consignee: 'Gudang Distribusi Kuta Selatan',
+            shipper_address: 'Jl. Raya Bekasi Km 21, Cakung, Jakarta',
+            consignee: 'Gudang Distribusi Medan Kualanamu',
+            consignee_address: 'Jl. Medan–Binjai Km 12, Deli Serdang, Sumut',
+            flight_id: 'FL-ID751-2026',
             description: 'Cairan Pelarut Thinner & Powerbank Lithium 18650',
             commodity_type: 'GENERAL_CARGO',
             quantity: 25,
@@ -930,9 +1129,12 @@ function fillRandomPreGateForm() {
             scale_weight: 244.0
         },
         {
-            label: 'Anomali: Selisih Berat +18% (e-CCA)',
+            label: 'Anomali: Selisih Berat +18% (e-CCA · NRT Tokyo)',
             shipper: 'PT Logistik Elektronik Barat',
-            consignee: 'Distributor Elektronik Bali',
+            shipper_address: 'Jl. Daan Mogot Km 14, Tangerang',
+            consignee: 'Nippon Audio & Parts Co., Ltd',
+            consignee_address: '2-14-1 Narita Cargo Terminal, Chiba, Japan',
+            flight_id: 'FL-NH836-2026',
             description: 'Perangkat Audio & Amplifier Komersial',
             commodity_type: 'GENERAL_CARGO',
             quantity: 20,
@@ -947,9 +1149,12 @@ function fillRandomPreGateForm() {
             scale_weight: 355.0
         },
         {
-            label: 'Heavy Cargo Volume (>= 0.90 m³) + Biaya Tambahan',
+            label: 'Heavy Cargo Volume (>= 0.90 m³) + Rute Ekspor HKG',
             shipper: 'PT Logistik Nusantara',
-            consignee: 'Bali Distribution Center',
+            shipper_address: 'Jl. Yos Sudarso Kav. 29, Sunter, Jakarta Utara',
+            consignee: 'Cathay Cargo Terminal HKG',
+            consignee_address: '3 Chun Wan Road, Chek Lap Kok, Hong Kong',
+            flight_id: 'FL-CX209-2026',
             description: 'Panel Insulasi & Modul Ringan Bervolume Besar',
             commodity_type: 'GENERAL_CARGO',
             quantity: 12,
@@ -965,7 +1170,10 @@ function fillRandomPreGateForm() {
         {
             label: 'Anomali: Overload ULD AKE > 1.588 kg',
             shipper: 'PT Baja Industri Surabaya',
+            shipper_address: 'Kawasan Industri Cikupa Mas, Tangerang',
             consignee: 'Proyek Infrastruktur Nusa Dua',
+            consignee_address: 'Kawasan ITDC Lot N-4, Nusa Dua, Bali',
+            flight_id: 'FL-GA707-2026',
             description: 'Komponen Turbin Heavy-Duty & Valve Tekanan',
             commodity_type: 'GENERAL_CARGO',
             quantity: 8,
@@ -985,6 +1193,17 @@ function fillRandomPreGateForm() {
     const form = document.getElementById('cargoForm');
     form.shipper.value = pick.shipper;
     form.consignee.value = pick.consignee;
+    if (form.shipper_address) form.shipper_address.value = pick.shipper_address || '';
+    if (form.consignee_address) form.consignee_address.value = pick.consignee_address || '';
+    if (form.flight_id) {
+        const hasMatch = Array.from(form.flight_id.options).some(opt => opt.value === pick.flight_id);
+        if (hasMatch) {
+            form.flight_id.value = pick.flight_id;
+        } else {
+            const firstValid = Array.from(form.flight_id.options).find(opt => opt.value !== '');
+            form.flight_id.value = firstValid ? firstValid.value : '';
+        }
+    }
     form.description.value = pick.description;
     form.commodity_type.value = pick.commodity_type;
     form.quantity.value = pick.quantity;
@@ -1023,7 +1242,7 @@ function generateAutoPreGateBatch() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
@@ -1063,15 +1282,15 @@ function generateAutoPreGateBatch() {
             return `
                 <div class="p-2.5 rounded-xl border ${isAnom ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <div class="font-mono font-bold text-[#0D1C42] text-[11px]">${escHtmlInput(it.awb_number)} &middot; ${escHtmlInput(it.truck_plate)} (${escHtmlInput(it.dock_slot)})</div>
+                        <div class="font-mono font-bold text-[#0F2942] text-[11px]">${escHtmlInput(it.awb_number)} &middot; ${escHtmlInput(it.truck_plate)} (${escHtmlInput(it.dock_slot)})</div>
                         <div class="text-[11px] text-slate-600 truncate">${escHtmlInput(it.description)} (${it.declared_weight_kg} kg)</div>
                         <div class="mt-1">${badge}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#0CA1AF] hover:bg-[#087F8A] text-white font-bold text-[10px] text-center">
+                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#A1D0F7] hover:bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-bold text-[10px] text-center">
                             Live 3D
                         </a>
-                        <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0D1C42] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
+                        <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
                             7-Tahap &rarr;
                         </a>
                     </div>
@@ -1094,12 +1313,12 @@ function generateAutoPreGateBatch() {
                 </div>
             `,
             confirmButtonText: '🎮 Jalankan Semua di Live 3D',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             showCancelButton: true,
             cancelButtonText: 'Muat Ulang Daftar Kargo',
             cancelButtonColor: '#64748b',
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(result => {
             if (result.isConfirmed && res.items && res.items[0]) {
@@ -1162,7 +1381,7 @@ function toggleWebErrorSimulationMode(isError) {
             timer: 2400
         });
     } else {
-        if (panel) panel.className = 'bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm space-y-3 transition-all';
+        if (panel) panel.className = 'bg-white p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all';
         if (badge) {
             badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
             badge.textContent = 'WEB NORMAL (ONLINE) · RPO=0';
@@ -1196,7 +1415,7 @@ function renderOfflineBcpQueue() {
         countEl.textContent = `${pending.length} Antrean Pending` + (queue.length > pending.length ? ` (${queue.length - pending.length} Tersinkron)` : '');
         countEl.className = pending.length > 0
             ? 'px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-amber-100 text-amber-900 border border-amber-300'
-            : 'px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0D1C42] border border-slate-300';
+            : 'px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] bg-white text-[#0F2942] border border-slate-300';
     }
     if (syncBtn) {
         syncBtn.disabled = pending.length === 0 || isWebErrorSimulated();
@@ -1235,17 +1454,17 @@ function renderOfflineBcpQueue() {
             <div class="p-2.5 rounded-lg border ${isPending ? 'bg-amber-50 border-amber-300' : 'bg-white border-emerald-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="font-mono font-extrabold text-[#0D1C42]">${escHtmlInput(plate)}</span>
+                        <span class="font-mono font-extrabold text-[#0F2942]">${escHtmlInput(plate)}</span>
                         <span class="px-1.5 py-0.2 rounded font-mono text-[9.5px] bg-slate-100 text-slate-600 border border-slate-200">${escHtmlInput(it.idempotency_key)}</span>
                         <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${isPending ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">
                             ${isPending ? 'OFFLINE PENDING' : `SYNCED 1x (${escHtmlInput(it.synced_cargo_id || 'DB OK')})`}
                         </span>
-                        ${blocked > 0 ? `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-[#087F8A] border border-teal-200 text-[9.5px] font-bold">${blocked}x duplikat dicegah</span>` : ''}
+                        ${blocked > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-[#1E4E79] border border-sky-200 text-[9.5px] font-bold">${blocked}x duplikat dicegah</span>` : ''}
                     </div>
                     <div class="text-slate-600 truncate mt-0.5">${escHtmlInput(desc)} &middot; <span class="text-[10px] text-slate-400">Dicatat ${escHtmlInput(it.queued_at_label || '')}</span></div>
                 </div>
                 ${!isPending ? `
-                    <button type="button" onclick="resyncQueueItemWithProof('${escHtmlInput(it.idempotency_key)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-[#087F8A] border border-teal-200 font-bold text-[10px] shrink-0 cursor-pointer">
+                    <button type="button" onclick="resyncQueueItemWithProof('${escHtmlInput(it.idempotency_key)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#1E4E79] border border-sky-200 font-bold text-[10px] shrink-0 cursor-pointer">
                         Uji Sync Ulang (Anti-Double)
                     </button>
                 ` : ''}
@@ -1313,7 +1532,7 @@ async function postCargoInputIdempotent(data, idempKey, forceSimulateError = fal
 
 async function flushOfflineBcpQueue() {
     if (isWebErrorSimulated()) {
-        Swal.fire({ title: 'Web Masih Dalam Simulasi Error', text: 'Matikan saklar "Simulasi Web Error (HTTP 503)" terlebih dahulu agar sinkronisasi ke database bisa berjalan.', icon: 'warning', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Web Masih Dalam Simulasi Error', text: 'Matikan saklar "Simulasi Web Error (HTTP 503)" terlebih dahulu agar sinkronisasi ke database bisa berjalan.', icon: 'warning', confirmButtonColor: '#1E4E79' });
         return;
     }
     const queue = getOfflineBcpQueue();
@@ -1326,7 +1545,7 @@ async function flushOfflineBcpQueue() {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42'
+        color: '#0F2942'
     });
 
     const syncedSummary = [];
@@ -1378,10 +1597,10 @@ async function flushOfflineBcpQueue() {
         confirmButtonText: 'Muat Ulang Daftar Kargo',
         showCancelButton: true,
         cancelButtonText: 'Tetap di Halaman Ini',
-        confirmButtonColor: '#087F8A',
+        confirmButtonColor: '#1E4E79',
         cancelButtonColor: '#64748b',
         background: '#ffffff',
-        color: '#0D1C42'
+        color: '#0F2942'
     }).then(r => {
         if (r.isConfirmed) window.location.reload();
     });
@@ -1389,7 +1608,7 @@ async function flushOfflineBcpQueue() {
 
 async function resyncQueueItemWithProof(idempKey) {
     if (isWebErrorSimulated()) {
-        Swal.fire({ title: 'Web Masih Mode Error', text: 'Matikan saklar Web Error untuk menguji kirim ulang ke database.', icon: 'warning', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Web Masih Mode Error', text: 'Matikan saklar Web Error untuk menguji kirim ulang ke database.', icon: 'warning', confirmButtonColor: '#1E4E79' });
         return;
     }
     const item = getOfflineBcpQueue().find(it => it.idempotency_key === idempKey);
@@ -1407,14 +1626,14 @@ async function resyncQueueItemWithProof(idempKey) {
             title: res.idempotent_replay ? 'Anti-Double Terbukti! DB Tetap 1 Data' : 'Hasil Sync Ulang',
             icon: res.idempotent_replay ? 'success' : 'info',
             html: `<div class="text-left text-xs space-y-2">
-                <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px]">
+                <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 font-mono text-[11px]">
                     <strong>Idempotency-Key:</strong> ${escHtmlInput(idempKey)}<br>
                     <strong>idempotent_replay:</strong> ${res.idempotent_replay ? 'true (DUPLIKAT DIBLOKIR)' : 'false'}<br>
                     <strong>Cargo ID Tetap:</strong> ${escHtmlInput(res.cargo_id)} (${escHtmlInput(res.awb_number)} · ${escHtmlInput(res.truck_plate)})
                 </div>
                 <p class="text-slate-600">${escHtmlInput(res.message || '')}</p>
             </div>`,
-            confirmButtonColor: '#087F8A'
+            confirmButtonColor: '#1E4E79'
         });
     } catch (err) {
         Swal.fire({ title: 'Gagal Uji Sync Ulang', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
@@ -1423,7 +1642,7 @@ async function resyncQueueItemWithProof(idempKey) {
 
 async function runCargoInputIdempotencyProof() {
     if (isWebErrorSimulated()) {
-        Swal.fire({ title: 'Web Sedang Mode Error (503)', text: 'Matikan saklar "Simulasi Web Error" untuk menguji kirim ganda langsung ke endpoint database, atau klik Simpan untuk melihat anti-double di Antrean Offline.', icon: 'info', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Web Sedang Mode Error (503)', text: 'Matikan saklar "Simulasi Web Error" untuk menguji kirim ganda langsung ke endpoint database, atau klik Simpan untuk melihat anti-double di Antrean Offline.', icon: 'info', confirmButtonColor: '#1E4E79' });
         return;
     }
     const form = document.getElementById('cargoForm');
@@ -1437,7 +1656,7 @@ async function runCargoInputIdempotencyProof() {
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
         background: '#ffffff',
-        color: '#0D1C42'
+        color: '#0F2942'
     });
 
     try {
@@ -1457,12 +1676,12 @@ async function runCargoInputIdempotencyProof() {
             width: '660px',
             icon: isProofOk ? 'success' : 'warning',
             html: `<div class="text-left text-xs space-y-2.5">
-                <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 font-mono text-[11px]">
+                <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 font-mono text-[11px]">
                     <strong>Idempotency-Key:</strong> ${escHtmlInput(proofKey)}
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="font-extrabold text-[#0D1C42]">Request #1 (Pertama Kali Masuk)</div>
+                        <div class="font-extrabold text-[#0F2942]">Request #1 (Pertama Kali Masuk)</div>
                         <div>idempotent_replay: <strong>${res1.idempotent_replay ? 'true' : 'false'}</strong></div>
                         <div class="font-mono text-[10.5px]">Cargo ID: <strong>${escHtmlInput(res1.cargo_id)}</strong></div>
                         <div>AWB / Truk: ${escHtmlInput(res1.awb_number)} · ${escHtmlInput(res1.truck_plate)}</div>
@@ -1479,10 +1698,10 @@ async function runCargoInputIdempotencyProof() {
             confirmButtonText: 'Muat Ulang Tabel Kargo',
             showCancelButton: true,
             cancelButtonText: 'Tutup',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             cancelButtonColor: '#64748b',
             background: '#ffffff',
-            color: '#0D1C42'
+            color: '#0F2942'
         }).then(r => {
             if (r.isConfirmed) window.location.reload();
         });
@@ -1518,7 +1737,7 @@ function submitCargoForm(redirectTo = 'sim') {
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
-        color: '#0D1C42',
+        color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
     
@@ -1550,7 +1769,7 @@ function submitCargoForm(redirectTo = 'sim') {
                     showConfirmButton: false,
                     timer: 900,
                     background: '#ffffff',
-                    color: '#0D1C42'
+                    color: '#0F2942'
                 });
                 setTimeout(() => {
                     window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
@@ -1569,7 +1788,7 @@ function submitCargoForm(redirectTo = 'sim') {
                     showConfirmButton: false,
                     timer: isSuspectDetected ? 2400 : 1400,
                     background: '#ffffff',
-                    color: '#0D1C42'
+                    color: '#0F2942'
                 });
                 setTimeout(() => {
                     window.location.reload();
@@ -1579,9 +1798,7 @@ function submitCargoForm(redirectTo = 'sim') {
 
             const btnLabel = isSuspectDetected
                 ? '🛑 Uji di Simulasi Live (Jalur Karantina 3B)'
-                : (redirectTo === '3d'
-                    ? '🎮 Buka Denah 3D'
-                    : (redirectTo === 'tms' ? '🚛 Buka Dashboard TMS (Tahap 1)' : '📊 Buka Simulasi 7-Tahap'));
+                : (redirectTo === 'tms' ? '🚛 Buka Dashboard TMS (Tahap 1)' : '📊 Buka Simulasi 7-Tahap');
             const engineUsed = res.agent
                 ? (res.agent.llm?.used ? `${res.agent.engine} · ${res.agent.llm.model}` : (res.agent.engine || 'hybrid'))
                 : 'hybrid';
@@ -1597,25 +1814,27 @@ function submitCargoForm(redirectTo = 'sim') {
                     <div class="p-2.5 rounded-xl border ${isSuspectDetected ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'} space-y-1">
                         <p class="text-[10px] font-bold uppercase ${isSuspectDetected ? 'text-rose-600' : 'text-slate-400'}">Master Kargo &amp; Hasil Analisis Awal Hybrid AI</p>
                         <p><strong>Cargo ID / AWB:</strong> <span class="font-mono">${escHtmlInput(res.cargo_id)} &middot; ${escHtmlInput(res.awb_number)}</span></p>
+                        <p><strong>Rute &amp; Penerbangan:</strong> ${escHtmlInput(res.flight_number || '-')} (${escHtmlInput(res.flight_origin || 'CGK')} &rarr; ${escHtmlInput(res.flight_destination || '-')})</p>
+                        ${(res.shipper_address || res.consignee_address) ? `<p><strong>Alamat Rute:</strong> ${escHtmlInput(res.shipper_address || '-')} &rarr; ${escHtmlInput(res.consignee_address || '-')}</p>` : ''}
                         <p><strong>Status AI AVSEC:</strong> <span class="${isSuspectDetected ? 'text-rose-700 font-extrabold' : 'text-emerald-600 font-bold'}">${escHtmlInput(res.xray_result)}</span> <span class="font-mono text-[10px] text-slate-500">(${escHtmlInput(engineUsed)})</span></p>
                         <p><strong>Idempotency-Key:</strong> <span class="font-mono text-[10px] text-slate-500">${escHtmlInput(res.idempotency_key || idempKey)}</span></p>
                         ${res.agent ? `<p class="text-xs font-semibold text-slate-800 pt-1">${escHtmlInput(res.agent.headline)}</p>${reasonListHtml}` : ''}
                     </div>
-                    <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1">
-                        <p class="text-[10px] font-bold uppercase text-[#087F8A]">Otomatis Masuk ke Dashboard TMS &amp; Antrean Live</p>
+                    <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+                        <p class="text-[10px] font-bold uppercase text-[#1E4E79]">Otomatis Masuk ke Dashboard TMS &amp; Antrean Live</p>
                         <p><strong>Armada &amp; Dock:</strong> <span class="font-mono">${escHtmlInput(res.truck_plate)} (${escHtmlInput(res.dock_slot)})</span></p>
                         <p><strong>Supir &amp; Vendor:</strong> ${escHtmlInput(res.driver_name)} &bull; ${escHtmlInput(res.transporter_company)}</p>
-                        <p><strong>Kode Booking TAS:</strong> <span class="font-mono text-[#087F8A] font-bold">${escHtmlInput(res.booking_code)}</span></p>
+                        <p><strong>Kode Booking TAS:</strong> <span class="font-mono text-[#1E4E79] font-bold">${escHtmlInput(res.booking_code)}</span></p>
                     </div>
                 </div>`,
                 icon: isSuspectDetected ? 'warning' : 'success',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: isSuspectDetected ? '#e11d48' : '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: isSuspectDetected ? '#e11d48' : '#1E4E79',
                 confirmButtonText: btnLabel,
                 showDenyButton: true,
                 denyButtonText: isSuspectDetected ? '📊 Buka Simulasi 7-Tahap' : '🎮 Buka Simulasi Live',
-                denyButtonColor: '#0CA1AF',
+                denyButtonColor: '#A1D0F7',
                 showCancelButton: true,
                 cancelButtonText: 'Input Kargo Berikutnya',
                 cancelButtonColor: '#64748b',
@@ -1624,8 +1843,6 @@ function submitCargoForm(redirectTo = 'sim') {
                 if (result.isConfirmed) {
                     if (isSuspectDetected) {
                         window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&autostart=1`;
-                    } else if (redirectTo === '3d') {
-                        window.location.href = `layout_3d.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}`;
                     } else if (redirectTo === 'tms') {
                         window.location.href = `simulation.php?system=tms&cargo_id=${res.cargo_id}`;
                     } else {
@@ -1647,8 +1864,8 @@ function submitCargoForm(redirectTo = 'sim') {
                 text: res.message,
                 icon: 'error',
                 background: '#ffffff',
-                color: '#0D1C42',
-                confirmButtonColor: '#087F8A',
+                color: '#0F2942',
+                confirmButtonColor: '#1E4E79',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             });
         }
@@ -1677,13 +1894,13 @@ function submitCargoForm(redirectTo = 'sim') {
                     <p class="text-slate-600">Matikan saklar <strong>"Simulasi Web Error (HTTP 503)"</strong> atau klik <strong>"Sinkronkan Antrean ke DB"</strong> saat web pulih — sistem menjamin data masuk ke MySQL tepat 1 kali.</p>
                 </div>`,
                 confirmButtonText: 'Mengerti (Lanjut Operasional)',
-                confirmButtonColor: '#087F8A',
+                confirmButtonColor: '#1E4E79',
                 background: '#ffffff',
-                color: '#0D1C42'
+                color: '#0F2942'
             });
             return;
         }
-        Swal.fire({ title: 'Error', text: err.message || err.toString(), icon: 'error', confirmButtonColor: '#087F8A' });
+        Swal.fire({ title: 'Error', text: err.message || err.toString(), icon: 'error', confirmButtonColor: '#1E4E79' });
     });
 }
 
@@ -1718,12 +1935,12 @@ function openGeminiConfigModal() {
                     ${hasKey ? `<span class="font-mono text-[11px]">Key tersimpan: ${escHtmlInput(masked)}</span>` : '<span>Belum ada GEMINI_API_KEY di <code class="font-mono">avsec_agent/.env</code>.</span>'}
                 </div>
                 <div>
-                    <label class="block font-bold text-[#0D1C42] mb-1">Google AI Studio API Key</label>
-                    <input type="password" id="swal-gemini-key" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:border-[#087F8A]" placeholder="${hasKey ? 'Kosongkan jika tetap pakai key yang tersimpan' : 'Tempel API Key'}">
-                    <p class="text-[10.5px] text-slate-500 mt-1">Dapatkan key gratis dari <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[#087F8A] underline font-semibold">aistudio.google.com/apikey</a>. Disimpan lokal ke <code class="font-mono">avsec_agent/.env</code>.</p>
+                    <label class="block font-bold text-[#0F2942] mb-1">Google AI Studio API Key</label>
+                    <input type="password" id="swal-gemini-key" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:border-[#1E4E79]" placeholder="${hasKey ? 'Kosongkan jika tetap pakai key yang tersimpan' : 'Tempel API Key'}">
+                    <p class="text-[10.5px] text-slate-500 mt-1">Dapatkan key gratis dari <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[#1E4E79] underline font-semibold">aistudio.google.com/apikey</a>. Disimpan lokal ke <code class="font-mono">avsec_agent/.env</code>.</p>
                 </div>
                 <div>
-                    <label class="block font-bold text-[#0D1C42] mb-1">Model Gemini</label>
+                    <label class="block font-bold text-[#0F2942] mb-1">Model Gemini</label>
                     <select id="swal-gemini-model" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold">
                         <option value="gemini-3.5-flash-lite" ${curModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Direkomendasikan · Cepat &amp; Aktif)</option>
                         <option value="gemini-3.5-flash" ${curModel === 'gemini-3.5-flash' ? 'selected' : ''}>gemini-3.5-flash (Kapasitas Tinggi)</option>
@@ -1735,10 +1952,10 @@ function openGeminiConfigModal() {
             showCancelButton: true,
             confirmButtonText: 'Simpan & Uji Koneksi',
             cancelButtonText: 'Batal',
-            confirmButtonColor: '#087F8A',
+            confirmButtonColor: '#1E4E79',
             showLoaderOnConfirm: true,
             background: '#ffffff',
-            color: '#0D1C42',
+            color: '#0F2942',
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
             preConfirm: () => {
                 const keyVal = document.getElementById('swal-gemini-key')?.value || '';
@@ -1765,9 +1982,9 @@ function openGeminiConfigModal() {
                     title: res.connected ? 'Terhubung ke Google AI Studio!' : 'Tersimpan',
                     text: res.message,
                     icon: res.connected ? 'success' : 'info',
-                    confirmButtonColor: '#087F8A',
+                    confirmButtonColor: '#1E4E79',
                     background: '#ffffff',
-                    color: '#0D1C42'
+                    color: '#0F2942'
                 });
             }
         });
@@ -1792,7 +2009,20 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('reset', () => {
         currentFormIdempKey = createNewIdempKey();
     });
+    form.reset();
+    if (form.flight_id) form.flight_id.value = '';
+    if (form.commodity_type) form.commodity_type.value = '';
+    if (form.dock_slot) form.dock_slot.value = '';
     updatePreview();
+    window.addEventListener('pageshow', (evt) => {
+        if (evt.persisted) {
+            form.reset();
+            if (form.flight_id) form.flight_id.value = '';
+            if (form.commodity_type) form.commodity_type.value = '';
+            if (form.dock_slot) form.dock_slot.value = '';
+            updatePreview();
+        }
+    });
     refreshHybridAiHealthBadge();
 
     try {
@@ -1817,10 +2047,11 @@ document.addEventListener('DOMContentLoaded', () => {
 function getInputStatusBadgeClassJs(status) {
     switch (String(status || '').toUpperCase()) {
         case 'REGISTERED': return 'bg-blue-50 text-blue-700 border-blue-200';
-        case 'SCANNED': return 'bg-teal-50 text-teal-700 border-teal-200';
+        case 'SCANNED': return 'bg-sky-50 text-sky-700 border-sky-200';
         case 'SECURITY_CHECK': return 'bg-amber-50 text-amber-700 border-amber-200';
         case 'CLEARED': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
         case 'SUSPECT': return 'bg-rose-50 text-rose-700 border-rose-300';
+        case 'RETURNED_TO_TRUCK': return 'bg-orange-50 text-orange-800 border-orange-300';
         case 'WEIGHED': return 'bg-indigo-50 text-indigo-700 border-indigo-200';
         case 'ALLOCATED': return 'bg-cyan-50 text-cyan-700 border-cyan-200';
         case 'LOADED': return 'bg-purple-50 text-purple-700 border-purple-200';
@@ -1848,24 +2079,40 @@ async function refreshRegisteredCargosTable() {
             const isReg = stUpper === 'REGISTERED';
             const wt = Number(c.declared_weight_kg || 0).toFixed(1);
             let xrayHint = stUpper;
+            let rowShipperAddr = '';
+            let rowConsigneeAddr = '';
+            let rowFlightRoute = '';
             try {
                 const dec = c.cargo_payload ? JSON.parse(c.cargo_payload) : null;
                 if (dec?.system_metadata?.pre_alert_xray_scenario) xrayHint = dec.system_metadata.pre_alert_xray_scenario;
+                rowShipperAddr = dec?.system_metadata?.shipper_address || dec?.cargo_identity?.shipper_address || '';
+                rowConsigneeAddr = dec?.system_metadata?.consignee_address || dec?.cargo_identity?.consignee_address || '';
+                const flNum = dec?.system_metadata?.selected_flight_number || dec?.lifecycle?.assigned_flight || '';
+                const flDest = dec?.system_metadata?.selected_flight_destination || dec?.cargo_identity?.destination || '';
+                if (flNum && flDest) rowFlightRoute = `${flNum} → ${flDest}`;
             } catch (e) {}
+            const addrRoute = (rowShipperAddr && rowConsigneeAddr) ? `${rowShipperAddr} → ${rowConsigneeAddr}` : '';
+            const subRouteHtml = (rowFlightRoute || addrRoute)
+                ? `<div class="text-[9.5px] text-slate-400 truncate max-w-[220px]">${rowFlightRoute ? `<span class="font-semibold text-[#1E4E79]">${escHtmlInput(rowFlightRoute)}</span>` : ''}${(rowFlightRoute && addrRoute) ? ' &middot; ' : ''}${addrRoute ? escHtmlInput(addrRoute) : ''}</div>`
+                : '';
+            const statusLabelRow = isReg
+                ? 'PRE-GATE · REGISTERED'
+                : (stUpper === 'RETURNED_TO_TRUCK' ? 'DITOLAK · Kembali ke Truk' : stUpper);
             return `
                 <tr class="hover:bg-slate-50/60 transition-colors">
                     <td class="py-3 px-4">
-                        <div class="font-bold text-[#0D1C42] font-mono text-xs">${escHtmlInput(c.awb_number)}</div>
+                        <div class="font-bold text-[#0F2942] font-mono text-xs">${escHtmlInput(c.awb_number)}</div>
                         <div class="text-[10px] text-slate-400 font-mono">${escHtmlInput(c.sscc)}</div>
                     </td>
                     <td class="py-3 px-4">
                         <div class="font-medium text-slate-800 max-w-[220px] truncate">${escHtmlInput(c.description)}</div>
-                        <div class="text-[10px] text-slate-400 truncate max-w-[220px]">${escHtmlInput(c.shipper)} &rarr; ${escHtmlInput(c.consignee)}</div>
+                        <div class="text-[10px] text-slate-500 truncate max-w-[220px]">${escHtmlInput(c.shipper)} &rarr; ${escHtmlInput(c.consignee)}</div>
+                        ${subRouteHtml}
                     </td>
                     <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${escHtmlInput(c.commodity_type)}</span></td>
                     <td class="py-3 px-4"><div class="font-bold text-slate-700">${wt} kg</div><div class="text-[10px] text-slate-400">${Number(c.quantity || 1)} koli</div></td>
                     <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getInputStatusBadgeClassJs(stUpper)}">${isReg ? 'PRE-GATE · REGISTERED' : escHtmlInput(stUpper)}</span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getInputStatusBadgeClassJs(stUpper)}">${escHtmlInput(statusLabelRow)}</span>
                     </td>
                     <td class="py-3 px-4">
                         <div class="font-mono font-bold text-slate-700">${escHtmlInput(c.truck_plate || '-')}</div>
@@ -1874,9 +2121,8 @@ async function refreshRegisteredCargosTable() {
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-1.5 flex-wrap">
                             <a href="simulation.php?system=tms&cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs"><i class="fa-solid fa-truck"></i><span>TMS</span></a>
-                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
-                            <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#087F8A]"></i><span>7-Tahap</span></a>
-                            <a href="layout_3d.php?cargo_id=${encodeURIComponent(c.id)}&xray=${encodeURIComponent(xrayHint)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-[#087F8A]/10 text-[#087F8A] hover:bg-[#087F8A] hover:text-white transition-all shadow-xs"><i class="fa-solid fa-cubes"></i><span>Denah 3D</span></a>
+                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
+                            <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#1E4E79]"></i><span>7-Tahap</span></a>
                         </div>
                     </td>
                 </tr>`;

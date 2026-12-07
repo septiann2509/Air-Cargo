@@ -484,7 +484,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 if ($isReturn) {
                     $isSuspect = false;
                     $statusResult = 'RETURNED_TO_TRUCK';
-                    $notes = 'Kargo Ditolak di AVSEC dan dikembalikan ke armada truk semula (' . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . '). Dibatalkan dari manifes penerbangan.';
+                    $rejectReason = trim((string)($input['reject_reason'] ?? ''));
+                    if ($rejectReason === '') {
+                        $rejectReason = 'Kargo dinilai tidak layak dimuat ke pesawat (hasil pemeriksaan sekunder AVSEC)';
+                    }
+                    $rejectNote = trim((string)($input['reject_note'] ?? ''));
+                    $rejectionReceiptNo = 'REJ-AVSEC-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
+                    $notes = 'Kargo Ditolak di AVSEC & Dikembalikan ke Truk (' . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . ') | Alasan: ' . $rejectReason
+                        . ($rejectNote !== '' ? (' | Catatan: ' . $rejectNote) : '')
+                        . ' | No. BA Retur: ' . $rejectionReceiptNo . '. Dibatalkan dari manifes penerbangan.';
                     $densityReading = 'Threat Confirmed / Rejected';
                     $csdNum = null;
                 } else if ($isRelease) {
@@ -580,6 +588,13 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "inspector_badge" => $inspectorId,
                     "csd_certificate" => $csdNum,
                     "quarantine_room_status" => $isSuspect ? "LOCKED_IN_VAULT" : ($isReturn ? "EXPELLED_TO_TRUCK" : "CLEAR_PASS"),
+                    "rejection_details" => $isReturn ? [
+                        "rejection_receipt_no" => $rejectionReceiptNo ?? ('REJ-AVSEC-' . date('Ymd')),
+                        "reject_reason" => $rejectReason ?? 'Tidak layak muat pesawat',
+                        "reject_note" => ($rejectNote ?? '') !== '' ? $rejectNote : null,
+                        "returned_to_truck_plate" => $cargo['truck_plate'] ?? 'Truk Pengangkut',
+                        "manifest_cancelled" => true
+                    ] : null,
                     "ai_agent" => $agentResult ? [
                         "engine" => $agentResult['engine'] ?? null,
                         "confidence" => $agentResult['confidence'] ?? null,
@@ -596,6 +611,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "status" => $isSuspect ? "403_FORBIDDEN" : "200_OK",
                     "security_clearance" => $statusResult,
                     "action_required" => $isSuspect ? "HOLD_IN_QUARANTINE_VAULT" : ($isReturn ? "RETURN_CARGO_TO_TRUCK" : "PROCEED_TO_WEIGHING_STATION"),
+                    "reject_reason" => $isReturn ? ($rejectReason ?? null) : null,
+                    "rejection_receipt_no" => $isReturn ? ($rejectionReceiptNo ?? null) : null,
                     "alert_triggered" => $isSuspect
                 ];
 
@@ -777,12 +794,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         $payloadMeta6 = $dec6['system_metadata'];
                     }
                 }
-                if (($payloadMeta6['pre_gate_profile'] ?? '') === 'ANOMALY_ULD_OVERLOAD' && empty($input['override_pmc']) && empty($input['target_uld_type'])) {
+                $isUldOverloadAnomaly6 = (($payloadMeta6['pre_gate_profile'] ?? '') === 'ANOMALY_ULD_OVERLOAD');
+                if ($isUldOverloadAnomaly6 && empty($input['override_pmc']) && empty($input['target_uld_type'])) {
                     $requestedUldType = 'AKE';
                 }
+                $selectedFlightId6 = trim((string)($payloadMeta6['selected_flight_id'] ?? ''));
+                $preferFlight6 = ($selectedFlightId6 !== '' && !$isUldOverloadAnomaly6 && empty($input['override_pmc']) && empty($input['target_uld_type']));
                 $targetUld = null;
 
-                if (!empty($cargo['uld_id']) && empty($input['override_pmc']) && empty($input['target_uld_type']) && ($payloadMeta6['pre_gate_profile'] ?? '') !== 'ANOMALY_ULD_OVERLOAD') {
+                if (!empty($cargo['uld_id']) && empty($input['override_pmc']) && empty($input['target_uld_type']) && !$isUldOverloadAnomaly6) {
                     $stmtAssignedUld = $db->prepare("
                         SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
                         FROM uld_containers u
@@ -795,27 +815,50 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 }
 
                 if (!$targetUld) {
-                    $stmtUld = $db->prepare("
-                        SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
-                        FROM uld_containers u
-                        JOIN flight_manifests f ON u.flight_id = f.id
-                        WHERE u.status IN ('EMPTY', 'LOADING')
-                        ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
-                        LIMIT 1
-                    ");
-                    $stmtUld->execute([$requestedUldType]);
+                    if ($preferFlight6) {
+                        $stmtUld = $db->prepare("
+                            SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                            FROM uld_containers u
+                            JOIN flight_manifests f ON u.flight_id = f.id
+                            WHERE u.status IN ('EMPTY', 'LOADING')
+                            ORDER BY (CASE WHEN u.flight_id = ? THEN 0 ELSE 1 END) ASC, (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                            LIMIT 1
+                        ");
+                        $stmtUld->execute([$selectedFlightId6, $requestedUldType]);
+                    } else {
+                        $stmtUld = $db->prepare("
+                            SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                            FROM uld_containers u
+                            JOIN flight_manifests f ON u.flight_id = f.id
+                            WHERE u.status IN ('EMPTY', 'LOADING')
+                            ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                            LIMIT 1
+                        ");
+                        $stmtUld->execute([$requestedUldType]);
+                    }
                     $targetUld = $stmtUld->fetch() ?: null;
                 }
 
                 if (!$targetUld) {
-                    $stmtUldAny = $db->prepare("
-                        SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
-                        FROM uld_containers u
-                        JOIN flight_manifests f ON u.flight_id = f.id
-                        ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
-                        LIMIT 1
-                    ");
-                    $stmtUldAny->execute([$requestedUldType]);
+                    if ($preferFlight6) {
+                        $stmtUldAny = $db->prepare("
+                            SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                            FROM uld_containers u
+                            JOIN flight_manifests f ON u.flight_id = f.id
+                            ORDER BY (CASE WHEN u.flight_id = ? THEN 0 ELSE 1 END) ASC, (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                            LIMIT 1
+                        ");
+                        $stmtUldAny->execute([$selectedFlightId6, $requestedUldType]);
+                    } else {
+                        $stmtUldAny = $db->prepare("
+                            SELECT u.*, f.flight_number, f.aircraft_type, f.destination 
+                            FROM uld_containers u
+                            JOIN flight_manifests f ON u.flight_id = f.id
+                            ORDER BY (CASE WHEN u.uld_type = ? THEN 0 ELSE 1 END) ASC, u.current_weight_kg ASC
+                            LIMIT 1
+                        ");
+                        $stmtUldAny->execute([$requestedUldType]);
+                    }
                     $targetUld = $stmtUldAny->fetch() ?: null;
                 }
 
@@ -1047,7 +1090,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $heavyCargoSummary = $heaInfo7;
                 $paymentNotification = $heaInfo7['payment_notification'];
                 $destStr = (string)($flightInfo['destination'] ?? 'DPS');
-                $isInternational = (stripos($destStr, 'SIN') !== false || stripos($flightInfo['flight_number'] ?? '', 'SQ-801') !== false);
+                $isInternational = isInternationalCargoRoute($destStr, (string)($flightInfo['flight_number'] ?? ''));
                 $ceisaDocNo = ($isInternational ? 'NPE-CEISA4-' : 'REL-DOM-') . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
                 $erpInvoiceNo = 'INV-ERP-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
 
@@ -1059,7 +1102,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "flight_number" => $flightInfo['flight_number'] ?? 'GA-707',
                     "loadsheet_number" => $loadsheetId,
                     "aircraft_type" => $flightInfo['aircraft_type'] ?? 'Boeing 737-800F',
-                    "route" => "CGK -> " . $destStr,
+                    "route" => ($flightInfo['origin'] ?? "CGK") . " -> " . $destStr,
                     "loaded_uld_list" => [
                         [
                             "uld_code" => $flightInfo['uld_code'] ?? 'AKE-12345-GA',

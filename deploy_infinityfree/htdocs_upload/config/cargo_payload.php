@@ -25,6 +25,101 @@ function ensureCargoPayloadColumn($db) {
 }
 
 /**
+ * Deteksi apakah rute penerbangan merupakan rute internasional (ekspor CEISA 4.0 NPE/PEB).
+ */
+function isInternationalCargoRoute(string $destination = '', string $flightNumber = ''): bool {
+    $haystack = strtoupper(trim($destination . ' ' . $flightNumber));
+    if ($haystack === '') {
+        return false;
+    }
+    return (bool)preg_match(
+        '/\b(SIN|HKG|NRT|HND|ICN|KUL|BKK|DXB|DOH|SYD|PVG|PEK|TPE|MNL|AMS|FRA|LHR|LAX|ORD|SQ-?\d+|CX-?\d+|NH-?\d+|KE-?\d+|MH-?\d+|EK-?\d+|QR-?\d+|TG-?\d+)\b|SINGAPORE|HONG\s*KONG|TOKYO|NARITA|SEOUL|INCHEON|KUALA\s*LUMPUR|DUBAI|DOHA|BANGKOK|SYDNEY|SHANGHAI/i',
+        $haystack
+    );
+}
+
+/**
+ * Pastikan jadwal penerbangan kargo bandara yang beragam (Domestik & Internasional)
+ * serta kontainer ULD terkait tersedia di database (idempoten, aman untuk DB lama/InfinityFree).
+ */
+function ensureDefaultAirportFlightNetwork(PDO $db, bool $force = false): void {
+    static $ensured = false;
+    if ($ensured && !$force) {
+        return;
+    }
+    try {
+        if (!$force) {
+            $existingCount = (int)$db->query("SELECT COUNT(*) FROM flight_manifests")->fetchColumn();
+            if ($existingCount >= 14) {
+                $ensured = true;
+                return;
+            }
+        }
+
+        $flights = [
+            // Domestik Indonesia
+            ['FL-GA707-2026', 'GA-707',  'Garuda Indonesia Cargo',   'Boeing 737-800F',   'CGK (Jakarta)', 'DPS (Denpasar/Bali)',     3,  18000.00],
+            ['FL-GA712-2026', 'GA-712',  'Garuda Indonesia Cargo',   'Airbus A330-300',   'CGK (Jakarta)', 'SUB (Surabaya)',          2,  24000.00],
+            ['FL-JT890-2026', 'JT-890',  'Lion Air Cargo',           'Boeing 737-900ER',  'CGK (Jakarta)', 'UPG (Makassar)',          4,  15000.00],
+            ['FL-ID751-2026', 'ID-751',  'Batik Air Cargo',          'Airbus A320-200',   'CGK (Jakarta)', 'KNO (Medan/Kualanamu)',   5,  14000.00],
+            ['FL-QG410-2026', 'QG-410',  'Citilink Cargo',           'Airbus A320neo',    'CGK (Jakarta)', 'BPN (Balikpapan)',        6,  14500.00],
+            ['FL-8B905-2026', '8B-905',  'My Indo Airlines',         'Boeing 737-300F',   'CGK (Jakarta)', 'MDC (Manado)',            7,  16000.00],
+            ['FL-TRI310-2026','TRI-310', 'Trigana Air Cargo',        'Boeing 737-300F',   'CGK (Jakarta)', 'DJJ (Jayapura/Sentani)',  8,  15500.00],
+            // Internasional Ekspor / Freighter
+            ['FL-SQ801-2026', 'SQ-801',  'Singapore Airlines Cargo', 'Boeing 777F',       'CGK (Jakarta)', 'SIN (Singapore)',         6,  45000.00],
+            ['FL-CX209-2026', 'CX-209',  'Cathay Cargo',             'Boeing 747-8F',     'CGK (Jakarta)', 'HKG (Hong Kong)',         5,  65000.00],
+            ['FL-NH836-2026', 'NH-836',  'ANA Cargo',                'Boeing 767-300F',   'CGK (Jakarta)', 'NRT (Tokyo/Narita)',      8,  50000.00],
+            ['FL-KE628-2026', 'KE-628',  'Korean Air Cargo',         'Boeing 747-400F',   'CGK (Jakarta)', 'ICN (Seoul/Incheon)',     9,  60000.00],
+            ['FL-MH720-2026', 'MH-720',  'MASkargo',                 'Airbus A330-200F',  'CGK (Jakarta)', 'KUL (Kuala Lumpur)',      4,  38000.00],
+            ['FL-EK359-2026', 'EK-359',  'Emirates SkyCargo',        'Boeing 777-300ER',  'CGK (Jakarta)', 'DXB (Dubai)',            10,  42000.00],
+            ['FL-QR895-2026', 'QR-895',  'Qatar Airways Cargo',      'Airbus A350F',      'CGK (Jakarta)', 'DOH (Doha)',             11,  55000.00],
+        ];
+
+        $insFl = $db->prepare("
+            INSERT IGNORE INTO flight_manifests (
+                id, flight_number, airline, aircraft_type, origin, destination,
+                departure_time, max_cargo_weight_kg, current_total_weight_kg, status
+            ) VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR), ?, 0.00, 'OPEN')
+        ");
+        foreach ($flights as $fl) {
+            $insFl->execute($fl);
+        }
+
+        $ulds = [
+            ['ULD-AKE-12345', 'AKE-12345-GA', 'AKE', 75.00,  1588.00, 75.00,  'FL-GA707-2026',  'AFT-LOWER-1'],
+            ['ULD-AKE-67890', 'AKE-67890-GA', 'AKE', 75.00,  1588.00, 75.00,  'FL-GA707-2026',  'FWD-LOWER-2'],
+            ['ULD-AKE-71201', 'AKE-71201-GA', 'AKE', 75.00,  1588.00, 75.00,  'FL-GA712-2026',  'FWD-LOWER-1'],
+            ['ULD-AKE-89001', 'AKE-89001-JT', 'AKE', 75.00,  1588.00, 75.00,  'FL-JT890-2026',  'AFT-LOWER-1'],
+            ['ULD-AKE-75101', 'AKE-75101-ID', 'AKE', 75.00,  1588.00, 75.00,  'FL-ID751-2026',  'FWD-LOWER-1'],
+            ['ULD-AKE-41001', 'AKE-41001-QG', 'AKE', 75.00,  1588.00, 75.00,  'FL-QG410-2026',  'AFT-LOWER-2'],
+            ['ULD-AKE-90501', 'AKE-90501-8B', 'AKE', 75.00,  1588.00, 75.00,  'FL-8B905-2026',  'MAIN-DECK-01'],
+            ['ULD-AKE-31001', 'AKE-31001-TR', 'AKE', 75.00,  1588.00, 75.00,  'FL-TRI310-2026', 'MAIN-DECK-01'],
+            ['ULD-PMC-99120', 'PMC-99120-SQ', 'PMC', 110.00, 6800.00, 110.00, 'FL-SQ801-2026',  'MAIN-DECK-01'],
+            ['ULD-PMC-20901', 'PMC-20901-CX', 'PMC', 110.00, 6800.00, 110.00, 'FL-CX209-2026',  'MAIN-DECK-01'],
+            ['ULD-AKE-83601', 'AKE-83601-NH', 'AKE', 75.00,  1588.00, 75.00,  'FL-NH836-2026',  'FWD-LOWER-1'],
+            ['ULD-PMC-62801', 'PMC-62801-KE', 'PMC', 110.00, 6800.00, 110.00, 'FL-KE628-2026',  'MAIN-DECK-02'],
+            ['ULD-AKE-72001', 'AKE-72001-MH', 'AKE', 75.00,  1588.00, 75.00,  'FL-MH720-2026',  'AFT-LOWER-1'],
+            ['ULD-PMC-35901', 'PMC-35901-EK', 'PMC', 110.00, 6800.00, 110.00, 'FL-EK359-2026',  'AFT-LOWER-1'],
+            ['ULD-PMC-89501', 'PMC-89501-QR', 'PMC', 110.00, 6800.00, 110.00, 'FL-QR895-2026',  'MAIN-DECK-01'],
+        ];
+
+        $insUld = $db->prepare("
+            INSERT IGNORE INTO uld_containers (
+                id, uld_code, uld_type, tare_weight_kg, max_weight_kg, current_weight_kg,
+                flight_id, compartment, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'EMPTY')
+        ");
+        foreach ($ulds as $u) {
+            $insUld->execute($u);
+        }
+
+        $ensured = true;
+    } catch (Throwable $e) {
+        error_log("Failed to ensure default airport flight network: " . $e->getMessage());
+    }
+}
+
+/**
  * Buat data pembacaan sensor virtual Layer 1 (pengganti hardware fisik lapangan)
  */
 function generateVirtualHardwareLayer1($cargo) {
@@ -148,8 +243,9 @@ function generateVirtualHardwareLayer1($cargo) {
             "loader_id" => "RAMP-HIGH-LOADER-02",
             "loader_name" => "Airport Ramp Dolly & Scissor High-Loader (15T)",
             "flight_number" => $cargo['flight_number'] ?? "GA-707",
-            "airline" => (stripos($cargo['flight_number'] ?? '', 'SQ') !== false) ? "Singapore Airlines Cargo" : "Garuda Indonesia Cargo",
+            "airline" => $cargo['airline'] ?? ((stripos($cargo['flight_number'] ?? '', 'SQ') !== false) ? "Singapore Airlines Cargo" : "Garuda Indonesia Cargo"),
             "aircraft_type" => $cargo['aircraft_type'] ?? "Boeing 737-800F",
+            "origin" => $cargo['flight_origin'] ?? "CGK (Jakarta)",
             "destination" => $cargo['flight_destination'] ?? "DPS (Denpasar/Bali)",
             "loadsheet_number" => "LS-" . ($cargo['flight_number'] ?? "GA707") . "-" . date('Ymd'),
             "ramp_transfer_status" => ($cargo['status'] === 'LOADED') ? "LOADED_INTO_AIRCRAFT_BELLY_COMPLETED" : "PENDING_RAMP_DISPATCH",
@@ -256,13 +352,16 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "hardware_telemetry" => $hardwareFeed['cms_server'],
             "shipment_details" => [
                 "shipper" => $cargo['shipper'],
+                "shipper_address" => $cargo['shipper_address'] ?? null,
                 "consignee" => $cargo['consignee'],
+                "consignee_address" => $cargo['consignee_address'] ?? null,
                 "commodity" => $cargo['description'],
                 "commodity_class" => $cargo['commodity_type'],
                 "declared_pieces" => (int)$cargo['quantity'],
                 "declared_weight_kg" => (float)$cargo['declared_weight_kg'],
-                "origin" => "CGK",
-                "destination" => $cargo['flight_destination'] ?? "DPS"
+                "origin" => $cargo['flight_origin'] ?? "CGK (Jakarta)",
+                "destination" => $cargo['flight_destination'] ?? "DPS (Denpasar/Bali)",
+                "flight_number" => $cargo['flight_number'] ?? "GA-707"
             ],
             "timestamp" => date('c')
         ],
@@ -295,6 +394,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "hardware_telemetry" => $hardwareFeed['avsec_xray'],
             "inspection_result" => $avsecResultText,
             "csd_certificate" => $hardwareFeed['avsec_xray']['csd_certificate'],
+            "rejection_notes" => $isReturned ? ($cargo['avsec_notes'] ?? 'Kargo ditolak AVSEC dan dikembalikan ke truk pengirim') : null,
             "timestamp" => date('c')
         ],
         "response_payload" => [
@@ -348,7 +448,9 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
                 $maxNet = $maxU - $tareU;
                 $fltNo = $cargo['flight_number'] ?? 'GA-707';
                 $acType = $cargo['aircraft_type'] ?? 'Boeing 737-800F';
-                $maxAc = ($fltNo === 'SQ-801') ? 45000.0 : 18500.0;
+                $maxAc = isset($cargo['flight_max_cargo_weight_kg']) && (float)$cargo['flight_max_cargo_weight_kg'] > 0
+                    ? (float)$cargo['flight_max_cargo_weight_kg']
+                    : (isInternationalCargoRoute((string)($cargo['flight_destination'] ?? ''), (string)$fltNo) ? 45000.0 : 18500.0);
                 return [
                     "uld_type" => $uT,
                     "max_uld_gross_weight_kg" => $maxU,
@@ -432,7 +534,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
     $s7Done = ($status === 'LOADED');
     $flightNo = $cargo['flight_number'] ?? 'GA-707';
     $destVal = (string)($cargo['flight_destination'] ?? 'DPS (Denpasar/Bali)');
-    $isIntl = (stripos($destVal, 'SIN') !== false || stripos($flightNo, 'SQ-801') !== false);
+    $isIntl = isInternationalCargoRoute($destVal, (string)$flightNo);
     $ceisaRef = ($isIntl ? 'NPE-CEISA4-' : 'REL-DOM-') . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
     $erpInv = 'INV-ERP-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
     $tariffIdr = 1850;
@@ -513,7 +615,7 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             c.*, 
             t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.arrival_time, t.status as truck_status,
             u.uld_code, u.uld_type, u.compartment, u.current_weight_kg as uld_weight, u.max_weight_kg as uld_max_weight,
-            f.flight_number, f.destination as flight_destination, f.aircraft_type, f.departure_time,
+            f.id as flight_id, f.flight_number, f.airline, f.origin as flight_origin, f.destination as flight_destination, f.aircraft_type, f.max_cargo_weight_kg as flight_max_cargo_weight_kg, f.departure_time,
             s.xray_result, s.inspector_id, s.csd_number, s.notes as avsec_notes,
             w.actual_weight_kg as weighed_kg, w.weight_discrepancy_kg, w.tolerance_status
         FROM cargo_shipments c
@@ -530,12 +632,64 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
     if (!$cargo) return null;
 
     $prevMeta = [];
+    $prevIdentity = [];
     if (!empty($cargo['cargo_payload'])) {
         $prevDoc = json_decode($cargo['cargo_payload'], true);
-        if (is_array($prevDoc) && !empty($prevDoc['system_metadata'])) {
-            $prevMeta = $prevDoc['system_metadata'];
+        if (is_array($prevDoc)) {
+            if (!empty($prevDoc['system_metadata'])) {
+                $prevMeta = $prevDoc['system_metadata'];
+            }
+            if (!empty($prevDoc['cargo_identity'])) {
+                $prevIdentity = $prevDoc['cargo_identity'];
+            }
         }
     }
+
+    // Pertahankan alamat pengirim/penerima & rute penerbangan yang dipilih saat Single Entry
+    $shipperAddress = trim((string)($extraMeta['shipper_address'] ?? ($prevMeta['shipper_address'] ?? ($prevIdentity['shipper_address'] ?? ''))));
+    $consigneeAddress = trim((string)($extraMeta['consignee_address'] ?? ($prevMeta['consignee_address'] ?? ($prevIdentity['consignee_address'] ?? ''))));
+    $selectedFlightId = trim((string)($extraMeta['selected_flight_id'] ?? ($prevMeta['selected_flight_id'] ?? ($cargo['flight_id'] ?? ''))));
+    $selectedFlightNumber = trim((string)($extraMeta['selected_flight_number'] ?? ($prevMeta['selected_flight_number'] ?? '')));
+    $selectedAirline = trim((string)($extraMeta['selected_airline'] ?? ($prevMeta['selected_airline'] ?? '')));
+    $selectedAircraftType = trim((string)($extraMeta['selected_aircraft_type'] ?? ($prevMeta['selected_aircraft_type'] ?? '')));
+    $selectedFlightOrigin = trim((string)($extraMeta['selected_flight_origin'] ?? ($prevMeta['selected_flight_origin'] ?? '')));
+    $selectedFlightDestination = trim((string)($extraMeta['selected_flight_destination'] ?? ($prevMeta['selected_flight_destination'] ?? '')));
+
+    if (empty($cargo['flight_number']) && $selectedFlightId !== '') {
+        try {
+            $flStmt = $db->prepare("SELECT id, flight_number, airline, aircraft_type, origin, destination, max_cargo_weight_kg FROM flight_manifests WHERE id = ? LIMIT 1");
+            $flStmt->execute([$selectedFlightId]);
+            $flRow = $flStmt->fetch();
+            if ($flRow) {
+                $selectedFlightNumber = $flRow['flight_number'];
+                $selectedAirline = $flRow['airline'];
+                $selectedAircraftType = $flRow['aircraft_type'];
+                $selectedFlightOrigin = $flRow['origin'];
+                $selectedFlightDestination = $flRow['destination'];
+                if (empty($cargo['flight_max_cargo_weight_kg'])) {
+                    $cargo['flight_max_cargo_weight_kg'] = $flRow['max_cargo_weight_kg'];
+                }
+            }
+        } catch (Throwable $flEx) {}
+    }
+
+    if (empty($cargo['flight_number']) && $selectedFlightNumber !== '') {
+        $cargo['flight_number'] = $selectedFlightNumber;
+    }
+    if (empty($cargo['airline']) && $selectedAirline !== '') {
+        $cargo['airline'] = $selectedAirline;
+    }
+    if (empty($cargo['aircraft_type']) && $selectedAircraftType !== '') {
+        $cargo['aircraft_type'] = $selectedAircraftType;
+    }
+    if (empty($cargo['flight_origin']) && $selectedFlightOrigin !== '') {
+        $cargo['flight_origin'] = $selectedFlightOrigin;
+    }
+    if (empty($cargo['flight_destination']) && $selectedFlightDestination !== '') {
+        $cargo['flight_destination'] = $selectedFlightDestination;
+    }
+    $cargo['shipper_address'] = $shipperAddress !== '' ? $shipperAddress : null;
+    $cargo['consignee_address'] = $consigneeAddress !== '' ? $consigneeAddress : null;
 
     // Pertahankan pre_alert_xray_scenario yang sudah diset pada Input Kargo jika ada
     if ($preAlertXray === null && !empty($prevMeta['pre_alert_xray_scenario'])) {
@@ -602,6 +756,14 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "pre_gate_batch_id" => $batchId,
             "simulated_scale_weight_kg" => $simScaleWt,
             "volume_cbm" => $masterHeaMeta['volume_cbm'],
+            "shipper_address" => $cargo['shipper_address'],
+            "consignee_address" => $cargo['consignee_address'],
+            "selected_flight_id" => $selectedFlightId !== '' ? $selectedFlightId : null,
+            "selected_flight_number" => $cargo['flight_number'] ?? null,
+            "selected_airline" => $cargo['airline'] ?? null,
+            "selected_aircraft_type" => $cargo['aircraft_type'] ?? null,
+            "selected_flight_origin" => $cargo['flight_origin'] ?? null,
+            "selected_flight_destination" => $cargo['flight_destination'] ?? null,
             "last_synced_at" => date('c')
         ],
         "cargo_identity" => [
@@ -621,8 +783,10 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "is_heavy_cargo" => $masterHeaMeta['is_hea'],
             "heavy_cargo_surcharge_idr" => $masterHeaMeta['heavy_cargo_surcharge_idr'],
             "shipper" => $cargo['shipper'],
+            "shipper_address" => $cargo['shipper_address'],
             "consignee" => $cargo['consignee'],
-            "origin" => "CGK (Jakarta)",
+            "consignee_address" => $cargo['consignee_address'],
+            "origin" => $cargo['flight_origin'] ?? "CGK (Jakarta)",
             "destination" => $cargo['flight_destination'] ?? "DPS (Denpasar/Bali)",
             "handling_code" => $masterHeaMeta['is_hea']
                 ? ("HEA / " . (($cargo['commodity_type'] === 'PHARMA') ? "COL" : (($cargo['commodity_type'] === 'PERISHABLE') ? "PER" : "Heavy Cargo")))
