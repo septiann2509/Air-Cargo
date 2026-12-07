@@ -790,6 +790,35 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
 
+        <!-- FLOATING KARANTINA 3B DECISION BANNER (MUNCUL SAAT ADA KARGO SUSPECT) -->
+        <div id="quarantine-decision-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[540px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-rose-500/80 shadow-[0_12px_40px_rgba(225,29,72,0.45)] p-3.5 text-white">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-300 flex items-center justify-center flex-shrink-0 animate-pulse">
+                        <i class="fa-solid fa-shield-exclamation text-sm"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-rose-300">KARANTINA 3B · KEPUTUSAN AVSEC</span>
+                            <span id="qdb-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/30 text-rose-100 border border-rose-400/40">SUSPECT</span>
+                        </div>
+                        <div id="qdb-title" class="text-xs font-extrabold text-white truncate mt-0.5">Kargo ditahan — tidak layak muat sebelum pemeriksaan</div>
+                        <div id="qdb-sub" class="text-[10px] text-rose-200/80 truncate">Pilih kembalikan barang ke truk pengirim atau rilis sekunder jika aman.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">
+                <button type="button" id="qdb-btn-return" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-900/40 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-truck-arrow-right"></i>
+                    <span>Tolak &amp; Kembalikan Barang</span>
+                </button>
+                <button type="button" id="qdb-btn-release" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/30 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Rilis Sekunder (CLEARED)</span>
+                </button>
+            </div>
+        </div>
+
         <!-- FLOATING MILESTONE BANNER TOAST -->
         <div id="milestone-banner" class="hud-chip !px-6 !py-3 bg-gradient-to-r from-teal-950 via-slate-900 to-teal-950 border-2 border-teal-400 shadow-2xl flex items-center gap-3">
             <div id="milestone-icon" class="w-8 h-8 rounded-full bg-teal-500/20 text-teal-300 flex items-center justify-center text-sm font-black border border-teal-400">
@@ -10625,7 +10654,7 @@ function renderLiveQueueHud() {
                     </div>
                     <div class="text-[9px] text-rose-100/80 truncate mt-0.5">${agentEsc(h.name)} · Menunggu otorisasi pengembalian / rilis</div>
                     <div class="grid grid-cols-2 gap-1.5 mt-1.5">
-                        <button type="button" onclick="event.stopPropagation(); triggerQuarantineAction('${agentEsc(h.id)}', 'RETURN_TO_TRUCK')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">🚛 Kembalikan ke Truk</button>
+                        <button type="button" onclick="event.stopPropagation(); promptAndTriggerQuarantineReturn('${agentEsc(h.id)}')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">🚛 Kembalikan Barang</button>
                         <button type="button" onclick="event.stopPropagation(); triggerQuarantineAction('${agentEsc(h.id)}', 'RELEASE')" class="px-2 py-1 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">✓ Rilis Sekunder</button>
                     </div>
                 </div>`;
@@ -10658,6 +10687,28 @@ function renderLiveQueueHud() {
     });
 
     listEl.innerHTML = html;
+
+    const qBanner = document.getElementById('quarantine-decision-banner');
+    if (qBanner) {
+        if (holdJobs.length > 0) {
+            const targetHold = holdJobs.find(h => h.id === focusedId) || holdJobs[0];
+            const qBadge = document.getElementById('qdb-badge');
+            const qTitle = document.getElementById('qdb-title');
+            const qSub = document.getElementById('qdb-sub');
+            const qBtnRet = document.getElementById('qdb-btn-return');
+            const qBtnRel = document.getElementById('qdb-btn-release');
+            if (qBadge) qBadge.textContent = `${targetHold.truckPlate} · ${targetHold.awb}`;
+            if (qTitle) qTitle.textContent = `${targetHold.name} — Tidak Layak Muat (Karantina 3B)`;
+            if (qSub) qSub.textContent = holdJobs.length > 1
+                ? `${holdJobs.length} kargo ditahan di Zona 3B. Tentukan pengembalian ke truk atau rilis sekunder.`
+                : 'Kargo diblokir dari pesawat. Tentukan pengembalian ke truk asal atau rilis sekunder.';
+            if (qBtnRet) qBtnRet.onclick = () => promptAndTriggerQuarantineReturn(targetHold.id);
+            if (qBtnRel) qBtnRel.onclick = () => triggerQuarantineAction(targetHold.id, 'RELEASE');
+            qBanner.classList.remove('hidden');
+        } else {
+            qBanner.classList.add('hidden');
+        }
+    }
 }
 
 function renderAgentPanelForJob(job) {
@@ -10732,7 +10783,7 @@ function renderAgentPanelForJob(job) {
             ? `<div class="mt-2.5 pt-2 border-t border-rose-400/30 space-y-1.5">
                 <div class="text-[9.5px] font-bold text-rose-200 uppercase tracking-wider">Keputusan Pemeriksaan Sekunder (Zona 3B):</div>
                 <div class="grid grid-cols-1 gap-1.5">
-                    <button type="button" onclick="triggerQuarantineAction('${agentEsc(job.id)}', 'RETURN_TO_TRUCK')" class="w-full px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10.5px] shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>🚛</span><span>Tolak &amp; Kembalikan ke Truk (Bay 04)</span></button>
+                    <button type="button" onclick="promptAndTriggerQuarantineReturn('${agentEsc(job.id)}')" class="w-full px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10.5px] shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>🚛</span><span>Tolak &amp; Kembalikan Barang ke Truk (Bay 04)</span></button>
                     <button type="button" onclick="triggerQuarantineAction('${agentEsc(job.id)}', 'RELEASE')" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-[10px] shadow transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>✓</span><span>Rilis Sekunder (CLEARED → Timbangan)</span></button>
                 </div>
                </div>`
@@ -10777,7 +10828,60 @@ function renderAgentPanelForJob(job) {
     }
 }
 
-async function triggerQuarantineAction(jobId, decision) {
+async function promptAndTriggerQuarantineReturn(jobId) {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job || job.returnInProgress || job.returnedToTruck || job._actionLock) return;
+
+    const wasPaused = isSimPaused;
+    const swRes = await Swal.fire({
+        title: 'Tolak & Kembalikan Barang ke Truk?',
+        width: '520px',
+        html: `
+            <div class="text-xs text-left space-y-3 mt-1">
+                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                    <div class="font-extrabold">⛔ Kargo Tidak Layak Muat Pesawat (${agentEsc(job.awb)})</div>
+                    <div>Kargo <strong>${agentEsc(job.name)}</strong> akan dialihkan ke <strong>Reject Return Bay 04</strong> dan dikembalikan ke armada truk <strong>${agentEsc(job.truckPlate)}</strong>.</div>
+                </div>
+                <div>
+                    <label for="live-reject-reason" class="block font-bold text-[#0D1C42] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
+                    <select id="live-reject-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-500">
+                        <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
+                        <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
+                        <option value="Ketidaksesuaian Data Manifes e-AWB & Fisik Kargo">Ketidaksesuaian Data Manifes e-AWB &amp; Fisik Kargo</option>
+                        <option value="Kemasan Rusak / Kebocoran Berbahaya">Kemasan Rusak / Kebocoran Berbahaya</option>
+                        <option value="Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC">Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="live-reject-note" class="block font-bold text-[#0D1C42] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
+                    <input type="text" id="live-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="Misal: Ditemukan aerosol bertekanan di koli #2">
+                </div>
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#be123c',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: '🚛 Ya, Kembalikan ke Truk',
+        cancelButtonText: 'Batal',
+        background: '#ffffff',
+        color: '#0D1C42',
+        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+        preConfirm: () => ({
+            rejectReason: document.getElementById('live-reject-reason')?.value || 'Tidak layak dimuat ke pesawat',
+            rejectNote: (document.getElementById('live-reject-note')?.value || '').trim()
+        })
+    });
+
+    if (swRes.isConfirmed && swRes.value) {
+        if (wasPaused && typeof togglePauseSimulation === 'function') {
+            isSimPaused = false;
+        }
+        await triggerQuarantineAction(jobId, 'RETURN_TO_TRUCK', swRes.value.rejectReason, swRes.value.rejectNote);
+    }
+}
+
+async function triggerQuarantineAction(jobId, decision, rejectReason = '', rejectNote = '') {
     const job = liveJobs.find(j => j.id === jobId);
     if (!job || job.returnInProgress || job.returnedToTruck || job._actionLock) return;
     const isReturn = (decision === 'RETURN_TO_TRUCK');
@@ -10793,7 +10897,9 @@ async function triggerQuarantineAction(jobId, decision) {
                     cargo_id: job.cargoId,
                     stage: 4,
                     action: 'advance',
-                    avsec_decision: decision
+                    avsec_decision: decision,
+                    reject_reason: isReturn && rejectReason ? rejectReason : undefined,
+                    reject_note: isReturn && rejectNote ? rejectNote : undefined
                 })
             });
             const res = await resp.json();
@@ -10831,8 +10937,10 @@ async function triggerQuarantineAction(jobId, decision) {
                 job.truckRig.tDoorR.rotation.y = 0;
             }
             if (typeof setCameraView === 'function') setCameraView('quarantine');
-            addSimLog(`🚨 [REJECT RETURN] Kargo ${job.awb} (${job.truckPlate}) ditolak AVSEC — memanggil armada ke Reject Return Bay 04!`, true);
-            showMilestone('PENGEMBALIAN KE TRUK', `${job.awb} tidak layak angkut — jalur Reject Bay 04 aktif`, 'fa-truck-ramp-box', true);
+            const reasonTag = rejectReason ? ` · Alasan: ${rejectReason}` : '';
+            addSimLog(`🚨 [REJECT RETURN] Kargo ${job.awb} (${job.truckPlate}) ditolak AVSEC${reasonTag} — memanggil armada ke Reject Return Bay 04!`, true);
+            showMilestone('PENGEMBALIAN KE TRUK', `${job.awb} ditolak (${rejectReason || 'tidak layak angkut'}) — jalur Reject Bay 04 aktif`, 'fa-truck-ramp-box', true);
+            renderLiveQueueHud();
         } else {
             job.quarantined = false;
             job.finished = false;

@@ -1,4 +1,15 @@
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^(login|logout)\.php$ dashboard.php [R=302,L,NC]
+RewriteRule (^|/)\.env - [F,L,NC]
 </IfModule>
+
+<FilesMatch "(^\.env|\.sql$|cluster_config\.json$|db_online.*\.php$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

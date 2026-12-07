@@ -28,6 +28,11 @@ let activePayloadTab = 'request';
 let currentRequestJson = {};
 let currentResponseJson = {};
 
+function isInternationalCargoRouteJs(dest = '', flightNum = '', consignee = '') {
+    const hay = `${dest || ''} ${flightNum || ''} ${consignee || ''}`.toUpperCase();
+    return /\b(SIN|HKG|NRT|HND|ICN|KUL|BKK|DXB|DOH|SYD|PVG|PEK|TPE|MNL|AMS|FRA|LHR|LAX|ORD|SQ-?\d+|CX-?\d+|NH-?\d+|KE-?\d+|MH-?\d+|EK-?\d+|QR-?\d+|TG-?\d+)\b|SINGAPORE|HONG\s*KONG|TOKYO|NARITA|SEOUL|INCHEON|KUALA\s*LUMPUR|DUBAI|DOHA|BANGKOK|SYDNEY|SHANGHAI/i.test(hay);
+}
+
 // Deskripsi tiap tahapan
 const STAGE_METADATA = {
     1: {
@@ -137,8 +142,58 @@ function broadcastLiveStageUpdate(cargo, resObj = null, triggerStage = null) {
     } catch (e) {}
 }
 
+function renderEmptySimulationState(targetSystem = null) {
+    currentCargoData = null;
+    currentTmsData = null;
+    recentTrucksList = [];
+    activeDockTrucks = [];
+    totalTrucksCount = 0;
+
+    if (targetSystem) {
+        currentSystemDashboard = targetSystem;
+    } else {
+        const urlSys = new URLSearchParams(window.location.search).get('system');
+        if (urlSys) currentSystemDashboard = urlSys;
+    }
+
+    ['card-awb', 'card-sscc', 'card-shipper', 'card-commodity', 'card-weight', 'card-payload-id'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '-';
+    });
+    const statusBadge = document.getElementById('card-status-badge');
+    if (statusBadge) {
+        statusBadge.textContent = 'KOSONG · 0 DATA';
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-500 border border-slate-200';
+    }
+    const stageBadge = document.getElementById('currentStageBadge');
+    if (stageBadge) {
+        stageBadge.textContent = 'Belum ada data kargo (0 data)';
+        stageBadge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-bold';
+    }
+    const wrap = document.getElementById('stageVisualGraphic');
+    if (wrap) {
+        wrap.innerHTML = `<div class="text-center text-xs text-slate-500 py-4 space-y-2">
+            <i class="fa-solid fa-box-open text-2xl text-slate-300 block"></i>
+            <p class="font-semibold">Database kargo kosong (0 data). Tambahkan data baru untuk memulai simulasi.</p>
+        </div>`;
+    }
+    const actionWrap = document.getElementById('stageActionButtons');
+    if (actionWrap) {
+        actionWrap.innerHTML = `<a href="cargo_input.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#04AFBF] to-[#087F8A] text-white font-bold text-xs shadow-md flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i><span>Input Kargo Baru</span>
+        </a>`;
+    }
+
+    renderAuditTimeline([]);
+    loadTmsQueuePage(1);
+    switchSystemDashboard(currentSystemDashboard, false);
+}
+
 function initSimulation(cargoId, targetStageView = null, targetSystem = null) {
-    if (!cargoId) return;
+    if (!cargoId) {
+        renderEmptySimulationState(targetSystem);
+        return;
+    }
 
     if (targetSystem) {
         currentSystemDashboard = targetSystem;
@@ -786,29 +841,49 @@ function executeStageAction(stage, avsecDecision) {
     if (stage === 4 && avsecDecision === 'RETURN_TO_TRUCK') {
         Swal.fire({
             title: 'Tolak & Kembalikan Kargo ke Truk?',
+            width: '540px',
             html: `
-                <div class="text-xs text-left p-3.5 rounded-xl bg-slate-50 border border-gray-200 space-y-2 mt-2">
-                    <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Penolakan Kargo di AVSEC Gate:</p>
-                    <p class="text-slate-600 leading-relaxed">
-                        Kargo dengan nomor e-AWB <strong>${escapeHtml(currentCargoData.awb_number)}</strong> akan ditolak, dikeluarkan dari ruang karantina, dan <strong>dikembalikan ke armada truk semula (${escapeHtml(currentCargoData.truck_plate || 'Truk Pengangkut')})</strong>.
-                    </p>
-                    <p class="text-slate-500 text-[11px]">
-                        Status manifes penerbangan kargo ini akan dibatalkan otomatis dan log audit keamanan akan dicatat.
-                    </p>
+                <div class="text-xs text-left space-y-3 mt-2">
+                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
+                        <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Penolakan Kargo di AVSEC (Tidak Layak Muat):</p>
+                        <p class="text-slate-700 leading-relaxed">
+                            Kargo e-AWB <strong>${escapeHtml(currentCargoData.awb_number)}</strong> akan dikeluarkan dari Karantina 3B, dibatalkan dari manifes penerbangan, dan <strong>dikembalikan ke truk asal (${escapeHtml(currentCargoData.truck_plate || 'Truk Pengangkut')})</strong>.
+                        </p>
+                    </div>
+                    <div>
+                        <label for="swal-reject-reason" class="block font-bold text-[#0D1C42] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
+                        <select id="swal-reject-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-500">
+                            <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
+                            <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
+                            <option value="Ketidaksesuaian Data Manifes e-AWB & Fisik Kargo">Ketidaksesuaian Data Manifes e-AWB &amp; Fisik Kargo</option>
+                            <option value="Kemasan Rusak / Kebocoran Berbahaya">Kemasan Rusak / Kebocoran Berbahaya</option>
+                            <option value="Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC">Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="swal-reject-note" class="block font-bold text-[#0D1C42] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
+                        <input type="text" id="swal-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="Misal: Ditemukan baterai lithium tanpa DGD pada koli #3">
+                    </div>
                 </div>
             `,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#0f172a',
-            cancelButtonColor: '#94a3b8',
-            confirmButtonText: 'Ya, Kembalikan ke Truk',
+            confirmButtonColor: '#be123c',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Tolak & Kembalikan ke Truk',
             cancelButtonText: 'Batal',
             background: '#ffffff',
             color: '#0D1C42',
-            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+            preConfirm: () => {
+                return {
+                    rejectReason: document.getElementById('swal-reject-reason')?.value || 'Tidak layak dimuat ke pesawat',
+                    rejectNote: (document.getElementById('swal-reject-note')?.value || '').trim()
+                };
+            }
         }).then(result => {
-            if (result.isConfirmed) {
-                doExecuteStageAction(stage, 'RETURN_TO_TRUCK');
+            if (result.isConfirmed && result.value) {
+                doExecuteStageAction(stage, 'RETURN_TO_TRUCK', false, result.value);
             }
         });
         return;
@@ -940,7 +1015,7 @@ function maybeAutoRunAvsecStage4(c) {
     });
 }
 
-function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
+function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, extraOpts = {}) {
     const actionParam = 'advance';
     const decisionParam = (stage === 4 && (avsecDecision === 'RELEASE' || avsecDecision === 'RETURN_TO_TRUCK'))
         ? avsecDecision
@@ -975,6 +1050,8 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false) {
             stage: stage,
             action: actionParam,
             avsec_decision: decisionParam,
+            reject_reason: extraOpts.rejectReason || undefined,
+            reject_note: extraOpts.rejectNote || undefined,
             idempotency_key: idempKey
         })
     })
@@ -1435,7 +1512,7 @@ function updatePayloadInspector(stage) {
         const flightNum = c.flight_number || "GA-707";
         const dest = c.flight_destination || "DPS";
         const comm7 = (c.commodity_type || 'GENERAL').toUpperCase();
-        const isIntl = (/SIN/i.test(dest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+        const isIntl = isInternationalCargoRouteJs(dest, flightNum, c.consignee || '');
         const devRatio = declaredWt7 > 0 ? Math.abs(cargoWt - declaredWt7) / declaredWt7 : 0;
         const needsCca = devRatio > 0.05;
         const mS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload) ? currentMasterPayload.stages['7'].request_payload : null;
@@ -1635,11 +1712,11 @@ function switchSystemDashboard(systemKey, updateUrl = true) {
     if (indicatorText) {
         const labelMap = {
             'all': 'Alur Terpadu End-to-End',
-            'tms': 'Dashboard TMS (Tahap 1)',
-            'cms': 'Dashboard CMS (Tahap 2-3)',
-            'avsec': 'Dashboard AVSEC System (Tahap 4)',
-            'load_balance': 'Dashboard Load & Balance (Tahap 5-6)',
-            'flight_dispatch': 'Dashboard Flight Dispatch, CEISA & ERP (Tahap 7)'
+            'tms': 'Transport Management System & TAS Gate',
+            'cms': 'Cargo Management System & Inbound AIDC',
+            'avsec': 'Aviation Security & Screening',
+            'load_balance': 'Load & Balance — Smart Scale & ULD Build-Up',
+            'flight_dispatch': 'Flight Dispatch, CEISA 4.0 & ERP Settlement'
         };
         indicatorText.textContent = labelMap[systemKey] || 'Alur Terpadu End-to-End';
     }
@@ -3083,7 +3160,8 @@ function renderAVSECDashboard(c) {
             "quarantine_vault_lockout": isSuspect,
             "csd_certificate": isCleared ? (c.csd_number || `CSD-ID-${(c.awb_number || '20261017').replace(/[^0-9]/g, '')}-77`) : null,
             "inspector_badge": c.inspector_id || "AVSEC-OPR-07",
-            "special_treatment_action": isSuspect ? "SECONDARY_PHYSICAL_ETD_OR_REJECT" : (isReturned ? "EXPELLED_TO_ORIGINAL_TRUCK" : (isCleared ? "PROCEED_TO_SMART_SCALE" : "AWAITING_XRAY"))
+            "special_treatment_action": isSuspect ? "SECONDARY_PHYSICAL_ETD_OR_REJECT" : (isReturned ? "EXPELLED_TO_ORIGINAL_TRUCK" : (isCleared ? "PROCEED_TO_SMART_SCALE" : "AWAITING_XRAY")),
+            "rejection_notes": isReturned ? (c.avsec_notes || "Ditolak di AVSEC & dikembalikan ke armada truk pengirim") : null
         }
     };
 
@@ -3115,12 +3193,15 @@ function renderAVSECDashboard(c) {
             `;
         } else if (isReturned) {
             autoStatusPanel.innerHTML = `
-                <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 text-slate-800 font-bold">
-                        <i class="fa-solid fa-truck-arrow-right text-slate-600"></i>
-                        <span>Kargo telah ditolak dan dikembalikan ke truk pengangkut asal (${escapeHtml(c.truck_plate || '-')}).</span>
+                <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-start gap-2 text-orange-950 font-bold">
+                        <i class="fa-solid fa-truck-arrow-right text-orange-700 mt-0.5"></i>
+                        <div>
+                            <div>Kargo ditolak &amp; dikembalikan ke truk pengangkut asal (${escapeHtml(c.truck_plate || '-')}).</div>
+                            ${c.avsec_notes ? `<div class="text-[11px] font-medium text-orange-800 mt-0.5">${escapeHtml(c.avsec_notes)}</div>` : ''}
+                        </div>
                     </div>
-                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-300">EXPELLED</span>
+                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-orange-800 border border-orange-300">EXPELLED</span>
                 </div>
             `;
         } else if (isCleared) {
@@ -3250,8 +3331,8 @@ function renderLoadBalanceDashboard(c) {
     const grossUldWt = displayWt + tareWt;
     const maxUldKg = parseFloat(c.uld_max_weight || (uldType === 'PMC' ? 6800.0 : 1588.0));
     const flightNum = c.flight_number || "GA-707";
-    const maxAircraftPayloadKg = parseFloat(c.flight_max_weight || (flightNum === 'SQ-801' ? 45000.0 : 18500.0));
-    const aircraftType = c.aircraft_type || (flightNum === 'SQ-801' ? "Boeing 777F" : "Boeing 737-800F");
+    const maxAircraftPayloadKg = parseFloat(c.flight_max_weight || (isInternationalCargoRouteJs(c.flight_destination || '', flightNum, c.consignee || '') ? 45000.0 : 18500.0));
+    const aircraftType = c.aircraft_type || (isInternationalCargoRouteJs(c.flight_destination || '', flightNum, c.consignee || '') ? "Boeing 777F" : "Boeing 737-800F");
     const compartmentCode = c.compartment || (uldType === 'PMC' ? "MAIN-DECK-01" : "AFT-LOWER-1");
     const isUldFit = grossUldWt <= maxUldKg;
     const uldUtilization = ((grossUldWt / maxUldKg) * 100).toFixed(1);
@@ -3306,7 +3387,7 @@ function renderLoadBalanceDashboard(c) {
 
     const lbDest = c.flight_destination || ((c.consignee && /singapore|sg/i.test(c.consignee)) ? 'SIN' : 'DPS');
     const commUpper = (c.commodity_type || 'GENERAL').toUpperCase();
-    const isIntlFlight = (/SIN/i.test(lbDest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+    const isIntlFlight = isInternationalCargoRouteJs(lbDest, flightNum, c.consignee || '');
     const mLbS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload) ? currentMasterPayload.stages['7'].request_payload : null;
     const ceisaRefLb = (mLbS7Req && mLbS7Req.customs_ceisa_40 && mLbS7Req.customs_ceisa_40.document_number)
         ? mLbS7Req.customs_ceisa_40.document_number
@@ -3510,11 +3591,11 @@ function renderFlightDispatchDashboard(c) {
     const tareWt = (uldType === 'PMC') ? 110.0 : 75.0;
     const grossUldWt = displayWt + tareWt;
     const flightNum = c.flight_number || 'GA-707';
-    const aircraftType = c.aircraft_type || (flightNum === 'SQ-801' ? 'Boeing 777F' : 'Boeing 737-800F');
+    const aircraftType = c.aircraft_type || (isInternationalCargoRouteJs(c.flight_destination || '', flightNum, c.consignee || '') ? 'Boeing 777F' : 'Boeing 737-800F');
     const lbDest = c.flight_destination || ((c.consignee && /singapore|sg/i.test(c.consignee)) ? 'SIN' : 'DPS');
     const commUpper = (c.commodity_type || 'GENERAL').toUpperCase();
     const coldChainFeeIdr = (commUpper === 'PHARMA') ? 350000 : 0;
-    const isIntlFlight = (/SIN/i.test(lbDest) || /SQ-801/i.test(flightNum) || (c.consignee && /singapore|sg/i.test(c.consignee)));
+    const isIntlFlight = isInternationalCargoRouteJs(lbDest, flightNum, c.consignee || '');
 
     const mS7Req = (currentMasterPayload && currentMasterPayload.stages && currentMasterPayload.stages['7'] && currentMasterPayload.stages['7'].request_payload)
         ? currentMasterPayload.stages['7'].request_payload

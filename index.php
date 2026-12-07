@@ -113,88 +113,45 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      HEADER & NAVBAR (Menyatu Sempurna & Terang Mengikuti Video Beranda)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<header id="main-header" class="fixed top-0 z-50 flex items-center justify-between w-full h-16 px-3 sm:px-5 lg:px-6 xl:px-8 text-white transition-all duration-300" style="background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.06) 60%, transparent 100%);">
-    
-    <!-- Brand Logo -->
-    <a href="index.php" class="flex items-center gap-2.5 cursor-pointer select-none group flex-shrink-0">
-        <div class="w-9 h-9 2xl:w-10 2xl:h-10 rounded-xl bg-white text-[#081126] flex items-center justify-center font-black shadow-md group-hover:scale-105 transition-transform border border-white/40 flex-shrink-0">
-            <span class="text-xs 2xl:text-sm font-black tracking-tight">AC</span>
-        </div>
-        <div class="leading-tight">
-            <div class="flex items-center space-x-1.5">
-                <span id="brand-title" class="font-extrabold text-xs sm:text-sm 2xl:text-base block tracking-tight text-white whitespace-nowrap">
-                    <?= $companyName ?>
+<header id="main-header" class="fixed top-0 left-0 right-0 z-50 px-6 lg:px-16 2xl:px-32 pt-4 sm:pt-5 lg:pt-6 pb-3 text-white transition-all duration-300" style="background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.06) 60%, transparent 100%);">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+
+        <!-- Kiri: Menu Strip-3 + Logo & Brand (Tanpa Latar Kotak Hitam & Tanpa Border, Sejajar Presisi dengan Konten Hero) -->
+        <div id="header-brand-dock" class="inline-flex items-center gap-3 sm:gap-4 max-w-full min-w-0">
+            <button type="button" id="leftNavToggleBtn" onclick="toggleNavSidebar()" aria-expanded="false" aria-controls="leftNavSidebar" title="Buka Menu Navigasi" class="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-br from-[#04AFBF] to-[#087F8A] hover:from-[#0CA1AF] hover:to-[#04AFBF] text-white shadow-lg shadow-teal-950/35 transition-all duration-200 flex items-center gap-2.5 cursor-pointer flex-shrink-0 group">
+                <span class="flex flex-col gap-[3.5px] w-4 items-start" aria-hidden="true">
+                    <span class="w-4 h-[2px] rounded-full bg-white transition-all duration-200 group-hover:w-3.5"></span>
+                    <span class="w-3 h-[2px] rounded-full bg-teal-100 transition-all duration-200 group-hover:w-4"></span>
+                    <span class="w-4 h-[2px] rounded-full bg-white transition-all duration-200 group-hover:w-3"></span>
                 </span>
-                <span class="text-[8px] 2xl:text-[9px] px-1.5 py-0.5 rounded-full bg-white/15 text-teal-300 font-extrabold uppercase tracking-wider border border-white/20 backdrop-blur-sm hidden sm:inline-block whitespace-nowrap">Advisory</span>
-            </div>
-            <span id="brand-subtitle" class="text-[9px] 2xl:text-[10px] uppercase tracking-widest font-semibold block text-slate-300 whitespace-nowrap hidden lg:block">
-                <?= $companyTagline ?>
-            </span>
-        </div>
-    </a>
+                <span class="hidden sm:inline text-xs font-extrabold tracking-wide uppercase">Menu</span>
+            </button>
 
-    <!-- Navigation Menus (Rapih, 1 Baris Sejajar, Bebas Text-Wrap) -->
-    <nav class="hidden xl:flex items-center gap-1 2xl:gap-1.5">
-        <a href="index.php" class="px-2.5 2xl:px-3 py-1.5 rounded-lg bg-white text-[#081126] font-extrabold shadow-sm flex items-center gap-1.5 whitespace-nowrap text-xs 2xl:text-sm">
-            <i class="fa-solid fa-compass text-xs text-[#087F8A]"></i>
-            <span>Beranda</span>
-        </a>
-        <a href="dashboard.php" class="px-2.5 2xl:px-3 py-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap text-xs 2xl:text-sm font-semibold">
-            <i class="fa-solid fa-chart-pie text-xs text-teal-300"></i>
-            <span>Dashboard Eksekutif</span>
-        </a>
-        <a href="simulation.php" class="px-2.5 2xl:px-3 py-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap text-xs 2xl:text-sm font-semibold">
-            <i class="fa-solid fa-microchip text-xs text-teal-300"></i>
-            <span>Simulasi 7-Tahap</span>
-            <span class="text-[8px] 2xl:text-[9px] px-1.5 py-0.2 rounded-full bg-teal-400/20 text-teal-300 border border-teal-300/30 font-bold hidden 2xl:inline-block">PoC</span>
-        </a>
-        <a href="database_viewer.php" class="px-2.5 2xl:px-3 py-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap text-xs 2xl:text-sm font-semibold">
-            <i class="fa-solid fa-database text-xs text-teal-300"></i>
-            <span>Database Live</span>
-        </a>
-        <a href="simulation_live.php" class="px-2.5 2xl:px-3 py-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap text-xs 2xl:text-sm font-semibold">
-            <i class="fa-solid fa-gamepad text-xs text-amber-300"></i>
-            <span>Simulasi Live</span>
-            <span class="text-[8px] 2xl:text-[9px] px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30 font-bold hidden 2xl:inline-block">Live 3D</span>
-        </a>
-    </nav>
-
-    <!-- Right Controls: Language Selector & Direct Dashboard Access -->
-    <div class="flex items-center gap-1.5 2xl:gap-2 flex-shrink-0">
-        
-        <!-- Language Switcher Pill (Compact) -->
-        <div class="hidden 2xl:flex items-center rounded-lg bg-white/10 p-0.5 border border-white/20 text-xs font-bold flex-shrink-0">
-            <button id="lang-id" class="px-2 py-0.5 rounded-md bg-white text-[#081126] font-bold shadow-sm text-xs">ID</button>
-            <button id="lang-en" class="px-2 py-0.5 rounded-md text-white/80 hover:text-white text-xs">EN</button>
+            <a href="index.php" class="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none group min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-white via-slate-50 to-teal-100 text-[#081126] flex items-center justify-center font-black shadow-lg shadow-black/25 group-hover:scale-105 transition-transform flex-shrink-0">
+                    <span class="text-xs sm:text-sm font-black tracking-tight text-[#0D1C42]">AC</span>
+                </div>
+                <div class="leading-tight min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span id="brand-title" class="font-extrabold text-xs sm:text-sm lg:text-[15px] block tracking-tight text-white whitespace-nowrap truncate hero-desc-shadow">
+                            <?= $companyName ?>
+                        </span>
+                        <span class="text-[8px] sm:text-[9px] px-2 py-0.5 rounded-full bg-white/15 text-teal-200 font-extrabold uppercase tracking-widest backdrop-blur-sm hidden sm:inline-flex items-center gap-1 whitespace-nowrap">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#4EBDC3] animate-pulse"></span>
+                            Advisory
+                        </span>
+                    </div>
+                    <span id="brand-subtitle" class="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] font-semibold block text-slate-200 whitespace-nowrap hidden md:block mt-0.5 hero-desc-shadow">
+                        <?= $companyTagline ?>
+                    </span>
+                </div>
+            </a>
         </div>
 
-        <!-- Direct Access CTA (No Login Required) -->
-        <a href="dashboard.php" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#04AFBF] hover:bg-[#087F8A] text-white text-xs font-extrabold shadow-md transition-all whitespace-nowrap">
-            <i class="fa-solid fa-chart-pie text-xs"></i>
-            <span>Dashboard</span>
-        </a>
-
-        <!-- Mobile Menu Toggle Button -->
-        <button id="mobile-toggle" class="xl:hidden p-2 text-white hover:text-teal-200 text-lg focus:outline-none" aria-label="Toggle Navigation">
-            <i class="fa-solid fa-bars"></i>
-        </button>
     </div>
 </header>
 
-<!-- Mobile Navigation Overlay (InJourney Fullscreen Gradient Drawer) -->
-<div id="mobile-drawer" class="fixed inset-0 z-40 bg-injourney-gradient flex flex-col justify-between px-8 py-20 text-white transform -translate-y-full transition-transform duration-500 xl:hidden">
-    <div class="flex flex-col space-y-6 text-xl text-center font-semibold">
-        <a href="index.php" class="hover:text-teal-200">Beranda</a>
-        <a href="dashboard.php" class="hover:text-teal-200">Dashboard Eksekutif</a>
-        <a href="simulation.php" class="hover:text-teal-200">Simulasi 7-Tahap PoC</a>
-        <a href="database_viewer.php" class="hover:text-teal-200">Database Live</a>
-        <a href="simulation_live.php" class="hover:text-teal-200">Simulasi Live (3D Studio)</a>
-    </div>
-    <div class="text-center text-xs text-white/70 space-y-1">
-        <p><?= $companyName ?> &bull; Air Cargo &amp; Intermodal Advisory 2026</p>
-        <p>InJourney Airports Ecosystem &bull; All Rights Reserved</p>
-    </div>
-</div>
+<?php $showOperationalActions = false; include __DIR__ . '/includes/nav_sidebar.php'; ?>
 
 
 <!-- ═══════════════════════════════════════════════════════════════════════════
@@ -219,7 +176,8 @@ $companyShort   = 'AC';
 
     <!-- Hero Content Overlay (Persis posisi InJourney Hero) -->
     <div class="absolute top-1/2 -translate-y-1/2 lg:top-[200px] lg:translate-y-0 2xl:top-[220px] px-6 lg:px-16 2xl:px-32 w-full z-20">
-        <div class="flex flex-col space-y-6 lg:space-y-10 items-start justify-start max-w-5xl">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col space-y-6 lg:space-y-10 items-start justify-start max-w-5xl">
             
             <!-- Category Tagline -->
             <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/40 border border-teal-300/60 text-teal-300 text-xs 2xl:text-sm font-bold tracking-wider uppercase backdrop-blur-md shadow-lg">
@@ -249,6 +207,7 @@ $companyShort   = 'AC';
                 </a>
             </div>
 
+            </div>
         </div>
     </div>
 
@@ -1008,37 +967,27 @@ $companyShort   = 'AC';
         });
     }
 
-    // Header Dynamic Scroll Behavior (Sama persis dengan InJourney: transparent di atas, solid putih saat scroll)
+    // Header Dynamic Scroll Behavior (Sama persis dengan InJourney: transparent di atas, solid teal saat scroll)
     const header = document.getElementById('main-header');
     const brandTitle = document.getElementById('brand-title');
     const brandSubtitle = document.getElementById('brand-subtitle');
     const navItems = document.querySelectorAll('.nav-item');
-    const langId = document.getElementById('lang-id');
-    const langEn = document.getElementById('lang-en');
-    const mobileToggle = document.getElementById('mobile-toggle');
-    const mobileDrawer = document.getElementById('mobile-drawer');
 
     function updateHeaderOnScroll() {
         const scrolled = window.scrollY > 40;
         if (scrolled) {
             header.style.background = 'linear-gradient(to right, #0CA1AF, #087F8A, #014D54)';
-            header.classList.add('shadow-xl', 'border-b', 'border-white/20');
+            header.classList.add('shadow-xl', 'py-2.5');
+            header.classList.remove('pt-4', 'sm:pt-5', 'lg:pt-6', 'pb-3');
         } else {
             header.style.background = 'linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.06) 60%, transparent 100%)';
-            header.classList.remove('shadow-xl', 'border-b', 'border-white/20');
+            header.classList.remove('shadow-xl', 'py-2.5');
+            header.classList.add('pt-4', 'sm:pt-5', 'lg:pt-6', 'pb-3');
         }
     }
 
     window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
     updateHeaderOnScroll();
-
-    // Mobile Drawer Toggle
-    mobileToggle.addEventListener('click', () => {
-        mobileDrawer.classList.toggle('-translate-y-full');
-    });
-    mobileDrawer.querySelectorAll('a').forEach(a => {
-        a.addEventListener('click', () => mobileDrawer.classList.add('-translate-y-full'));
-    });
 
     // InJourney Style Simulator Dropdown Trigger
     const trigger = document.getElementById('selector-trigger');

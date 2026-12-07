@@ -3,9 +3,11 @@
 // Laboratorium Simulasi Interaktif 7 Tahapan Perpindahan Data Kargo (InJourney Airports Design System)
 // Dedicated System Dashboards: TMS, CMS, AVSEC System, Load & Balance / Load Planning System + Alur Terpadu
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/cargo_payload.php';
 
 $user = getCurrentUser();
 $db = getDb();
+ensureDefaultAirportFlightNetwork($db);
 
 // Dapatkan daftar kargo
 $cargosStmt = $db->query("SELECT id, awb_number, sscc, shipper, description, current_stage, status FROM cargo_shipments ORDER BY created_at DESC");
@@ -65,17 +67,12 @@ include __DIR__ . '/includes/header.php';
     
         <!-- Top Bar: Title & Cargo Selector (InJourney White Card) -->
         <div class="bg-white p-6 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <div class="flex items-center space-x-2.5">
-                    <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
-                    <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0D1C42] tracking-tight">Laboratorium Simulasi Aliran Data (PoC)</h1>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30 uppercase tracking-wider">
-                        Interactive Engine
-                    </span>
-                </div>
-                <p class="text-xs lg:text-sm text-slate-500 mt-1 pl-5">
-                    Visualisasi terpadu perpindahan data antara <strong class="text-[#0D1C42] font-semibold">Hardware Lapangan (Layer 1)</strong> dan <strong class="text-[#0D1C42] font-semibold">Sistem Software (Layer 3)</strong> dari <strong class="text-[#087F8A] font-semibold">Kedatangan Truk (TMS) hingga Flight Loading</strong>.
-                </p>
+            <div class="flex items-center space-x-2.5 flex-wrap gap-y-2">
+                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#0CA1AF] to-[#087F8A]"></span>
+                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0D1C42] tracking-tight">Laboratorium Simulasi Aliran Data (PoC)</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30 uppercase tracking-wider">
+                    Interactive Engine
+                </span>
             </div>
 
             <!-- Selector & Global Action Buttons -->
@@ -83,11 +80,15 @@ include __DIR__ . '/includes/header.php';
                 <div class="flex items-center space-x-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-gray-200 shadow-inner">
                     <label for="cargoSelect" class="text-xs text-slate-500 font-bold">Pilih Kargo:</label>
                     <select id="cargoSelect" onchange="changeCargo(this.value)" class="bg-transparent text-xs font-bold text-[#0D1C42] focus:outline-none cursor-pointer">
-                        <?php foreach ($cargos as $cg): ?>
-                            <option value="<?= htmlspecialchars($cg['id']) ?>" class="bg-white text-slate-800" <?= $cg['id'] === $selectedCargoId ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($cg['awb_number']) ?> &bull; <?= htmlspecialchars($cg['description']) ?> (Tahap <?= $cg['current_stage'] ?>)
-                            </option>
-                        <?php endforeach; ?>
+                        <?php if (empty($cargos)): ?>
+                            <option value="" class="bg-white text-slate-500">Belum ada kargo (0 data)</option>
+                        <?php else: ?>
+                            <?php foreach ($cargos as $cg): ?>
+                                <option value="<?= htmlspecialchars($cg['id']) ?>" class="bg-white text-slate-800" <?= $cg['id'] === $selectedCargoId ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($cg['awb_number']) ?> &bull; <?= htmlspecialchars($cg['description']) ?> (Tahap <?= $cg['current_stage'] ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </select>
                 </div>
 
@@ -130,7 +131,7 @@ include __DIR__ . '/includes/header.php';
                 <div>
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Status Operasional</span>
                     <span id="card-status-badge" class="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
-                        LOADING...
+                        <?= empty($cargos) ? 'KOSONG · 0 DATA' : 'LOADING...' ?>
                     </span>
                 </div>
             </div>
@@ -158,7 +159,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- SYSTEM DASHBOARD SWITCHER TABS (Pembagian Khusus Sesuai Alur: Kedatangan Truk s/d Flight Loading) -->
-        <div class="bg-white p-3 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="bg-white p-3 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5" id="systemTabSwitcher">
                 <!-- Tab 1: Alur Terpadu 7-Tahap -->
                 <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-[#087F8A] text-white shadow-md shadow-teal-500/20">
@@ -167,46 +168,46 @@ include __DIR__ . '/includes/header.php';
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold tracking-wide uppercase">All-in-One</span>
                 </button>
 
-                <!-- Tab 2: Dashboard TMS -->
+                <!-- Tab 2: Transport Management System & TAS Gate -->
                 <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-truck text-sm"></i>
-                    <span>Dashboard TMS</span>
+                    <span>Transport Management System &amp; TAS Gate</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 1</span>
                 </button>
 
-                <!-- Tab 3: Dashboard CMS -->
+                <!-- Tab 3: Cargo Management System & Inbound AIDC -->
                 <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-laptop-code text-sm"></i>
-                    <span>Dashboard CMS</span>
+                    <span>Cargo Management System &amp; Inbound AIDC</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 2-3</span>
                 </button>
 
-                <!-- Tab 4: Dashboard AVSEC System -->
+                <!-- Tab 4: Aviation Security & Screening -->
                 <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-shield-halved text-sm"></i>
-                    <span>Dashboard AVSEC</span>
+                    <span>Aviation Security &amp; Screening</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 4</span>
                 </button>
 
-                <!-- Tab 5: Dashboard Load & Balance System (Tahap 5-6) -->
+                <!-- Tab 5: Load & Balance — Smart Scale & ULD Build-Up -->
                 <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-scale-balanced text-sm"></i>
-                    <span>Load &amp; Balance</span>
+                    <span>Load &amp; Balance — Smart Scale &amp; ULD Build-Up</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-6</span>
                 </button>
 
-                <!-- Tab 6: Dashboard Flight Dispatch, CEISA & ERP (Tahap 7) -->
+                <!-- Tab 6: Flight Dispatch, CEISA 4.0 & ERP Settlement -->
                 <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#087F8A] border border-gray-200">
                     <i class="fa-solid fa-plane-departure text-sm"></i>
-                    <span>Flight Dispatch &amp; ERP</span>
+                    <span>Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 7</span>
                 </button>
             </div>
 
             <!-- Active Indicator Pill -->
-            <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/80">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="activeSystemIndicatorText" class="font-bold text-[#0D1C42]">Alur Terpadu End-to-End</span>
+            <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/80 flex-shrink-0 self-start xl:self-auto">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+                <span id="activeSystemIndicatorText" class="font-bold text-[#0D1C42] whitespace-nowrap">Alur Terpadu End-to-End</span>
             </div>
         </div>
 
@@ -492,16 +493,11 @@ include __DIR__ . '/includes/header.php';
                         <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-truck"></i>
                         </div>
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard TMS — Transport Management System &amp; TAS Gate</h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Tahap 1 Operasional
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Inbound Gateway Management: Pengaturan Slot Kedatangan Truk Kontainer, Barrier Gate Otomatis, &amp; Alokasi Dock Unloading.
-                            </p>
+                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Transport Management System &amp; TAS Gate</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                Tahap 1 Operasional
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -732,7 +728,7 @@ include __DIR__ . '/includes/header.php';
                                 </button>
                             </div>
                             <button type="button" onclick="switchSystemDashboard('cms')" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#087F8A] text-xs font-bold border border-teal-200 shadow-sm transition-all flex items-center cursor-pointer">
-                                <span>Lanjut ke Dashboard CMS (Tahap 2 &amp; 3)</span>
+                                <span>Lanjut ke Cargo Management System &amp; Inbound AIDC</span>
                                 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
                             </button>
                         </div>
@@ -894,16 +890,11 @@ include __DIR__ . '/includes/header.php';
                         <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-laptop-code"></i>
                         </div>
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard CMS — Cargo Management System &amp; Inbound AIDC</h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Tahap 2 &amp; 3 Operasional
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                AIDC Inbound Data Ingestion (Payload JSON), Validasi GS1 SSCC 18-Digit, &amp; Pencocokan Dokumen Electronic Air Waybill (e-AWB).
-                            </p>
+                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Cargo Management System &amp; Inbound AIDC</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                Tahap 2 &amp; 3 Operasional
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -1170,16 +1161,11 @@ include __DIR__ . '/includes/header.php';
                         <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-shield-halved"></i>
                         </div>
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard AVSEC System — Aviation Security &amp; Screening</h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Tahap 4 Operasional
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Dual-View High-Energy X-Ray (320kV), Penerbitan Sertifikat Keamanan CSD Digital, &amp; Isolasi Otomatis Kargo Karantina (SUSPECT).
-                            </p>
+                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Aviation Security &amp; Screening</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                Tahap 4 Operasional
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -1476,16 +1462,11 @@ include __DIR__ . '/includes/header.php';
                         <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-[#087F8A] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-scale-balanced"></i>
                         </div>
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
-                                    Tahap 5 &amp; 6 Operasional
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Smart Floor Scale 15T, Evaluasi Toleransi IATA &plusmn;5% (e-CCA), Deteksi Heavy Cargo (HEA), Konsolidasi Kontainer ULD (AKE/PMC), &amp; Kalkulasi Center of Gravity (CoG).
-                            </p>
+                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-[#087F8A] border border-teal-200">
+                                Tahap 5 &amp; 6 Operasional
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -1754,7 +1735,7 @@ include __DIR__ . '/includes/header.php';
                                 <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-circle-check"></i></span>
                                 <div>
                                     <strong class="block text-emerald-900">TAHAP 5 &amp; 6 SELESAI &mdash; ULD TERKONSOLIDASI &amp; CoG TERKUNCI</strong>
-                                    <span id="lb-stage6-ready-detail" class="text-[11px] text-emerald-700 block">Kargo siap dilanjutkan ke Dashboard Flight Dispatch, CEISA 4.0 &amp; ERP (Tahap 7).</span>
+                                    <span id="lb-stage6-ready-detail" class="text-[11px] text-emerald-700 block">Kargo siap dilanjutkan ke Flight Dispatch, CEISA 4.0 &amp; ERP Settlement (Tahap 7).</span>
                                 </div>
                             </div>
                             <button type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-3.5 py-1.5 rounded-lg bg-[#087F8A] hover:bg-[#0CA1AF] text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
@@ -1887,16 +1868,11 @@ include __DIR__ . '/includes/header.php';
                         <div class="w-12 h-12 rounded-2xl bg-[#0D1C42]/5 border border-[#0D1C42]/20 text-[#0D1C42] flex items-center justify-center text-2xl shadow-sm">
                             <i class="fa-solid fa-plane-departure text-[#087F8A]"></i>
                         </div>
-                        <div>
-                            <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                                <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Dashboard Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30">
-                                    Tahap 7 Finalisasi &amp; Airside Dispatch
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Penerbitan Electronic Loadsheet ke Kokpit EFB, Integrasi Kepabeanan CEISA 4.0, Settlement Auto-Invoice ERP Finance, &amp; Pemuatan ke Pesawat.
-                            </p>
+                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0D1C42]">Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#087F8A]/10 text-[#087F8A] border border-[#087F8A]/30">
+                                Tahap 7 Finalisasi &amp; Airside Dispatch
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -2081,7 +2057,7 @@ include __DIR__ . '/includes/header.php';
 
                         <!-- Banner Belum Masuk Tahap 7 -->
                         <div id="fd-waiting-banner" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span class="font-semibold"><i class="fa-solid fa-lock text-amber-600 mr-1.5"></i> Selesaikan Tahap 5 (Penimbangan) &amp; Tahap 6 (Build-Up ULD) di Dashboard Load &amp; Balance terlebih dahulu sebelum finalisasi manifes pesawat.</span>
+                            <span class="font-semibold"><i class="fa-solid fa-lock text-amber-600 mr-1.5"></i> Selesaikan Tahap 5 (Penimbangan) &amp; Tahap 6 (Build-Up ULD) di Load &amp; Balance — Smart Scale &amp; ULD Build-Up terlebih dahulu sebelum finalisasi manifes pesawat.</span>
                             <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-teal-50 text-[#087F8A] font-bold text-[11px] border border-teal-300 shadow-xs cursor-pointer">
                                 Buka Load &amp; Balance (Tahap 5-6)
                             </button>
@@ -2145,7 +2121,7 @@ include __DIR__ . '/includes/header.php';
                                             <td class="py-2 px-3 font-mono font-bold text-[#0D1C42]"><?= htmlspecialchars($fl['flight_number']) ?></td>
                                             <td class="py-2 px-3">
                                                 <span class="font-semibold"><?= htmlspecialchars($fl['aircraft_type']) ?></span>
-                                                <span class="text-[11px] text-slate-400 block">CGK &rarr; <?= htmlspecialchars($fl['destination']) ?></span>
+                                                <span class="text-[11px] text-slate-400 block"><?= htmlspecialchars($fl['origin'] ?: 'CGK') ?> &rarr; <?= htmlspecialchars($fl['destination']) ?></span>
                                             </td>
                                             <td class="py-2 px-3 font-mono text-[#087F8A] font-bold">
                                                 <?= number_format((float)$fl['current_total_weight_kg'], 1) ?> / <?= number_format((float)$fl['max_cargo_weight_kg'], 0) ?> kg
@@ -2189,7 +2165,7 @@ include __DIR__ . '/includes/header.php';
                             <span>Rekomendasi Konsultan (To-Be Airside Dispatch &amp; Settlement):</span>
                         </div>
                         <p class="text-slate-600 text-[11.5px] leading-relaxed">
-                            Pemisahan <strong>Dashboard Flight Dispatch (Tahap 7)</strong> menyatukan koordinasi pelepasan sisi udara: <strong>Electronic Loadsheet</strong> terkirim nirkabel ke EFB kokpit, dokumen pabean sinkron dengan <strong>CEISA 4.0</strong>, dan komponen tarif (termasuk <em>Heavy Cargo HEA</em> &amp; <em>Cold Chain</em>) langsung masuk ke <strong>ERP Finance</strong> tanpa input ulang.
+                            Pemisahan <strong>Flight Dispatch, CEISA 4.0 &amp; ERP Settlement (Tahap 7)</strong> menyatukan koordinasi pelepasan sisi udara: <strong>Electronic Loadsheet</strong> terkirim nirkabel ke EFB kokpit, dokumen pabean sinkron dengan <strong>CEISA 4.0</strong>, dan komponen tarif (termasuk <em>Heavy Cargo HEA</em> &amp; <em>Cold Chain</em>) langsung masuk ke <strong>ERP Finance</strong> tanpa input ulang.
                         </p>
                         <div class="pt-2 flex items-center gap-2">
                             <button onclick="switchSystemDashboard('load_balance')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5">

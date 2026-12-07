@@ -206,9 +206,33 @@ INSERT INTO `users` (`username`, `password`, `full_name`, `role`, `organization`
 
 INSERT INTO `flight_manifests` (`id`, `flight_number`, `airline`, `aircraft_type`, `origin`, `destination`, `departure_time`, `max_cargo_weight_kg`, `current_total_weight_kg`, `status`) VALUES
 ('FL-GA707-2026', 'GA-707', 'Garuda Indonesia Cargo', 'Boeing 737-800F', 'CGK (Jakarta)', 'DPS (Denpasar/Bali)', DATE_ADD(NOW(), INTERVAL 3 HOUR), 18000.00, 0.00, 'OPEN'),
-('FL-SQ801-2026', 'SQ-801', 'Singapore Airlines Cargo', 'Boeing 777F', 'CGK (Jakarta)', 'SIN (Singapore)', DATE_ADD(NOW(), INTERVAL 6 HOUR), 45000.00, 0.00, 'OPEN');
+('FL-GA712-2026', 'GA-712', 'Garuda Indonesia Cargo', 'Airbus A330-300', 'CGK (Jakarta)', 'SUB (Surabaya)', DATE_ADD(NOW(), INTERVAL 2 HOUR), 24000.00, 0.00, 'OPEN'),
+('FL-JT890-2026', 'JT-890', 'Lion Air Cargo', 'Boeing 737-900ER', 'CGK (Jakarta)', 'UPG (Makassar)', DATE_ADD(NOW(), INTERVAL 4 HOUR), 15000.00, 0.00, 'OPEN'),
+('FL-ID751-2026', 'ID-751', 'Batik Air Cargo', 'Airbus A320-200', 'CGK (Jakarta)', 'KNO (Medan/Kualanamu)', DATE_ADD(NOW(), INTERVAL 5 HOUR), 14000.00, 0.00, 'OPEN'),
+('FL-QG410-2026', 'QG-410', 'Citilink Cargo', 'Airbus A320neo', 'CGK (Jakarta)', 'BPN (Balikpapan)', DATE_ADD(NOW(), INTERVAL 6 HOUR), 14500.00, 0.00, 'OPEN'),
+('FL-8B905-2026', '8B-905', 'My Indo Airlines', 'Boeing 737-300F', 'CGK (Jakarta)', 'MDC (Manado)', DATE_ADD(NOW(), INTERVAL 7 HOUR), 16000.00, 0.00, 'OPEN'),
+('FL-TRI310-2026', 'TRI-310', 'Trigana Air Cargo', 'Boeing 737-300F', 'CGK (Jakarta)', 'DJJ (Jayapura/Sentani)', DATE_ADD(NOW(), INTERVAL 8 HOUR), 15500.00, 0.00, 'OPEN'),
+('FL-SQ801-2026', 'SQ-801', 'Singapore Airlines Cargo', 'Boeing 777F', 'CGK (Jakarta)', 'SIN (Singapore)', DATE_ADD(NOW(), INTERVAL 6 HOUR), 45000.00, 0.00, 'OPEN'),
+('FL-CX209-2026', 'CX-209', 'Cathay Cargo', 'Boeing 747-8F', 'CGK (Jakarta)', 'HKG (Hong Kong)', DATE_ADD(NOW(), INTERVAL 5 HOUR), 65000.00, 0.00, 'OPEN'),
+('FL-NH836-2026', 'NH-836', 'ANA Cargo', 'Boeing 767-300F', 'CGK (Jakarta)', 'NRT (Tokyo/Narita)', DATE_ADD(NOW(), INTERVAL 8 HOUR), 50000.00, 0.00, 'OPEN'),
+('FL-KE628-2026', 'KE-628', 'Korean Air Cargo', 'Boeing 747-400F', 'CGK (Jakarta)', 'ICN (Seoul/Incheon)', DATE_ADD(NOW(), INTERVAL 9 HOUR), 60000.00, 0.00, 'OPEN'),
+('FL-MH720-2026', 'MH-720', 'MASkargo', 'Airbus A330-200F', 'CGK (Jakarta)', 'KUL (Kuala Lumpur)', DATE_ADD(NOW(), INTERVAL 4 HOUR), 38000.00, 0.00, 'OPEN'),
+('FL-EK359-2026', 'EK-359', 'Emirates SkyCargo', 'Boeing 777-300ER', 'CGK (Jakarta)', 'DXB (Dubai)', DATE_ADD(NOW(), INTERVAL 10 HOUR), 42000.00, 0.00, 'OPEN'),
+('FL-QR895-2026', 'QR-895', 'Qatar Airways Cargo', 'Airbus A350F', 'CGK (Jakarta)', 'DOH (Doha)', DATE_ADD(NOW(), INTERVAL 11 HOUR), 55000.00, 0.00, 'OPEN');
 
 INSERT INTO `uld_containers` (`id`, `uld_code`, `uld_type`, `tare_weight_kg`, `max_weight_kg`, `current_weight_kg`, `flight_id`, `compartment`, `status`) VALUES
 ('ULD-AKE-12345', 'AKE-12345-GA', 'AKE', 75.00, 1588.00, 75.00, 'FL-GA707-2026', 'AFT-LOWER-1', 'EMPTY'),
 ('ULD-AKE-67890', 'AKE-67890-GA', 'AKE', 75.00, 1588.00, 75.00, 'FL-GA707-2026', 'FWD-LOWER-2', 'EMPTY'),
-('ULD-PMC-99120', 'PMC-99120-SQ', 'PMC', 110.00, 6800.00, 110.00, 'FL-SQ801-2026', 'MAIN-DECK-01', 'EMPTY');
+('ULD-AKE-71201', 'AKE-71201-GA', 'AKE', 75.00, 1588.00, 75.00, 'FL-GA712-2026', 'FWD-LOWER-1', 'EMPTY'),
+('ULD-AKE-89001', 'AKE-89001-JT', 'AKE', 75.00, 1588.00, 75.00, 'FL-JT890-2026', 'AFT-LOWER-1', 'EMPTY'),
+('ULD-AKE-75101', 'AKE-75101-ID', 'AKE', 75.00, 1588.00, 75.00, 'FL-ID751-2026', 'FWD-LOWER-1', 'EMPTY'),
+('ULD-AKE-41001', 'AKE-41001-QG', 'AKE', 75.00, 1588.00, 75.00, 'FL-QG410-2026', 'AFT-LOWER-2', 'EMPTY'),
+('ULD-AKE-90501', 'AKE-90501-8B', 'AKE', 75.00, 1588.00, 75.00, 'FL-8B905-2026', 'MAIN-DECK-01', 'EMPTY'),
+('ULD-AKE-31001', 'AKE-31001-TR', 'AKE', 75.00, 1588.00, 75.00, 'FL-TRI310-2026', 'MAIN-DECK-01', 'EMPTY'),
+('ULD-PMC-99120', 'PMC-99120-SQ', 'PMC', 110.00, 6800.00, 110.00, 'FL-SQ801-2026', 'MAIN-DECK-01', 'EMPTY'),
+('ULD-PMC-20901', 'PMC-20901-CX', 'PMC', 110.00, 6800.00, 110.00, 'FL-CX209-2026', 'MAIN-DECK-01', 'EMPTY'),
+('ULD-AKE-83601', 'AKE-83601-NH', 'AKE', 75.00, 1588.00, 75.00, 'FL-NH836-2026', 'FWD-LOWER-1', 'EMPTY'),
+('ULD-PMC-62801', 'PMC-62801-KE', 'PMC', 110.00, 6800.00, 110.00, 'FL-KE628-2026', 'MAIN-DECK-02', 'EMPTY'),
+('ULD-AKE-72001', 'AKE-72001-MH', 'AKE', 75.00, 1588.00, 75.00, 'FL-MH720-2026', 'AFT-LOWER-1', 'EMPTY'),
+('ULD-PMC-35901', 'PMC-35901-EK', 'PMC', 110.00, 6800.00, 110.00, 'FL-EK359-2026', 'AFT-LOWER-1', 'EMPTY'),
+('ULD-PMC-89501', 'PMC-89501-QR', 'PMC', 110.00, 6800.00, 110.00, 'FL-QR895-2026', 'MAIN-DECK-01', 'EMPTY');

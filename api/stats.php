@@ -1,6 +1,7 @@
 <?php
 // api/stats.php — Single Source of Truth API untuk Executive Dashboard (100% Terintegrasi air_cargo_db)
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/cargo_payload.php';
 
 /**
  * Hitung Single Exponential Smoothing (SES), Moving Average 3-periode (MA-3),
@@ -158,6 +159,7 @@ try {
 
     $uldStats = ['EMPTY' => 0, 'LOADING' => 0, 'FULL' => 0, 'LOADED' => 0];
     $uldTypeCounts = [];
+    $uldActiveCount = 0;
     $uldGrossCapTotal = 0.0;
     $uldNetCapTotal = 0.0;
     $uldCurrentWeightTotal = 0.0;
@@ -166,6 +168,9 @@ try {
     foreach ($uldRows as $u) {
         $st = $u['status'];
         $uldStats[$st] = ($uldStats[$st] ?? 0) + 1;
+        if ($st !== 'EMPTY') {
+            $uldActiveCount++;
+        }
         $tp = $u['uld_type'];
         $uldTypeCounts[$tp] = ($uldTypeCounts[$tp] ?? 0) + 1;
         $maxW = (float)$u['max_weight_kg'];
@@ -173,7 +178,8 @@ try {
         $curW = (float)$u['current_weight_kg'];
         $uldGrossCapTotal += $maxW;
         $uldNetCapTotal += max(0.0, $maxW - $tareW);
-        $uldCurrentWeightTotal += $curW;
+        // Berat muatan bersih di dalam ULD: 0 kg jika ULD berstatus EMPTY
+        $uldCurrentWeightTotal += ($st === 'EMPTY') ? 0.0 : max(0.0, $curW - $tareW);
         if ($tp === 'AKE' && $maxW > $tareW) {
             $akeNetCaps[] = $maxW - $tareW;
         }
@@ -192,10 +198,22 @@ try {
     $flightLoadedTotal = 0.0;
     $flightMaxCapTotal = 0.0;
     $flightNumbers = [];
+    $flightsActiveCount = 0;
+    $domesticFlightsCount = 0;
+    $intlFlightsCount = 0;
     foreach ($flightRows as $fl) {
-        $flightLoadedTotal += (float)$fl['current_total_weight_kg'];
+        $flW = (float)$fl['current_total_weight_kg'];
+        $flightLoadedTotal += $flW;
         $flightMaxCapTotal += (float)$fl['max_cargo_weight_kg'];
         $flightNumbers[] = $fl['flight_number'];
+        if ($flW > 0 || ($fl['status'] ?? 'OPEN') !== 'OPEN') {
+            $flightsActiveCount++;
+        }
+        if (isInternationalCargoRoute((string)($fl['destination'] ?? ''), (string)($fl['flight_number'] ?? ''), '')) {
+            $intlFlightsCount++;
+        } else {
+            $domesticFlightsCount++;
+        }
     }
     $flightLoadFactorPct = $flightMaxCapTotal > 0 ? round(($flightLoadedTotal / $flightMaxCapTotal) * 100, 1) : 0.0;
 
@@ -598,12 +616,16 @@ try {
             'commodities' => $commodities,
             'project_summary' => [
                 'flights_count' => count($flightRows),
+                'flights_active_count' => $flightsActiveCount,
+                'domestic_flights_count' => $domesticFlightsCount,
+                'intl_flights_count' => $intlFlightsCount,
                 'flight_codes' => $flightNumbers,
                 'flights' => $flightRows,
                 'flight_loaded_kg' => round($flightLoadedTotal, 1),
                 'flight_max_kg' => round($flightMaxCapTotal, 1),
                 'flight_load_factor_pct' => $flightLoadFactorPct,
                 'ulds_count' => $uldCount,
+                'ulds_active_count' => $uldActiveCount,
                 'uld_types' => $uldTypeCounts,
                 'uld_current_kg' => round($uldCurrentWeightTotal, 1),
                 'uld_gross_max_kg' => round($uldGrossCapTotal, 1),

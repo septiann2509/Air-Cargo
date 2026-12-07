@@ -1,6 +1,6 @@
 <?php
 // database_viewer.php
-// Penjelajah Database Relasional Kargo Udara (7 Tabel) — InJourney Airports Design System
+// Penjelajah Database Relasional Kargo Udara (11 Tabel) — InJourney Airports Design System
 require_once __DIR__ . '/config/database.php';
 
 $activeTable = $_GET['table'] ?? 'cargo_shipments';
@@ -11,14 +11,18 @@ $allowedTables = [
     'weight_records' => ['name' => 'Penimbangan Kargo', 'icon' => 'fa-scale-balanced'],
     'uld_containers' => ['name' => 'Kontainer ULD', 'icon' => 'fa-box-open'],
     'flight_manifests' => ['name' => 'Manifes Penerbangan', 'icon' => 'fa-plane'],
-    'scan_logs' => ['name' => 'Log Pertukaran Data & JSON', 'icon' => 'fa-code']
+    'aircraft_hold_slots' => ['name' => 'Slot Palka Pesawat', 'icon' => 'fa-plane-arrival'],
+    'avsec_agent_decisions' => ['name' => 'Audit AI AVSEC', 'icon' => 'fa-robot'],
+    'loadmaster_agent_decisions' => ['name' => 'Audit AI Loadmaster', 'icon' => 'fa-microchip'],
+    'scan_logs' => ['name' => 'Log Pertukaran Data & JSON', 'icon' => 'fa-code'],
+    'users' => ['name' => 'Pengguna & Role', 'icon' => 'fa-users-gear']
 ];
 
 if (!array_key_exists($activeTable, $allowedTables)) {
     $activeTable = 'cargo_shipments';
 }
 
-$pageTitle = 'Database Viewer — 7 Tabel Relasional';
+$pageTitle = 'Database Viewer — 11 Tabel Relasional';
 $bodyClass = 'bg-[#F8FAFC] text-slate-800';
 include __DIR__ . '/includes/header.php';
 ?>
@@ -58,7 +62,7 @@ include __DIR__ . '/includes/header.php';
                 </span>
             </div>
             <p class="text-xs lg:text-sm text-slate-500 mt-1 pl-5">
-                Transparansi 7 tabel relasional operasional terminal kargo multimoda terintegrasi.
+                Transparansi 11 tabel relasional, audit keputusan AI Agent, slot palka pesawat, &amp; pengguna pada terminal kargo terintegrasi.
             </p>
         </div>
 
@@ -81,11 +85,11 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- 7-Table Navigation Tabs (InJourney Clean Pills) -->
-    <div class="flex overflow-x-auto space-x-2 pb-2 scrollbar-thin">
+    <!-- 11-Table Navigation Tabs (InJourney Clean Pills) -->
+    <div class="flex flex-wrap gap-2 pb-1">
         <?php foreach ($allowedTables as $tblKey => $tblMeta): ?>
             <?php $isActive = ($activeTable === $tblKey); ?>
-            <a href="database_viewer.php?table=<?= urlencode($tblKey) ?>" class="flex-shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all flex items-center space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#04AFBF] to-[#087F8A] text-white border-transparent shadow-md shadow-teal-500/20 transform -translate-y-0.5' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#087F8A] shadow-sm' ?>">
+            <a href="database_viewer.php?table=<?= urlencode($tblKey) ?>" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#04AFBF] to-[#087F8A] text-white border-transparent shadow-md shadow-teal-500/20 transform -translate-y-0.5' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#087F8A] shadow-sm' ?>">
                 <i class="fa-solid <?= $tblMeta['icon'] ?> text-xs <?= $isActive ? 'text-white' : 'text-slate-400' ?>"></i>
                 <span><?= $tblMeta['name'] ?></span>
             </a>
