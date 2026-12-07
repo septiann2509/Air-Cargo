@@ -1,4 +1,5 @@
 <IfModule mod_rewrite.c>
 RewriteEngine On
-RewriteRule ^(login|logout)\.php$ dashboard.php [R=302,L,NC]
+RewriteCond %{REQUEST_URI} ^(.*)/(login|logout)\.php$ [NC]
+RewriteRule ^(login|logout)\.php$ %1/dashboard.php [R=302,L,NC]
 </IfModule>
