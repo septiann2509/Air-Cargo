@@ -27,6 +27,31 @@ let currentSystemDashboard = 'all';
 let activePayloadTab = 'request';
 let currentRequestJson = {};
 let currentResponseJson = {};
+let simStageInFlight = false;
+const activeStageIdempKeys = new Map();
+
+function buildStageActionKeyScope(cargo, stage, decision = 'AUTO') {
+    const id = cargo?.id || 'NONE';
+    const curStg = cargo?.current_stage ?? '';
+    const st = cargo?.status ?? '';
+    const wt = cargo?.actual_weight_kg ?? '';
+    return `${id}|S${stage}|${String(decision || 'AUTO').toUpperCase()}|cur:${curStg}|st:${st}|wt:${wt}`;
+}
+
+function getOrCreateStageIdempKey(cargo, stage, decision = 'AUTO') {
+    const scope = buildStageActionKeyScope(cargo, stage, decision);
+    if (activeStageIdempKeys.has(scope)) {
+        return activeStageIdempKeys.get(scope);
+    }
+    const cleanDecision = String(decision || 'AUTO').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const key = `IDEMP-${cargo?.id || 'NONE'}-S${stage}-${cleanDecision}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    activeStageIdempKeys.set(scope, key);
+    if (activeStageIdempKeys.size > 40) {
+        const firstKey = activeStageIdempKeys.keys().next().value;
+        activeStageIdempKeys.delete(firstKey);
+    }
+    return key;
+}
 
 function isInternationalCargoRouteJs(dest = '', flightNum = '', consignee = '') {
     const hay = `${dest || ''} ${flightNum || ''} ${consignee || ''}`.toUpperCase();
@@ -1217,6 +1242,9 @@ function maybeAutoRunAvsecStage4(c) {
 }
 
 function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, extraOpts = {}) {
+    if (!currentCargoData || simStageInFlight) return;
+    simStageInFlight = true;
+
     const actionParam = 'advance';
     const decisionParam = (stage === 4 && (avsecDecision === 'RELEASE' || avsecDecision === 'RETURN_TO_TRUCK'))
         ? avsecDecision
@@ -1238,7 +1266,7 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
-    const idempKey = `IDEMP-${currentCargoData.id}-S${stage}-${decisionParam}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const idempKey = getOrCreateStageIdempKey(currentCargoData, stage, decisionParam);
 
     fetch('api/simulate.php', {
         method: 'POST',
@@ -1448,11 +1476,14 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
         color: '#0F2942',
         confirmButtonColor: '#1E4E79',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-    }));
+    }))
+    .finally(() => {
+        simStageInFlight = false;
+    });
 }
 
 function triggerAutoRun() {
-    if (!currentCargoData) return;
+    if (!currentCargoData || simStageInFlight) return;
 
     Swal.fire({
         title: 'Jalankan Auto-Run Demo?',
@@ -1468,6 +1499,9 @@ function triggerAutoRun() {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     }).then(result => {
         if (result.isConfirmed) {
+            if (simStageInFlight) return;
+            simStageInFlight = true;
+            const autoIdempKey = getOrCreateStageIdempKey(currentCargoData, currentCargoData.current_stage || 1, 'AUTORUN');
             Swal.fire({
                 title: 'Menjalankan Aliran Data End-to-End...',
                 text: 'Memindahkan data melalui 7 tahapan...',
@@ -1480,10 +1514,14 @@ function triggerAutoRun() {
 
             fetch('api/simulate.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Idempotency-Key': autoIdempKey
+                },
                 body: JSON.stringify({
                     cargo_id: currentCargoData.id,
-                    action: 'auto_run'
+                    action: 'auto_run',
+                    idempotency_key: autoIdempKey
                 })
             })
             .then(r => r.json())
@@ -1595,7 +1633,10 @@ function triggerAutoRun() {
                 color: '#0F2942',
                 confirmButtonColor: '#1E4E79',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-            }));
+            }))
+            .finally(() => {
+                simStageInFlight = false;
+            });
         }
     });
 }
@@ -2508,6 +2549,7 @@ function renderTmsTruckQueueTable(trucksList = [], totalCount = null) {
 }
 
 function submitTMSCheckIn() {
+    if (simStageInFlight) return;
     if (!currentCargoData) {
         Swal.fire({
             title: 'Data TMS Belum Dimuat',
@@ -2534,8 +2576,10 @@ function submitTMSCheckIn() {
         return;
     }
 
+    simStageInFlight = true;
     const tms = getResolvedTmsData();
     const isPendingAutoDock = (!tms.dock_slot || tms.dock_slot === 'PENDING_TMS' || tms.dock_slot === 'AUTO');
+    const idempKey = getOrCreateStageIdempKey(currentCargoData, 1, 'TMS_CHECKIN');
 
     Swal.fire({
         title: 'Scan ANPR & TAS Gate Check-In...',
@@ -2551,12 +2595,16 @@ function submitTMSCheckIn() {
 
     fetch('api/simulate.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
         body: JSON.stringify({
             cargo_id: currentCargoData.id,
             stage: 1,
             action: 'advance',
-            avsec_decision: 'CLEARED'
+            avsec_decision: 'CLEARED',
+            idempotency_key: idempKey
         })
     })
     .then(r => r.json())
@@ -2644,6 +2692,9 @@ function submitTMSCheckIn() {
             color: '#0F2942',
             confirmButtonColor: '#1E4E79'
         });
+    })
+    .finally(() => {
+        simStageInFlight = false;
     });
 }
 
@@ -2778,14 +2829,22 @@ function executeStage2Scan() {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
+    const idempKey = getOrCreateStageIdempKey(currentCargoData, 2, 'AIDC_SCAN');
+    if (simStageInFlight) return;
+    simStageInFlight = true;
+
     fetch('api/simulate.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
         body: JSON.stringify({
             cargo_id: currentCargoData.id,
             stage: 2,
             action: 'advance',
-            avsec_decision: 'CLEARED'
+            avsec_decision: 'CLEARED',
+            idempotency_key: idempKey
         })
     })
     .then(r => r.json())
@@ -2869,11 +2928,14 @@ function executeStage2Scan() {
             color: '#0F2942',
             confirmButtonColor: '#1E4E79'
         });
+    })
+    .finally(() => {
+        simStageInFlight = false;
     });
 }
 
 function executeStage3Validate() {
-    if (!currentCargoData) return;
+    if (!currentCargoData || simStageInFlight) return;
 
     // Proteksi: Kargo harus sudah melewati pindaian JSON di Tahap 2 (current_stage >= 3)
     if (parseInt(currentCargoData.current_stage || 1) < 3) {
@@ -2919,19 +2981,25 @@ function executeStage3Validate() {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
+    simStageInFlight = true;
+    const idempKey = getOrCreateStageIdempKey(currentCargoData, 3, 'CMS_VALIDATE');
     const stage3Ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const stage3Timer = stage3Ctrl ? setTimeout(() => stage3Ctrl.abort(), 15000) : null;
 
     fetch('api/simulate.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey
+        },
         signal: stage3Ctrl ? stage3Ctrl.signal : undefined,
         body: JSON.stringify({
             cargo_id: currentCargoData.id,
             stage: 3,
             action: 'advance',
             avsec_decision: 'CLEARED',
-            skip_auto_avsec: true
+            skip_auto_avsec: true,
+            idempotency_key: idempKey
         })
     })
     .then(async r => {
@@ -3061,6 +3129,9 @@ function executeStage3Validate() {
             color: '#0F2942',
             confirmButtonColor: '#1E4E79'
         });
+    })
+    .finally(() => {
+        simStageInFlight = false;
     });
 }
 
@@ -4301,11 +4372,15 @@ function openToleranceTestModal() {
 }
 
 function executeScaleToleranceTest(scenario, declared) {
+    if (!currentCargoData || simStageInFlight) return;
+    simStageInFlight = true;
     Swal.close();
+    const idempKey5 = getOrCreateStageIdempKey(currentCargoData, 5, 'SCALE_' + scenario);
     let payloadData = {
         cargo_id: currentCargoData.id,
         stage: 5,
-        action: 'advance'
+        action: 'advance',
+        idempotency_key: idempKey5
     };
 
     if (scenario === 'within') {
@@ -4328,7 +4403,10 @@ function executeScaleToleranceTest(scenario, declared) {
 
     fetch('api/simulate.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempKey5
+        },
         body: JSON.stringify(payloadData)
     })
     .then(r => r.json())
@@ -4359,15 +4437,20 @@ function executeScaleToleranceTest(scenario, declared) {
         broadcastLiveStageUpdate(currentCargoData, res, 5);
 
         if (scenario === 'overload') {
+            const idempKey6 = getOrCreateStageIdempKey(currentCargoData, 6, 'ULD_OVERLOAD');
             // Lanjutkan langsung ke Tahap 6 untuk menguji AI Agent Overload Blocker pada kontainer AKE (1.588 kg)
             return fetch('api/simulate.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Idempotency-Key': idempKey6
+                },
                 body: JSON.stringify({
                     cargo_id: currentCargoData.id,
                     stage: 6,
                     action: 'advance',
-                    target_uld_type: 'AKE'
+                    target_uld_type: 'AKE',
+                    idempotency_key: idempKey6
                 })
             })
             .then(r2 => r2.json())
@@ -4423,6 +4506,9 @@ function executeScaleToleranceTest(scenario, declared) {
             background: '#ffffff',
             color: '#0F2942'
         });
+    })
+    .finally(() => {
+        simStageInFlight = false;
     });
 }
 
@@ -4672,150 +4758,33 @@ function sendAndOpenLiveSimulation() {
 }
 
 // =========================================================================
-// EXCEPTION HANDLING, IDEMPOTENCY-KEY & BCP RESILIENCE LAB
+// PENJAGA KLIK GANDA & ANTI-DUPLIKAT (IDEMPOTENCY-KEY STRICT LOCK)
 // =========================================================================
 
-function updateResilienceStripState(mode, statusLabel, hintText) {
+function updateResilienceStripState(mode, statusLabel, hintHtml) {
     const badge = document.getElementById('resilienceStatusBadge');
-    const strip = document.getElementById('resilienceRecoveryStrip');
-    const recText = document.getElementById('resilienceRecoveryText');
-    const btnNoRead = document.getElementById('btn-recover-noread');
-    const btnDlq = document.getElementById('btn-recover-dlq');
+    const summaryBox = document.getElementById('resilienceResultSummary');
 
     if (badge && statusLabel) {
         badge.textContent = statusLabel;
         if (mode === 'warning') {
             badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold';
         } else if (mode === 'danger') {
-            badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-300 font-bold animate-pulse';
+            badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-300 font-bold';
         } else {
             badge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold';
         }
     }
 
-    if (!strip) return;
-    if (mode === 'ok') {
-        strip.classList.add('hidden');
-        if (btnNoRead) btnNoRead.classList.add('hidden');
-        if (btnDlq) btnDlq.classList.add('hidden');
+    if (!summaryBox) return;
+    if (!hintHtml) {
+        summaryBox.classList.add('hidden');
         return;
     }
-
-    strip.classList.remove('hidden');
-    if (recText && hintText) recText.textContent = hintText;
-    if (btnNoRead) btnNoRead.classList.toggle('hidden', mode !== 'warning');
-    if (btnDlq) btnDlq.classList.toggle('hidden', mode !== 'danger');
-}
-
-function runResilienceTest(scenario) {
-    if (!currentCargoData || !currentCargoData.id) {
-        Swal.fire({ title: 'Pilih Kargo Terlebih Dahulu', icon: 'info', confirmButtonColor: '#1E4E79' });
-        return;
-    }
-
-    const isDlq = (scenario === 'network_dlq_backoff');
-    Swal.fire({
-        title: isDlq ? 'Mensimulasikan Network Outage & Backoff...' : 'Mensimulasikan Barcode No-Read...',
-        text: isDlq ? 'Menguji 4x Exponential Backoff + Jitter lalu rute ke Dead Letter Queue (DLQ)...' : 'Menguji sensor No-Read & aktuasi WCS Pneumatic Diverter...',
-        allowOutsideClick: false,
-        didOpen: () => { Swal.showLoading(); },
-        background: '#ffffff',
-        color: '#0F2942',
-        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-    });
-
-    fetch('api/simulate.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            cargo_id: currentCargoData.id,
-            action: 'simulate_exception',
-            scenario: scenario
-        })
-    })
-    .then(r => r.json())
-    .then(res => {
-        if (!res.success) throw new Error(res.message || 'Gagal menjalankan simulasi exception');
-
-        if (scenario === 'barcode_noread') {
-            updateResilienceStripState('warning', 'HTTP 422 · Diverted to WCS Reject Spur', 'Kargo dialihkan ke jalur Reject Spur — menunggu PDA Re-Scan Recovery.');
-        } else if (scenario === 'network_dlq_backoff') {
-            updateResilienceStripState('danger', 'HTTP 503 · Edge Offline BCP (DLQ)', 'Koneksi pusat terputus: transaksi tersimpan aman di Edge Offline Queue (RPO=0).');
-        }
-
-        const nextRecovery = isDlq ? 'dlq_reconcile' : 'barcode_noread_recover';
-        const tracePreview = escapeHtml(JSON.stringify(res.response || res, null, 2));
-
-        Swal.fire({
-            title: isDlq ? 'HTTP 503: Exponential Backoff & DLQ Aktif' : 'HTTP 422: Barcode No-Read -> Reject Spur',
-            icon: isDlq ? 'error' : 'warning',
-            width: '680px',
-            html: `
-                <div class="text-left space-y-2.5 text-xs">
-                    <p class="text-slate-700 font-medium">${escapeHtml(res.message || '')}</p>
-                    <pre class="bg-slate-900 text-sky-300 p-3 rounded-xl font-mono text-[10.5px] max-h-60 overflow-auto border border-slate-700">${tracePreview}</pre>
-                </div>
-            `,
-            showCancelButton: true,
-            confirmButtonText: isDlq ? 'Flush Edge Buffer & Reconcile DLQ' : 'Jalankan PDA Re-Scan Recovery',
-            cancelButtonText: 'Tutup & Lihat Audit Trail',
-            confirmButtonColor: '#1E4E79',
-            cancelButtonColor: '#64748b',
-            background: '#ffffff',
-            color: '#0F2942',
-            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-        }).then(sw => {
-            if (sw.isConfirmed) {
-                runBcpRecovery(nextRecovery);
-            } else {
-                initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
-            }
-        });
-    })
-    .catch(err => {
-        Swal.fire({ title: 'Gagal Simulasi', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
-    });
-}
-
-function runBcpRecovery(recoveryScenario) {
-    if (!currentCargoData || !currentCargoData.id) return;
-
-    fetch('api/simulate.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            cargo_id: currentCargoData.id,
-            action: 'simulate_exception',
-            scenario: recoveryScenario
-        })
-    })
-    .then(r => r.json())
-    .then(res => {
-        if (!res.success) throw new Error(res.message || 'Recovery gagal');
-        updateResilienceStripState('ok', 'BCP Recovered · RPO=0 Synced', '');
-        const tracePreview = escapeHtml(JSON.stringify(res.response || res, null, 2));
-
-        Swal.fire({
-            title: 'HTTP 200: Pemulihan BCP Berhasil!',
-            icon: 'success',
-            width: '640px',
-            html: `
-                <div class="text-left space-y-2.5 text-xs">
-                    <p class="text-slate-700 font-medium">${escapeHtml(res.message || '')}</p>
-                    <pre class="bg-slate-900 text-emerald-300 p-3 rounded-xl font-mono text-[10.5px] max-h-56 overflow-auto border border-slate-700">${tracePreview}</pre>
-                </div>
-            `,
-            confirmButtonColor: '#1E4E79',
-            background: '#ffffff',
-            color: '#0F2942',
-            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-        }).then(() => {
-            initSimulation(currentCargoData.id, currentStageView, currentSystemDashboard);
-        });
-    })
-    .catch(err => {
-        Swal.fire({ title: 'Recovery Error', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
-    });
+    summaryBox.className = mode === 'warning'
+        ? 'mt-2.5 pt-2.5 border-t border-amber-200 text-[11px] leading-relaxed text-amber-950'
+        : 'mt-2.5 pt-2.5 border-t border-emerald-200 text-[11px] leading-relaxed text-emerald-950';
+    summaryBox.innerHTML = hintHtml;
 }
 
 async function runIdempotencyDuplicateTest() {
@@ -4825,16 +4794,25 @@ async function runIdempotencyDuplicateTest() {
     }
 
     const cargoStatus = String(currentCargoData.status || 'REGISTERED');
+    if (cargoStatus === 'RETURNED_TO_TRUCK') {
+        Swal.fire({
+            title: 'Kargo Sudah Diretur ke Truk',
+            html: 'Kargo yang dipilih berstatus <strong>RETURNED_TO_TRUCK</strong> sehingga alurnya telah ditutup. Pilih kargo lain pada dropdown di atas atau jalankan uji pada <a href="cargo_input.php?focus=anti-double" class="text-[#1E4E79] underline font-bold">Input Kargo &amp; Pre-Gate AI</a>.',
+            icon: 'info',
+            confirmButtonColor: '#1E4E79'
+        });
+        return;
+    }
+
     const safeStage = (cargoStatus === 'LOADED')
         ? 7
         : (cargoStatus === 'SUSPECT' ? 4 : Math.max(1, parseInt(currentCargoData.current_stage || 1, 10)));
     const decision = (safeStage === 4) ? 'AUTO' : 'CLEARED';
-    const actionName = 'advance';
-    const testKey = `IDEMP-LAB-${currentCargoData.id}-S${safeStage}-${Date.now()}`;
+    const testKey = `IDEMP-LAB-${currentCargoData.id}-S${safeStage}-${Date.now().toString(36).toUpperCase()}`;
 
     Swal.fire({
-        title: 'Menguji Idempotency-Key (2x Request)...',
-        text: 'Mengirim Request #1 & Request #2 (retry jaringan) dengan Idempotency-Key identik...',
+        title: 'Menguji Idempotency-Key (2x Request Paralel)...',
+        html: `<p class="text-xs text-slate-600">Mengirim Request #1 &amp; Request #2 secara bersamaan (<strong>concurrent</strong>) ke <code>api/simulate.php</code> memakai key: <code class="font-mono">${escapeHtml(testKey)}</code></p>`,
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); },
         background: '#ffffff',
@@ -4843,27 +4821,43 @@ async function runIdempotencyDuplicateTest() {
     });
 
     try {
+        const bodyObj = {
+            cargo_id: currentCargoData.id,
+            stage: safeStage,
+            action: 'advance',
+            avsec_decision: decision,
+            idempotency_key: testKey
+        };
+        if (safeStage === 3) bodyObj.skip_auto_avsec = true;
+
         const sendOnce = () => fetch('api/simulate.php', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Idempotency-Key': testKey
             },
-            body: JSON.stringify({
-                cargo_id: currentCargoData.id,
-                stage: safeStage,
-                action: actionName,
-                avsec_decision: decision,
-                idempotency_key: testKey
-            })
+            body: JSON.stringify(bodyObj)
         }).then(r => r.json());
 
-        const firstRes = await sendOnce();
-        const secondRes = await sendOnce();
+        const [firstRes, secondRes] = await Promise.all([sendOnce(), sendOnce()]);
 
-        const isReplayOk = !!(secondRes && secondRes.idempotent_replay);
+        const replayCount = (firstRes?.idempotent_replay ? 1 : 0) + (secondRes?.idempotent_replay ? 1 : 0);
+        const isReplayOk = replayCount >= 1;
+        const writeRes = !firstRes?.idempotent_replay ? firstRes : (!secondRes?.idempotent_replay ? secondRes : firstRes);
+        const replayRes = secondRes?.idempotent_replay ? secondRes : (firstRes?.idempotent_replay ? firstRes : secondRes);
+
         if (isReplayOk) {
-            updateResilienceStripState('ok', `Idempotency Verified · Replay Blocked`, '');
+            updateResilienceStripState(
+                'ok',
+                'Anti-Duplikat Lulus · 1x DB · 1x Diblokir',
+                `<i class="fa-solid fa-shield-check text-emerald-600 mr-1"></i><strong>Uji Berhasil (Tahap ${safeStage}):</strong> Key <code class="font-mono">${escapeHtml(testKey)}</code> &middot; Eksekusi 1x + Replay Diblokir (<code class="font-mono">${escapeHtml(replayRes?.log_id || '-')}</code>). Tidak ada log/berat ganda.`
+            );
+        } else {
+            updateResilienceStripState(
+                'warning',
+                'Periksa Hasil Uji Idempotency',
+                `<i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>${escapeHtml(secondRes?.message || writeRes?.message || 'Status idempotent belum terdeteksi')}`
+            );
         }
 
         Swal.fire({
@@ -4878,16 +4872,16 @@ async function runIdempotencyDuplicateTest() {
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="font-bold text-[#0F2942] mb-1">Request #1 (Eksekusi Awal)</div>
-                            <div class="text-slate-600">idempotent_replay: <strong>${firstRes.idempotent_replay ? 'true' : 'false'}</strong></div>
+                            <div class="text-slate-600">idempotent_replay: <strong>${firstRes.idempotent_replay ? 'true (REPLAY)' : 'false (TULIS 1x)'}</strong></div>
                             <div class="text-slate-600">Stage: <strong>Tahap ${safeStage}</strong> (${escapeHtml(firstRes.cargo ? firstRes.cargo.status : '-')})</div>
                         </div>
                         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                            <div class="font-bold text-emerald-900 mb-1">Request #2 (Retry Duplikat)</div>
-                            <div class="text-emerald-800">idempotent_replay: <strong>${secondRes.idempotent_replay ? 'true (CACHED)' : 'false'}</strong></div>
+                            <div class="font-bold text-emerald-900 mb-1">Request #2 (Klik Ganda Paralel)</div>
+                            <div class="text-emerald-800">idempotent_replay: <strong>${secondRes.idempotent_replay ? 'true (DIBLOKIR AMAN)' : 'false'}</strong></div>
                             <div class="text-emerald-800 font-mono text-[10px]">Log ID: ${escapeHtml(secondRes.log_id || '-')}</div>
                         </div>
                     </div>
-                    <p class="text-slate-600">${escapeHtml(secondRes.message || '')}</p>
+                    <p class="text-slate-600">${escapeHtml(replayRes?.message || '')}</p>
                 </div>
             `,
             confirmButtonColor: '#1E4E79',

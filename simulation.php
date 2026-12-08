@@ -320,42 +320,27 @@ include __DIR__ . '/includes/header.php';
                             <!-- Dynamic Buttons rendered via JS based on current stage -->
                         </div>
 
-                        <!-- Exception Handling, Idempotency & BCP Resilience Toolbar -->
+                        <!-- Anti-Duplicate & Idempotency Guard Strip -->
                         <div id="resilienceLabStrip" class="mt-4 p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2942] flex items-center gap-1.5">
-                                    <i class="fa-solid fa-shield-virus text-[#1E4E79]"></i>
-                                    Lab Exception, Idempotency &amp; BCP
+                                    <i class="fa-solid fa-fingerprint text-[#1E4E79]"></i>
+                                    Penjaga Klik Ganda &amp; Anti-Duplikat (Idempotency-Key)
                                 </span>
                                 <span id="resilienceStatusBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                                    Edge Offline BCP Ready &middot; RPO=0
+                                    Idempotent Strict Lock &middot; Zero Double Write
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" id="btn-resilience-noread" onclick="runResilienceTest('barcode_noread')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                                    <i class="fa-solid fa-barcode"></i>
-                                    <span>Simulasi No-Read Barcode (WCS)</span>
-                                </button>
-                                <button type="button" id="btn-resilience-dlq" onclick="runResilienceTest('network_dlq_backoff')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
-                                    <i class="fa-solid fa-tower-broadcast"></i>
-                                    <span>Network Putus &rarr; Backoff &amp; DLQ</span>
-                                </button>
-                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] border border-sky-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] border border-sky-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-fingerprint"></i>
-                                    <span>Uji Idempotency-Key (Anti-Duplikat)</span>
+                                    <span>Uji Klik Ganda / Anti-Duplikat (2x Request)</span>
                                 </button>
+                                <span class="text-[11px] text-slate-500">
+                                    Mengirim 2 request paralel identik agar 1x diproses DB &amp; klik ke-2 diblokir aman (<code>idempotent_replay=true</code>).
+                                </span>
                             </div>
-                            <div id="resilienceRecoveryStrip" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                <span id="resilienceRecoveryText" class="text-slate-600 font-medium">Exception aktif menunggu pemulihan operator / sistem.</span>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" id="btn-recover-noread" onclick="runBcpRecovery('barcode_noread_recover')" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-hand-holding-medical mr-1"></i>PDA Re-Scan Recovery
-                                    </button>
-                                    <button type="button" id="btn-recover-dlq" onclick="runBcpRecovery('dlq_reconcile')" class="hidden px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-rotate mr-1"></i>Flush Edge Buffer &amp; Reconcile DLQ
-                                    </button>
-                                </div>
-                            </div>
+                            <div id="resilienceResultSummary" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 text-[11px] leading-relaxed"></div>
                         </div>
 
                         <!-- Quick Stage Navigation Toolbar -->
@@ -2292,6 +2277,15 @@ include __DIR__ . '/includes/header.php';
         if (typeof startSimulationDbSyncWatcher === 'function') {
             startSimulationDbSyncWatcher();
         }
+        try {
+            const bcpTest = new URLSearchParams(window.location.search).get('bcp_test');
+            if (bcpTest === 'idemp') {
+                const strip = document.getElementById('resilienceLabStrip');
+                const btn = document.getElementById('btn-resilience-idemp');
+                strip?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (btn) btn.classList.add('ring-4', 'ring-sky-300');
+            }
+        } catch (e) {}
     });
 
     function changeCargo(cargoId) {

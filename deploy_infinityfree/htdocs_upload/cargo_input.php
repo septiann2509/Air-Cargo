@@ -149,7 +149,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="btn-bcp-duplicate-test" onclick="runCargoInputIdempotencyProof()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs" title="Kirim payload yang sama 2x dengan Idempotency-Key identik untuk membuktikan DB hanya masuk 1 data">
+                        <button type="button" id="btn-bcp-duplicate-test" onclick="runCargoInputIdempotencyProof()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs" title="Kirim payload yang sama 2x bersamaan dengan Idempotency-Key identik untuk membuktikan DB hanya masuk 1 data">
                             <i class="fa-solid fa-fingerprint"></i>
                             <span>Uji Kirim Ganda 2x (Anti-Double)</span>
                         </button>
@@ -159,6 +159,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         </button>
                     </div>
                 </div>
+                <div id="bcp-idemp-proof-banner" class="hidden rounded-lg border px-3 py-2 text-[11px] leading-relaxed"></div>
                 <div id="bcp-offline-queue-list" class="hidden space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
             </div>
         </div>
@@ -570,15 +571,15 @@ if (!function_exists('getStatusBadgeClass')) {
                         <i class="fa-solid fa-rotate-left"></i>
                         <span>Reset</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('tms')" class="px-4 py-3 rounded-xl font-bold text-[#0F2942] border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                    <button type="button" onclick="submitCargoForm('tms')" class="cargo-submit-btn px-4 py-3 rounded-xl font-bold text-[#0F2942] border border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm">
                         <i class="fa-solid fa-truck text-[#1E4E79]"></i>
                         <span>Simpan &amp; TMS</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('stay')" class="px-4 py-3 rounded-xl font-bold text-[#1E4E79] border-2 border-[#1E4E79] bg-sky-50/70 hover:bg-sky-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm" title="Simpan ke Database &amp; Antrean Live lalu langsung input truk berikutnya">
+                    <button type="button" onclick="submitCargoForm('stay')" class="cargo-submit-btn px-4 py-3 rounded-xl font-bold text-[#1E4E79] border-2 border-[#1E4E79] bg-sky-50/70 hover:bg-sky-100/70 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm" title="Simpan ke Database &amp; Antrean Live lalu langsung input truk berikutnya">
                         <i class="fa-solid fa-plus text-[#1E4E79]"></i>
                         <span>Simpan &amp; Input Truk Lagi</span>
                     </button>
-                    <button type="button" onclick="submitCargoForm('live')" class="px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-sky-400/40" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
+                    <button type="button" onclick="submitCargoForm('live')" class="cargo-submit-btn px-6 py-3 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs lg:text-sm flex items-center justify-center gap-2 cursor-pointer ring-2 ring-sky-400/40" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                         <i class="fa-solid fa-play text-amber-300 text-sm"></i>
                         <span>Simpan &amp; Langsung Simulasi Live</span>
                     </button>
@@ -1069,7 +1070,7 @@ function escHtmlInput(str) {
         .replace(/"/g, '&quot;');
 }
 
-function fillRandomPreGateForm() {
+function fillRandomPreGateForm(silent = false) {
     const samples = [
         {
             label: 'Valid Cold Chain Pharma (SUB · Surabaya)',
@@ -1221,17 +1222,21 @@ function fillRandomPreGateForm() {
         pre_gate_anomaly_label: pick.anomaly_label || null,
         simulated_scale_weight_kg: pick.scale_weight || null
     };
+    lastSubmittedFingerprint = '';
+    lastSubmittedIdempKey = '';
     currentFormIdempKey = createNewIdempKey();
     updatePreview();
 
-    Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: pick.profile === 'NORMAL_PREGATE' ? 'success' : 'warning',
-        title: `Form terisi: ${pick.label}`,
-        showConfirmButton: false,
-        timer: 2200
-    });
+    if (!silent) {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: pick.profile === 'NORMAL_PREGATE' ? 'success' : 'warning',
+            title: `Form terisi: ${pick.label}`,
+            showConfirmButton: false,
+            timer: 2200
+        });
+    }
 }
 
 function generateAutoPreGateBatch() {
@@ -1338,9 +1343,55 @@ function generateAutoPreGateBatch() {
 const BCP_QUEUE_STORAGE_KEY = 'aircargo_bcp_offline_queue';
 const BCP_WEB_ERR_KEY = 'aircargo_bcp_web_error';
 let currentFormIdempKey = createNewIdempKey();
+let cargoSubmitInFlight = false;
+let pendingPageRedirect = false;
+let doubleClickBlockedCount = 0;
+let lastSubmittedFingerprint = '';
+let lastSubmittedIdempKey = '';
+
+function notifyFastDoubleClickBlocked() {
+    if (!cargoSubmitInFlight) return;
+    doubleClickBlockedCount += 1;
+    const el = document.getElementById('swal-doubleclick-guard');
+    if (el) {
+        el.classList.remove('hidden');
+        el.innerHTML = `<i class="fa-solid fa-hand text-amber-600 mr-1"></i><strong>Klik ganda (${doubleClickBlockedCount}x) terdeteksi &amp; ditahan!</strong> Sistem tetap hanya mengirim 1 transaksi ke database.`;
+    }
+    renderIdempProofBanner(
+        true,
+        `Klik Ganda Ditahan (${doubleClickBlockedCount}x) · DB Tetap 1 Data`,
+        `Klik berturut-turut pada tombol Simpan langsung ditahan oleh kunci antrean browser + <code>Idempotency-Key</code>.`
+    );
+}
 
 function createNewIdempKey() {
     return 'IDEMP-CG-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+function computeCargoPayloadFingerprint(data) {
+    const clean = {};
+    Object.keys(data || {}).sort().forEach((k) => {
+        if (k === 'idempotency_key') return;
+        clean[k] = String(data[k] ?? '').trim();
+    });
+    return JSON.stringify(clean);
+}
+
+function setCargoSubmitButtonsDisabled(disabled) {
+    document.querySelectorAll('.cargo-submit-btn').forEach((btn) => {
+        btn.disabled = !!disabled;
+        btn.classList.toggle('opacity-60', !!disabled);
+        btn.classList.toggle('cursor-not-allowed', !!disabled);
+    });
+}
+
+function renderIdempProofBanner(ok, title, detailHtml) {
+    const banner = document.getElementById('bcp-idemp-proof-banner');
+    if (!banner) return;
+    banner.className = ok
+        ? 'rounded-lg border border-emerald-300 bg-emerald-50/90 text-emerald-950 px-3 py-2 text-[11px] leading-relaxed'
+        : 'rounded-lg border border-amber-300 bg-amber-50/90 text-amber-950 px-3 py-2 text-[11px] leading-relaxed';
+    banner.innerHTML = `<div class="font-extrabold flex items-center gap-1.5"><i class="fa-solid ${ok ? 'fa-shield-check text-emerald-600' : 'fa-circle-info text-amber-600'}"></i><span>${escHtmlInput(title)}</span></div><div class="mt-0.5 text-[10.5px]">${detailHtml}</div>`;
 }
 
 function getOfflineBcpQueue() {
@@ -1502,9 +1553,10 @@ function enqueueOfflineBcpRecord(data, idempKey, reasonMsg) {
     return { duplicated_locally: false, item: record, total_pending: queue.filter(i => i.status === 'PENDING_SYNC').length };
 }
 
-async function postCargoInputIdempotent(data, idempKey, forceSimulateError = false) {
+async function postCargoInputIdempotent(data, idempKey, forceSimulateError = false, extraOpts = {}) {
     const payload = { ...data, idempotency_key: idempKey };
     if (forceSimulateError) payload.simulate_server_error = true;
+    if (extraOpts && extraOpts.allow_duplicate) payload.allow_duplicate = true;
 
     const resp = await fetch('api/cargo_input.php', {
         method: 'POST',
@@ -1575,7 +1627,24 @@ async function flushOfflineBcpQueue() {
                 localStorage.setItem('aircargo_live_signal', String(Date.now()));
             } catch (e) {}
         } catch (err) {
-            syncedSummary.push({ key: item.idempotency_key, plate: item.data?.truck_plate || '-', error: err.message });
+            if (err?.httpStatus === 409 && err?.payload?.duplicate_content) {
+                const dup = err.payload;
+                item.status = 'SYNCED';
+                item.synced_cargo_id = dup.cargo_id;
+                item.synced_awb = dup.awb_number;
+                item.synced_at = new Date().toISOString();
+                item.duplicate_clicks_blocked = (item.duplicate_clicks_blocked || 0) + 1;
+                syncedSummary.push({
+                    key: item.idempotency_key,
+                    plate: dup.truck_plate || item.data?.truck_plate || '-',
+                    awb: dup.awb_number || '-',
+                    cargo_id: dup.cargo_id || '-',
+                    replayed: true,
+                    dupContent: true
+                });
+            } else {
+                syncedSummary.push({ key: item.idempotency_key, plate: item.data?.truck_plate || '-', error: err.message });
+            }
         }
     }
     saveOfflineBcpQueue(queue);
@@ -1584,7 +1653,7 @@ async function flushOfflineBcpQueue() {
         ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">${escHtmlInput(s.plate)}: Gagal (${escHtmlInput(s.error)})</div>`
         : `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-between gap-2">
                 <span><strong>${escHtmlInput(s.plate)}</strong> &middot; ${escHtmlInput(s.awb)} (${escHtmlInput(s.cargo_id)})</span>
-                <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-emerald-300">${s.replayed ? 'REPLAY BLOCKED (1x DB)' : 'CREATED 1x IN DB'}</span>
+                <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-emerald-300">${s.dupContent ? 'DATA SAMA SUDAH DI DB (DIBLOKIR)' : (s.replayed ? 'REPLAY BLOCKED (1x DB)' : 'CREATED 1x IN DB')}</span>
            </div>`
     ).join('');
 
@@ -1648,13 +1717,28 @@ async function runCargoInputIdempotencyProof() {
         return;
     }
     const form = document.getElementById('cargoForm');
-    if (!form.checkValidity()) { form.reportValidity(); return; }
+    if (!form.checkValidity()) {
+        fillRandomPreGateForm(true);
+    }
     const data = Object.fromEntries(new FormData(form).entries());
-    const proofKey = 'IDEMP-PROOF-' + Date.now().toString(36).toUpperCase();
+    if (singlePreGateOverride) {
+        data.pre_gate_profile = singlePreGateOverride.pre_gate_profile;
+        data.pre_gate_anomaly_label = singlePreGateOverride.pre_gate_anomaly_label;
+        if (singlePreGateOverride.simulated_scale_weight_kg) {
+            data.simulated_scale_weight_kg = singlePreGateOverride.simulated_scale_weight_kg;
+        }
+    }
+    const fp = computeCargoPayloadFingerprint(data);
+    const proofKey = (lastSubmittedFingerprint === fp && lastSubmittedIdempKey)
+        ? lastSubmittedIdempKey
+        : (currentFormIdempKey || createNewIdempKey());
+    lastSubmittedFingerprint = fp;
+    lastSubmittedIdempKey = proofKey;
+    currentFormIdempKey = proofKey;
 
     Swal.fire({
-        title: 'Menguji Kirim Ganda 2x (Anti-Double)...',
-        text: 'Mengirim Request #1 dan Request #2 dengan data & Idempotency-Key identik...',
+        title: 'Menguji Kirim Ganda 2x Bersamaan (Anti-Double)...',
+        html: `<p class="text-xs text-slate-600">Mengirim Request #1 &amp; Request #2 secara paralel dengan Idempotency-Key identik: <code class="font-mono">${escHtmlInput(proofKey)}</code></p>`,
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
         background: '#ffffff',
@@ -1662,16 +1746,54 @@ async function runCargoInputIdempotencyProof() {
     });
 
     try {
-        const res1 = await postCargoInputIdempotent(data, proofKey, false);
-        const res2 = await postCargoInputIdempotent(data, proofKey, false);
-        const isProofOk = !res1.idempotent_replay && !!res2.idempotent_replay && res1.cargo_id === res2.cargo_id;
+        const sendOne = async () => {
+            try {
+                return await postCargoInputIdempotent(data, proofKey, false);
+            } catch (err) {
+                if (err?.httpStatus === 409 && err?.payload?.duplicate_content) {
+                    return err.payload;
+                }
+                throw err;
+            }
+        };
+        const [res1, res2] = await Promise.all([sendOne(), sendOne()]);
+        const replayCount = (res1?.idempotent_replay ? 1 : 0) + (res2?.idempotent_replay ? 1 : 0);
+        const dupContentCount = (res1?.duplicate_content ? 1 : 0) + (res2?.duplicate_content ? 1 : 0);
+        const blockedCount = ((res1?.duplicate_blocked || res1?.idempotent_replay || res1?.duplicate_content) ? 1 : 0)
+                           + ((res2?.duplicate_blocked || res2?.idempotent_replay || res2?.duplicate_content) ? 1 : 0);
+        const sameCargo = Boolean(res1?.cargo_id && res2?.cargo_id && res1.cargo_id === res2.cargo_id);
+        const isProofOk = sameCargo && (replayCount >= 1 || dupContentCount === 2 || blockedCount >= 1);
+        const firstWriteRes = (!res1?.idempotent_replay && !res1?.duplicate_content)
+            ? res1
+            : ((!res2?.idempotent_replay && !res2?.duplicate_content) ? res2 : res1);
+        const replayRes = (res2?.idempotent_replay || res2?.duplicate_content) ? res2 : ((res1?.idempotent_replay || res1?.duplicate_content) ? res1 : res2);
+
         try {
             const ch = new BroadcastChannel('aircargo_live_sim');
-            ch.postMessage({ type: 'NEW_CARGO', cargo_id: res1.cargo_id, awb: res1.awb_number, truck_plate: res1.truck_plate, dock_slot: res1.dock_slot });
+            ch.postMessage({ type: 'NEW_CARGO', cargo_id: firstWriteRes.cargo_id, awb: firstWriteRes.awb_number, truck_plate: firstWriteRes.truck_plate, dock_slot: firstWriteRes.dock_slot });
             ch.close();
             localStorage.setItem('aircargo_live_signal', String(Date.now()));
         } catch (e) {}
-        currentFormIdempKey = createNewIdempKey();
+        await refreshRegisteredCargosTable();
+
+        const proofDesc = dupContentCount === 2
+            ? 'Data identik sudah ada di DB — kedua pengiriman paralel diblokir (HTTP 409 · 0 baris baru)'
+            : (replayCount === 2
+                ? 'Kedua request diblokir sebagai replay (data sudah pernah tersimpan)'
+                : '1x insert DB + 1x diblokir (idempotent_replay=true)');
+
+        renderIdempProofBanner(
+            isProofOk,
+            isProofOk ? 'Uji Anti-Double Lulus (DB Tetap 1 Baris)' : 'Hasil Uji Anti-Double',
+            `Key: <code class="font-mono">${escHtmlInput(proofKey)}</code> &middot; Cargo ID: <strong>${escHtmlInput(firstWriteRes.cargo_id || '-')}</strong> (${escHtmlInput(firstWriteRes.awb_number || '-')}) &middot; ${proofDesc}`
+        );
+
+        const r1Label = res1?.duplicate_content
+            ? 'HTTP 409 (DATA SAMA DIBLOKIR)'
+            : (res1?.idempotent_replay ? 'true (REPLAY)' : 'false (TULIS DB 1x)');
+        const r2Label = res2?.duplicate_content
+            ? 'HTTP 409 (DATA SAMA DIBLOKIR)'
+            : (res2?.idempotent_replay ? 'true (DIBLOKIR AMAN)' : 'false');
 
         Swal.fire({
             title: isProofOk ? 'Anti-Double Terbukti! DB Hanya Masuk 1 Data' : 'Hasil Uji Idempotency',
@@ -1683,42 +1805,48 @@ async function runCargoInputIdempotencyProof() {
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                        <div class="font-extrabold text-[#0F2942]">Request #1 (Pertama Kali Masuk)</div>
-                        <div>idempotent_replay: <strong>${res1.idempotent_replay ? 'true' : 'false'}</strong></div>
+                        <div class="font-extrabold text-[#0F2942]">Request #1</div>
+                        <div>Status Guard: <strong>${r1Label}</strong></div>
                         <div class="font-mono text-[10.5px]">Cargo ID: <strong>${escHtmlInput(res1.cargo_id)}</strong></div>
                         <div>AWB / Truk: ${escHtmlInput(res1.awb_number)} · ${escHtmlInput(res1.truck_plate)}</div>
                     </div>
                     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
-                        <div class="font-extrabold text-emerald-900">Request #2 (Simulasi Kirim Ulang / Retry)</div>
-                        <div>idempotent_replay: <strong class="text-emerald-700">${res2.idempotent_replay ? 'true (DIBLOKIR AMAN)' : 'false'}</strong></div>
+                        <div class="font-extrabold text-emerald-900">Request #2 (Klik Ganda Paralel)</div>
+                        <div>Status Guard: <strong class="text-emerald-700">${r2Label}</strong></div>
                         <div class="font-mono text-[10.5px]">Cargo ID: <strong>${escHtmlInput(res2.cargo_id)}</strong></div>
-                        <div>Jumlah Baris Baru di DB: <strong>0 (Tetap 1 Data)</strong></div>
+                        <div>Baris Duplikat Baru: <strong>0 (Tetap 1 Data)</strong></div>
                     </div>
                 </div>
-                <p class="text-slate-600">${escHtmlInput(res2.message || '')}</p>
+                <p class="text-slate-600">${escHtmlInput(replayRes.message || '')}</p>
             </div>`,
-            confirmButtonText: 'Muat Ulang Tabel Kargo',
+            confirmButtonText: 'Selesai (Tabel Sudah Diperbarui)',
             showCancelButton: true,
-            cancelButtonText: 'Tutup',
+            cancelButtonText: 'Buka Simulasi 7-Tahap',
             confirmButtonColor: '#1E4E79',
             cancelButtonColor: '#64748b',
             background: '#ffffff',
             color: '#0F2942'
         }).then(r => {
-            if (r.isConfirmed) window.location.reload();
+            if (r.dismiss === Swal.DismissReason.cancel && firstWriteRes?.cargo_id) {
+                window.location.href = `simulation.php?cargo_id=${encodeURIComponent(firstWriteRes.cargo_id)}`;
+            }
         });
     } catch (err) {
         Swal.fire({ title: 'Uji Anti-Double Gagal', text: err.message, icon: 'error', confirmButtonColor: '#e11d48' });
     }
 }
 
-function submitCargoForm(redirectTo = 'sim') {
+function submitCargoForm(redirectTo = 'sim', allowDuplicate = false) {
+    if (cargoSubmitInFlight) {
+        notifyFastDoubleClickBlocked();
+        return;
+    }
     const form = document.getElementById('cargoForm');
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
     }
-    
+
     const formData = new FormData(form);
     const data = Object.fromEntries(formData.entries());
     if (singlePreGateOverride) {
@@ -1728,25 +1856,66 @@ function submitCargoForm(redirectTo = 'sim') {
             data.simulated_scale_weight_kg = singlePreGateOverride.simulated_scale_weight_kg;
         }
     }
-    const idempKey = currentFormIdempKey || createNewIdempKey();
+    const fp = computeCargoPayloadFingerprint(data);
+    const idempKey = allowDuplicate
+        ? createNewIdempKey()
+        : ((lastSubmittedFingerprint === fp && lastSubmittedIdempKey)
+            ? lastSubmittedIdempKey
+            : (currentFormIdempKey || createNewIdempKey()));
+    lastSubmittedFingerprint = fp;
+    lastSubmittedIdempKey = idempKey;
+    currentFormIdempKey = idempKey;
+
     const forceError = isWebErrorSimulated();
-    
+    cargoSubmitInFlight = true;
+    pendingPageRedirect = false;
+    doubleClickBlockedCount = 0;
+    setCargoSubmitButtonsDisabled(true);
+
     Swal.fire({
         title: forceError ? 'Mencoba Mengirim ke Server...' : 'Menganalisis & Menyimpan Data Kargo...',
-        text: forceError
+        html: `<p class="text-xs text-slate-600">${forceError
             ? 'Mode Simulasi Web Error (503) aktif — menguji pengalihan otomatis ke Edge Offline Buffer...'
-            : 'Hybrid AI (LangGraph + Gemini) memeriksa kepadatan, kualitas manifes, & sinkronisasi TMS...',
+            : 'Hybrid AI (LangGraph + Gemini) memeriksa kepadatan, duplikasi data, &amp; sinkronisasi TMS...'}</p>
+            <div id="swal-doubleclick-guard" class="hidden mt-3 p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-medium"></div>`,
         allowOutsideClick: false,
-        didOpen: () => { Swal.showLoading(); },
+        didOpen: () => {
+            Swal.showLoading();
+            const container = Swal.getContainer();
+            if (container) {
+                container.addEventListener('click', () => {
+                    if (cargoSubmitInFlight) notifyFastDoubleClickBlocked();
+                });
+            }
+        },
         background: '#ffffff',
         color: '#0F2942',
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
-    
-    postCargoInputIdempotent(data, idempKey, forceError)
-    .then(res => {
+
+    postCargoInputIdempotent(data, idempKey, forceError, { allow_duplicate: !!allowDuplicate })
+    .then(async res => {
         if (res.success) {
-            currentFormIdempKey = createNewIdempKey();
+            await refreshRegisteredCargosTable();
+            if (res.idempotent_replay) {
+                renderIdempProofBanner(
+                    true,
+                    'Klik Ganda Dicegah! Database Tetap 1 Baris',
+                    `Payload identik dengan key <code class="font-mono">${escHtmlInput(res.idempotency_key || idempKey)}</code> dikembalikan dari replay aman (<strong>${escHtmlInput(res.awb_number)}</strong>).`
+                );
+                Swal.fire({
+                    title: 'Klik Ganda Dicegah (DB Tetap 1 Data)',
+                    text: `Kargo ${res.awb_number} (${res.cargo_id}) sudah tersimpan sebelumnya. Request ulang diblokir aman oleh Idempotency-Key.`,
+                    icon: 'info',
+                    confirmButtonColor: '#1E4E79',
+                    background: '#ffffff',
+                    color: '#0F2942'
+                });
+                return;
+            }
+            if ((redirectTo === 'live' && !((res.xray_result === 'SUSPECT') || (res.agent && res.agent.decision === 'SUSPECT'))) || redirectTo === 'stay') {
+                pendingPageRedirect = true;
+            }
             try {
                 const ch = new BroadcastChannel('aircargo_live_sim');
                 ch.postMessage({
@@ -1872,7 +2041,56 @@ function submitCargoForm(redirectTo = 'sim') {
             });
         }
     })
-    .catch(err => {
+    .catch(async err => {
+        const dupInfo = err?.payload;
+        if (err?.httpStatus === 409 && dupInfo?.duplicate_content) {
+            renderIdempProofBanner(
+                true,
+                'Data Duplikat Terdeteksi & Diblokir (Database Tetap 1 Baris)',
+                `Data untuk armada <strong>${escHtmlInput(dupInfo.truck_plate || '-')}</strong> (${escHtmlInput(dupInfo.description || '-')}) sudah terdaftar sebagai <strong>${escHtmlInput(dupInfo.awb_number || '-')}</strong> &middot; <code class="font-mono">${escHtmlInput(dupInfo.cargo_id || '-')}</code>.`
+            );
+            await refreshRegisteredCargosTable();
+            Swal.fire({
+                title: 'Data Ini Sudah Pernah Diinput!',
+                width: '600px',
+                icon: 'warning',
+                html: `<div class="text-left text-xs space-y-2.5">
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+                        <div class="font-extrabold flex items-center gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                            <span>Penyimpanan Ganda Diblokir Otomatis (Database Tetap 1 Data)</span>
+                        </div>
+                        <p>Data kargo dengan armada, pengirim, penerima, barang, &amp; berat yang sama persis sudah ada di database.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11.5px]">
+                        <div><strong>Cargo ID / AWB:</strong> <span class="font-mono font-bold text-[#0F2942]">${escHtmlInput(dupInfo.cargo_id)} &middot; ${escHtmlInput(dupInfo.awb_number)}</span></div>
+                        <div><strong>Armada &amp; Dock:</strong> <span class="font-mono">${escHtmlInput(dupInfo.truck_plate)} (${escHtmlInput(dupInfo.dock_slot || '-')})</span></div>
+                        <div><strong>Pengirim &rarr; Penerima:</strong> ${escHtmlInput(dupInfo.shipper)} &rarr; ${escHtmlInput(dupInfo.consignee)}</div>
+                        <div><strong>Muatan &amp; Berat:</strong> ${escHtmlInput(dupInfo.description)} (${escHtmlInput(String(dupInfo.declared_weight_kg || 0))} kg)</div>
+                        <div><strong>Waktu Input Awal:</strong> <span class="font-mono">${escHtmlInput(dupInfo.created_at || '-')}</span> &middot; Status: <strong>${escHtmlInput(dupInfo.status || 'REGISTERED')}</strong></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Anda dapat melihat data yang sudah ada di Simulasi 7-Tahap, atau memaksa simpan baru hanya jika ini memang pengiriman terpisah.</p>
+                </div>`,
+                confirmButtonText: 'Mengerti (Tetap 1 Data di DB)',
+                showDenyButton: true,
+                denyButtonText: 'Lihat Data di 7-Tahap',
+                showCancelButton: true,
+                cancelButtonText: 'Tetap Simpan Sebagai Kargo Baru',
+                confirmButtonColor: '#1E4E79',
+                denyButtonColor: '#0284c7',
+                cancelButtonColor: '#64748b',
+                background: '#ffffff',
+                color: '#0F2942',
+                customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+            }).then(r => {
+                if (r.isDenied && dupInfo.cargo_id) {
+                    window.location.href = `simulation.php?cargo_id=${encodeURIComponent(dupInfo.cargo_id)}`;
+                } else if (r.dismiss === Swal.DismissReason.cancel) {
+                    submitCargoForm(redirectTo, true);
+                }
+            });
+            return;
+        }
         const isRecoverableOutage = forceError || !err.httpStatus || err.httpStatus >= 500;
         if (isRecoverableOutage) {
             const qRes = enqueueOfflineBcpRecord(data, idempKey, err.message || 'Server Offline');
@@ -1903,6 +2121,12 @@ function submitCargoForm(redirectTo = 'sim') {
             return;
         }
         Swal.fire({ title: 'Error', text: err.message || err.toString(), icon: 'error', confirmButtonColor: '#1E4E79' });
+    })
+    .finally(() => {
+        if (!pendingPageRedirect) {
+            cargoSubmitInFlight = false;
+            setCargoSubmitButtonsDisabled(false);
+        }
     });
 }
 
@@ -1999,16 +2223,22 @@ document.addEventListener('DOMContentLoaded', () => {
     form.querySelectorAll('input, select, textarea').forEach(el => {
         el.addEventListener('input', () => {
             if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
+            lastSubmittedFingerprint = '';
+            lastSubmittedIdempKey = '';
             currentFormIdempKey = createNewIdempKey();
             updatePreview();
         });
         el.addEventListener('change', () => {
             if (el.id === 'declared_weight_kg') singlePreGateOverride = null;
+            lastSubmittedFingerprint = '';
+            lastSubmittedIdempKey = '';
             currentFormIdempKey = createNewIdempKey();
             updatePreview();
         });
     });
     form.addEventListener('reset', () => {
+        lastSubmittedFingerprint = '';
+        lastSubmittedIdempKey = '';
         currentFormIdempKey = createNewIdempKey();
     });
     form.reset();
@@ -2044,6 +2274,23 @@ document.addEventListener('DOMContentLoaded', () => {
     renderOfflineBcpQueue();
 
     startRegisteredCargoLiveSync();
+
+    try {
+        const focusTarget = new URLSearchParams(window.location.search).get('focus');
+        if (focusTarget === 'anti-double') {
+            const btn = document.getElementById('btn-bcp-duplicate-test');
+            document.getElementById('bcp-resilience-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (btn) btn.classList.add('ring-4', 'ring-amber-300');
+        } else if (focusTarget === 'web-error') {
+            const chk = document.getElementById('toggle-web-error-mode');
+            document.getElementById('bcp-resilience-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (chk?.parentElement) chk.parentElement.classList.add('ring-4', 'ring-rose-300');
+        } else if (focusTarget === 'ai-test') {
+            const box = document.getElementById('live-ai-prescreen-box');
+            box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (box) box.classList.add('ring-4', 'ring-sky-300');
+        }
+    } catch (e) {}
 });
 
 function getInputStatusBadgeClassJs(status) {

@@ -55,158 +55,192 @@ if (!$cargoId) {
     jsonResponse(['success' => false, 'message' => 'Cargo ID is required'], 400);
 }
 
-// Real Idempotency-Key Guard (Mencegah duplicate write / double weight calculation)
-if ($idempKey !== '' && in_array($actionType, ['advance', 'force_suspect'], true)) {
-    $idempLogId = 'LOG-IDEMP-' . substr(hash('sha256', $idempKey), 0, 20);
-    $stmtIdemp = $db->prepare("SELECT id, cargo_id, stage, response_payload, http_status, timestamp FROM scan_logs WHERE id = ? LIMIT 1");
-    $stmtIdemp->execute([$idempLogId]);
-    $cachedLog = $stmtIdemp->fetch();
-    if ($cachedLog) {
-        $stmtNow = $db->prepare("
-            SELECT c.*, u.uld_code, u.uld_type, u.compartment, f.flight_number
-            FROM cargo_shipments c
-            LEFT JOIN uld_containers u ON c.uld_id = u.id
-            LEFT JOIN flight_manifests f ON u.flight_id = f.id
-            WHERE c.id = ?
-        ");
-        $stmtNow->execute([$cargoId]);
-        $cargoSnapshot = $stmtNow->fetch();
-        jsonResponse([
-            'success' => true,
-            'idempotent_replay' => true,
-            'idempotency_key' => $idempKey,
-            'log_id' => $cachedLog['id'],
-            'cached_at' => $cachedLog['timestamp'],
-            'stage' => (int)$cachedLog['stage'],
-            'cargo' => $cargoSnapshot,
-            'cached_response' => json_decode($cachedLog['response_payload'], true),
-            'message' => 'IDEMPOTENT REPLAY DETECTED: Permintaan dengan Idempotency-Key ini sudah dieksekusi sebelumnya pada ' . $cachedLog['timestamp'] . '. DB write & penambahan berat dilewati (Zero Duplicate Weight)!'
-        ]);
+// Real Idempotency-Key Guard + MySQL Advisory Lock (Mencegah duplicate write / double weight calculation)
+$idempLockName = '';
+$idempLockAcquired = false;
+$useIdempGuard = ($idempKey !== '' && in_array($actionType, ['advance', 'force_suspect', 'auto_run'], true));
+
+if ($useIdempGuard) {
+    $idempLockName = 'ac_sim_' . substr(hash('sha256', $idempKey), 0, 32);
+    try {
+        $lockStmt = $db->prepare('SELECT GET_LOCK(?, 8)');
+        $lockStmt->execute([$idempLockName]);
+        $idempLockAcquired = ((int)$lockStmt->fetchColumn() === 1);
+    } catch (Throwable $e) {
+        $idempLockAcquired = false;
     }
-    $input['_idemp_log_id'] = $idempLogId;
-    $input['_idemp_key'] = $idempKey;
 }
 
-try {
-    // Ambil data kargo saat ini
-    $stmt = $db->prepare("
-        SELECT c.*, t.truck_plate, t.driver_name, t.dock_slot
-        FROM cargo_shipments c
-        LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
-        WHERE c.id = ?
-    ");
-    $stmt->execute([$cargoId]);
-    $cargo = $stmt->fetch();
+$finalJsonPayload = null;
+$finalHttpStatus = 200;
 
-    if (!$cargo) {
-        jsonResponse(['success' => false, 'message' => 'Cargo not found'], 404);
+try {
+    if ($useIdempGuard) {
+        $idempLogId = 'LOG-IDEMP-' . substr(hash('sha256', $idempKey), 0, 20);
+        $stmtIdemp = $db->prepare("SELECT id, cargo_id, stage, response_payload, http_status, timestamp FROM scan_logs WHERE id = ? LIMIT 1");
+        $stmtIdemp->execute([$idempLogId]);
+        $cachedLog = $stmtIdemp->fetch();
+        if ($cachedLog) {
+            $stmtNow = $db->prepare("
+                SELECT c.*, u.uld_code, u.uld_type, u.compartment, f.flight_number
+                FROM cargo_shipments c
+                LEFT JOIN uld_containers u ON c.uld_id = u.id
+                LEFT JOIN flight_manifests f ON u.flight_id = f.id
+                WHERE c.id = ?
+            ");
+            $stmtNow->execute([$cargoId]);
+            $cargoSnapshot = $stmtNow->fetch();
+            $finalJsonPayload = [
+                'success' => true,
+                'idempotent_replay' => true,
+                'idempotency_key' => $idempKey,
+                'log_id' => $cachedLog['id'],
+                'cached_at' => $cachedLog['timestamp'],
+                'stage' => (int)$cachedLog['stage'],
+                'cargo' => $cargoSnapshot,
+                'cached_response' => json_decode($cachedLog['response_payload'], true),
+                'message' => 'IDEMPOTENT REPLAY DETECTED: Permintaan dengan Idempotency-Key ini sudah dieksekusi sebelumnya pada ' . $cachedLog['timestamp'] . '. DB write & penambahan berat dilewati (Zero Duplicate Weight)!'
+            ];
+        } else {
+            $input['_idemp_log_id'] = $idempLogId;
+            $input['_idemp_key'] = $idempKey;
+        }
     }
 
-    if ($actionType === 'simulate_exception') {
-        $scenario = (string)($input['scenario'] ?? 'barcode_noread');
-        $resExc = executeResilienceScenario($db, $cargo, $scenario);
-        jsonResponse($resExc);
-    } elseif ($actionType === 'auto_run') {
-        if ($cargo['status'] === 'RETURNED_TO_TRUCK') {
-            $rejStage = max(4, (int)($cargo['current_stage'] ?? 4));
-            jsonResponse([
-                'success' => false,
-                'already_returned' => true,
-                'rejected_at_stage' => $rejStage,
-                'message' => "Kargo ini telah ditolak di Tahap {$rejStage} dan dikembalikan ke armada truk semula (" . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . "). Alur kargo ini sudah selesai; silakan lanjut verifikasi truk lain.",
-                'cargo' => $cargo
-            ]);
-        }
-        if ($cargo['status'] === 'SUSPECT') {
-            jsonResponse([
-                'success' => false,
-                'message' => 'Kargo ini berstatus SUSPECT dan terkunci di Ruang Karantina AVSEC (Tahap 4). Selesaikan pemeriksaan sekunder (Rilis atau Kembalikan ke Truk) di Tahap 4.',
-                'cargo' => $cargo
-            ]);
-        }
-        // Jalankan dari stage aktif sampai stage 7 secara berurutan
-        $results = [];
-        $startStage = ($cargo['status'] === 'LOADED') ? 1 : max(1, (int)$cargo['current_stage']);
-        $failedMessage = null;
-        $failedResult = null;
-        for ($s = $startStage; $s <= 7; $s++) {
-            $stepOpts = $input;
-            if ($s === 3) {
-                $stepOpts['skip_auto_avsec'] = true;
-            }
-            $res = executeStage($db, $cargoId, $s, 'AUTO', $stepOpts);
-            $results[] = $res;
-            if (!$res['success']) {
-                $failedMessage = $res['message'] ?? 'Simulasi terhenti pada tahap ' . $s;
-                $failedResult = $res;
-                break;
-            }
-            $stAfter = $res['cargo']['status'] ?? '';
-            if (in_array($stAfter, ['SUSPECT', 'RETURNED_TO_TRUCK'], true)) {
-                break;
-            }
-        }
-        $stmtFetch = $db->prepare("
-            SELECT c.*, t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.arrival_time, t.status as truck_status
+    if ($finalJsonPayload === null) {
+        // Ambil data kargo saat ini
+        $stmt = $db->prepare("
+            SELECT c.*, t.truck_plate, t.driver_name, t.dock_slot
             FROM cargo_shipments c
             LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
             WHERE c.id = ?
         ");
-        $stmtFetch->execute([$cargoId]);
-        $finalCargo = $stmtFetch->fetch();
-        $finalPayload = syncCargoPayload($db, $cargoId);
-        $latestLoadmaster = getLatestLoadmasterDecision($db, $cargoId);
-        $uldsList = $db->query("
-            SELECT u.*, f.flight_number
-            FROM uld_containers u
-            LEFT JOIN flight_manifests f ON u.flight_id = f.id
-            ORDER BY u.id ASC
-        ")->fetchAll();
+        $stmt->execute([$cargoId]);
+        $cargo = $stmt->fetch();
 
-        if ($failedMessage !== null) {
-            jsonResponse([
-                'success'               => false,
-                'message'               => $failedMessage,
-                'overload'              => !empty($failedResult['overload']),
-                'allow_return_to_truck' => !empty($failedResult['allow_return_to_truck']) || !empty($failedResult['overload']),
-                'failed_stage'          => $failedResult['stage'] ?? ($finalCargo['current_stage'] ?? null),
-                'cargo'                 => $finalCargo,
-                'payload'               => $finalPayload,
-                'loadmaster_agent'      => $latestLoadmaster,
-                'ulds'                  => $uldsList,
-                'history'               => $results
-            ]);
+        if (!$cargo) {
+            $finalJsonPayload = ['success' => false, 'message' => 'Cargo not found'];
+            $finalHttpStatus = 404;
+        } elseif ($actionType === 'simulate_exception') {
+            $scenario = (string)($input['scenario'] ?? '');
+            $finalJsonPayload = executeResilienceScenario($db, $cargo, $scenario);
+        } elseif ($actionType === 'auto_run') {
+            if ($cargo['status'] === 'RETURNED_TO_TRUCK') {
+                $rejStage = max(4, (int)($cargo['current_stage'] ?? 4));
+                $finalJsonPayload = [
+                    'success' => false,
+                    'already_returned' => true,
+                    'rejected_at_stage' => $rejStage,
+                    'message' => "Kargo ini telah ditolak di Tahap {$rejStage} dan dikembalikan ke armada truk semula (" . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . "). Alur kargo ini sudah selesai; silakan lanjut verifikasi truk lain.",
+                    'cargo' => $cargo
+                ];
+            } elseif ($cargo['status'] === 'SUSPECT') {
+                $finalJsonPayload = [
+                    'success' => false,
+                    'message' => 'Kargo ini berstatus SUSPECT dan terkunci di Ruang Karantina AVSEC (Tahap 4). Selesaikan pemeriksaan sekunder (Rilis atau Kembalikan ke Truk) di Tahap 4.',
+                    'cargo' => $cargo
+                ];
+            } else {
+                // Jalankan dari stage aktif sampai stage 7 secara berurutan
+                $results = [];
+                $startStage = ($cargo['status'] === 'LOADED') ? 1 : max(1, (int)$cargo['current_stage']);
+                $failedMessage = null;
+                $failedResult = null;
+                for ($s = $startStage; $s <= 7; $s++) {
+                    $stepOpts = $input;
+                    if ($s > $startStage) {
+                        unset($stepOpts['_idemp_log_id'], $stepOpts['_idemp_key']);
+                    }
+                    if ($s === 3) {
+                        $stepOpts['skip_auto_avsec'] = true;
+                    }
+                    $res = executeStage($db, $cargoId, $s, 'AUTO', $stepOpts);
+                    $results[] = $res;
+                    if (!$res['success']) {
+                        $failedMessage = $res['message'] ?? 'Simulasi terhenti pada tahap ' . $s;
+                        $failedResult = $res;
+                        break;
+                    }
+                    $stAfter = $res['cargo']['status'] ?? '';
+                    if (in_array($stAfter, ['SUSPECT', 'RETURNED_TO_TRUCK'], true)) {
+                        break;
+                    }
+                }
+                $stmtFetch = $db->prepare("
+                    SELECT c.*, t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.arrival_time, t.status as truck_status
+                    FROM cargo_shipments c
+                    LEFT JOIN truck_arrivals t ON c.truck_arrival_id = t.id
+                    WHERE c.id = ?
+                ");
+                $stmtFetch->execute([$cargoId]);
+                $finalCargo = $stmtFetch->fetch();
+                $finalPayload = syncCargoPayload($db, $cargoId);
+                $latestLoadmaster = getLatestLoadmasterDecision($db, $cargoId);
+                $uldsList = $db->query("
+                    SELECT u.*, f.flight_number
+                    FROM uld_containers u
+                    LEFT JOIN flight_manifests f ON u.flight_id = f.id
+                    ORDER BY u.id ASC
+                ")->fetchAll();
+
+                if ($failedMessage !== null) {
+                    $finalJsonPayload = [
+                        'success'               => false,
+                        'message'               => $failedMessage,
+                        'overload'              => !empty($failedResult['overload']),
+                        'allow_return_to_truck' => !empty($failedResult['allow_return_to_truck']) || !empty($failedResult['overload']),
+                        'failed_stage'          => $failedResult['stage'] ?? ($finalCargo['current_stage'] ?? null),
+                        'cargo'                 => $finalCargo,
+                        'payload'               => $finalPayload,
+                        'loadmaster_agent'      => $latestLoadmaster,
+                        'ulds'                  => $uldsList,
+                        'history'               => $results
+                    ];
+                } else {
+                    $autoDoneMsg = 'SELESAI & TERKIRIM: Auto-run simulasi selesai hingga Tahap 7 (LOADED). Kargo dimuat & Electronic Loadsheet resmi telah terkirim ke kokpit & Flight Ops!';
+                    if (($finalCargo['status'] ?? '') === 'SUSPECT') {
+                        $autoDoneMsg = 'Auto-run dihentikan di Tahap 4 (AVSEC): AI Agent mendeteksi potensi Dangerous Goods dan mengunci kargo di Ruang Karantina.';
+                    } elseif (($finalCargo['status'] ?? '') === 'RETURNED_TO_TRUCK') {
+                        $autoDoneMsg = 'Auto-run berhenti di Tahap ' . max(4, (int)($finalCargo['current_stage'] ?? 4)) . ': Kargo ditolak dan dikembalikan ke armada truk semula.';
+                    }
+
+                    $finalJsonPayload = [
+                        'success'          => true,
+                        'message'          => $autoDoneMsg,
+                        'cargo'            => $finalCargo,
+                        'payload'          => $finalPayload,
+                        'loadmaster_agent' => $latestLoadmaster,
+                        'ulds'             => $uldsList,
+                        'history'          => $results
+                    ];
+                }
+            }
+        } else {
+            // Jalankan single stage tertentu — dukung keputusan Stage 4/5/6 ('AUTO', 'RELEASE', 'RETURN_TO_TRUCK')
+            $rawDecision = strtoupper(trim((string)($input['avsec_decision'] ?? ($input['load_decision'] ?? 'AUTO'))));
+            $suspectParam = in_array($rawDecision, ['RELEASE', 'RETURN_TO_TRUCK'], true) ? $rawDecision : 'AUTO';
+            $stageToRun = ($targetStage > 0) ? $targetStage : ($cargo['current_stage'] + 1);
+
+            $finalJsonPayload = executeStage($db, $cargoId, $stageToRun, $suspectParam, $input);
         }
-
-        $autoDoneMsg = 'SELESAI & TERKIRIM: Auto-run simulasi selesai hingga Tahap 7 (LOADED). Kargo dimuat & Electronic Loadsheet resmi telah terkirim ke kokpit & Flight Ops!';
-        if (($finalCargo['status'] ?? '') === 'SUSPECT') {
-            $autoDoneMsg = 'Auto-run dihentikan di Tahap 4 (AVSEC): AI Agent mendeteksi potensi Dangerous Goods dan mengunci kargo di Ruang Karantina.';
-        } elseif (($finalCargo['status'] ?? '') === 'RETURNED_TO_TRUCK') {
-            $autoDoneMsg = 'Auto-run berhenti di Tahap ' . max(4, (int)($finalCargo['current_stage'] ?? 4)) . ': Kargo ditolak dan dikembalikan ke armada truk semula.';
-        }
-
-        jsonResponse([
-            'success'          => true,
-            'message'          => $autoDoneMsg,
-            'cargo'            => $finalCargo,
-            'payload'          => $finalPayload,
-            'loadmaster_agent' => $latestLoadmaster,
-            'ulds'             => $uldsList,
-            'history'          => $results
-        ]);
-    } else {
-        // Jalankan single stage tertentu — dukung keputusan Stage 4/5/6 ('AUTO', 'RELEASE', 'RETURN_TO_TRUCK')
-        $rawDecision = strtoupper(trim((string)($input['avsec_decision'] ?? ($input['load_decision'] ?? 'AUTO'))));
-        $suspectParam = in_array($rawDecision, ['RELEASE', 'RETURN_TO_TRUCK'], true) ? $rawDecision : 'AUTO';
-        $stageToRun = ($targetStage > 0) ? $targetStage : ($cargo['current_stage'] + 1);
-
-        $res = executeStage($db, $cargoId, $stageToRun, $suspectParam, $input);
-        jsonResponse($res);
     }
 
 } catch (Exception $e) {
-    jsonResponse(['success' => false, 'message' => getSafeErrorMessage($e)], 500);
+    $finalJsonPayload = ['success' => false, 'message' => getSafeErrorMessage($e)];
+    $finalHttpStatus = 500;
+} finally {
+    if ($idempLockAcquired && $idempLockName !== '') {
+        try {
+            $relStmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $relStmt->execute([$idempLockName]);
+            $relStmt->fetchColumn();
+        } catch (Throwable $e) {
+            // Advisory lock auto-releases on DB connection close
+        }
+    }
 }
+
+jsonResponse($finalJsonPayload ?: ['success' => false, 'message' => 'Empty response'], $finalHttpStatus);
 
 /**
  * Pastikan kolom ENUM status & xray_result mencakup 'RETURNED_TO_TRUCK' dan 'ARRIVED'
@@ -1552,105 +1586,12 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 }
 
 function executeResilienceScenario($db, $cargo, $scenario) {
-    $cargoId = $cargo['id'];
-    $awb = $cargo['awb_number'];
-    $sscc = $cargo['sscc'];
-
-    if ($scenario === 'barcode_noread') {
-        $req = [
-            'event_type' => 'WCS_CONVEYOR_NO_READ_EXCEPTION',
-            'cargo_id' => $cargoId,
-            'awb_number' => $awb,
-            'sscc_attempted' => $sscc,
-            'scanner_device' => 'EDGE-AIDC-TUNNEL-02 (2.5 m/s)',
-            'error_code' => 'GS1_MOD10_DECODE_FAILURE',
-            'wcs_plc_action' => 'ACTUATE_PNEUMATIC_DIVERTER_TO_REJECT_SPUR_01',
-            'main_conveyor_status' => 'RUNNING_2.5_MPS_UNINTERRUPTED',
-            'handheld_pda_alert' => 'DISPATCHED_TO_LANE_SUPERVISOR',
-            'timestamp' => date('c')
-        ];
-        $resp = [
-            'status' => '422_NO_READ_DIVERTED',
-            'message' => 'Exception MHE: Label SSCC gagal terbaca pada belt 2,5 m/s. WCS PLC membelokkan fisik kargo ke Reject Spur 01 & mengirim alert ke PDA operator. Konveyor utama tetap berjalan normal.',
-            'wcs_plc_action' => 'ACTUATE_PNEUMATIC_DIVERTER_TO_REJECT_SPUR_01',
-            'physical_lane' => 'REJECT_SPUR_01',
-            'main_conveyor_status' => 'RUNNING_2.5_MPS_UNINTERRUPTED',
-            'recovery_action' => 'OPERATOR_PDA_RESCAN_REQUIRED'
-        ];
-        logTransaction($db, $cargoId, max(2, (int)$cargo['current_stage']), 'Exception Handling: Barcode No-Read (WCS Diverter)', 'Tunnel Scanner & WCS Pneumatic Diverter', 'Warehouse Control System (WCS) & PDA Alert', 'Isolasi Fisik ke Reject Spur Lane tanpa Hentikan Belt Utama', $req, $resp, 422);
-        return ['success' => true, 'scenario' => $scenario, 'http_status' => 422, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
-    }
-
-    if ($scenario === 'barcode_noread_recover') {
-        $req = [
-            'event_type' => 'PDA_MANUAL_RESCAN_RECOVERY',
-            'cargo_id' => $cargoId,
-            'awb_number' => $awb,
-            'verified_sscc_18' => $sscc,
-            'pda_operator_id' => 'OPR-WH-SPUR-02',
-            'new_label_printed' => true,
-            'wcs_plc_action' => 'MERGE_CARGO_BACK_TO_MAIN_BELT',
-            'timestamp' => date('c')
-        ];
-        $resp = [
-            'status' => '200_OK_RECOVERED',
-            'message' => "Recovery Berhasil: Label SSCC ($sscc) berhasil dipindai ulang via PDA Handheld & dicetak ulang. Kargo kembali ke jalur utama konveyor (RTO < 90 detik).",
-            'physical_lane' => 'MAIN_LINE_REJOINED'
-        ];
-        logTransaction($db, $cargoId, max(2, (int)$cargo['current_stage']), 'Recovery MHE: PDA Re-Scan Reject Spur', 'Zebra PDA Handheld & Thermal Printer', 'WCS & CMS SSoT', 'Pemulihan Kargo dari Reject Spur Kembali ke Konveyor Utama', $req, $resp, 200);
-        return ['success' => true, 'scenario' => $scenario, 'http_status' => 200, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
-    }
-
-    if ($scenario === 'network_dlq_backoff') {
-        $backoffSchedule = [
-            ['attempt' => 1, 'formula' => '1s * 2^0 + 0.14s jitter', 'wait_sec' => 1.14, 'result' => 'HTTP 503 Timeout'],
-            ['attempt' => 2, 'formula' => '1s * 2^1 + 0.31s jitter', 'wait_sec' => 2.31, 'result' => 'HTTP 503 Timeout'],
-            ['attempt' => 3, 'formula' => '1s * 2^2 + 0.22s jitter', 'wait_sec' => 4.22, 'result' => 'HTTP 503 Timeout'],
-            ['attempt' => 4, 'formula' => '1s * 2^3 + 0.41s jitter', 'wait_sec' => 8.41, 'result' => 'MAX_RETRIES_MOVED_TO_DLQ']
-        ];
-        $req = [
-            'event_type' => 'EXTERNAL_API_TIMEOUT_BCP_TEST',
-            'target_endpoints' => ['https://dcs.airline-ops.id/cargo-xml/fwb', 'https://ceisa40.beacukai.go.id/api/npe'],
-            'cargo_id' => $cargoId,
-            'awb_number' => $awb,
-            'idempotency_key' => 'IDEMP-' . substr(hash('sha256', $cargoId . $sscc . date('YmdH')), 0, 12),
-            'exponential_backoff_trace' => $backoffSchedule,
-            'dead_letter_queue' => 'DLQ_EXTERNAL_SYNC_01',
-            'bcp_edge_mode' => 'EDGE_LOCAL_CACHING_ACTIVE_RPO_ZERO',
-            'timestamp' => date('c')
-        ];
-        $resp = [
-            'status' => '503_ISOLATED_IN_DLQ_AND_EDGE_BCP',
-            'message' => 'BCP & Resilient Recovery Aktif: Server DCS/CEISA timeout (503). Setelah 4x Exponential Backoff + Jitter, pesan diisolasi aman ke Dead Letter Queue (DLQ) & Edge Server Lokal mengambil alih (RPO = 0). Kargo lain tetap diproses lancar.',
-            'dlq_queue' => 'DLQ_EXTERNAL_SYNC_01',
-            'dlq_message_id' => 'DLQ-MSG-' . strtoupper(substr(md5($cargoId . microtime()), 0, 8)),
-            'edge_bcp_mode' => 'EDGE_LOCAL_CACHING_ACTIVE_RPO_ZERO',
-            'data_loss_pct' => 0.0,
-            'retry_backoff_trace' => $backoffSchedule
-        ];
-        logTransaction($db, $cargoId, max(3, (int)$cargo['current_stage']), 'BCP & Resilience: Exponential Backoff -> DLQ', 'Edge API Gateway & UPS Local Server', 'Message Broker (DLQ) & Edge BCP Continuity', 'Isolasi Timeout HTTP 503 via Exponential Backoff & Edge Offline RPO=0', $req, $resp, 503);
-        return ['success' => true, 'scenario' => $scenario, 'http_status' => 503, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
-    }
-
-    if ($scenario === 'dlq_reconcile') {
-        $req = [
-            'event_type' => 'DLQ_REPLAY_RECONCILIATION',
-            'cargo_id' => $cargoId,
-            'awb_number' => $awb,
-            'source_queue' => 'DLQ_EXTERNAL_SYNC_01',
-            'idempotent_replay_safe' => true,
-            'reconciled_systems' => ['Airline DCS Cargo-XML', 'Bea Cukai CEISA 4.0', 'ERP Billing'],
-            'timestamp' => date('c')
-        ];
-        $resp = [
-            'status' => '200_OK_RECONCILED',
-            'message' => 'Rekonsiliasi DLQ Selesai: Seluruh payload tertunda berhasil dikirim ulang (replay aman idempoten) ke Airline DCS, CEISA 4.0 & ERP tanpa duplikasi data.'
-        ];
-        logTransaction($db, $cargoId, max(3, (int)$cargo['current_stage']), 'BCP Recovery: DLQ Auto-Reconciliation', 'Edge Broker Reconciler', 'Airline DCS, CEISA 4.0 & ERP Sync', 'Sinkronisasi Ulang Pesan DLQ Setelah Jaringan Pulih (RPO=0)', $req, $resp, 200);
-        return ['success' => true, 'scenario' => $scenario, 'http_status' => 200, 'request' => $req, 'response' => $resp, 'message' => $resp['message']];
-    }
-
-    return ['success' => false, 'message' => 'Skenario exception tidak dikenal'];
+    return [
+        'success' => false,
+        'deprecated' => true,
+        'scenario' => $scenario,
+        'message' => 'Skenario simulasi Barcode No-Read / DLQ telah disederhanakan. Gunakan Penjaga Anti-Duplikat (Idempotency-Key) atau Web Offline Error 503.'
+    ];
 }
 
 function logTransaction($db, $cargoId, $stage, $stageName, $hardware, $software, $action, $payload, $response, $httpStatus = 200, $customId = null) {

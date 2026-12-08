@@ -82,6 +82,126 @@ function findIdempotentCargoReplay(PDO $db, string $idempKey): ?array {
     ]);
 }
 
+function normalizeCargoContentSignature(array $input): array {
+    $validCommodities = ['GENERAL_CARGO', 'PERISHABLE', 'DANGEROUS_GOODS', 'VALUABLE', 'PHARMA'];
+    $shipper = sanitizePlainText($input['shipper'] ?? '', 100);
+    $consignee = sanitizePlainText($input['consignee'] ?? '', 100);
+    $description = sanitizePlainText($input['description'] ?? '', 255);
+    $commodityType = in_array($input['commodity_type'] ?? '', $validCommodities, true) ? $input['commodity_type'] : 'GENERAL_CARGO';
+    $quantity = max(1, min(100000, (int)($input['quantity'] ?? 50)));
+    $declaredWeight = round(max(1.0, min(100000.0, (float)($input['declared_weight_kg'] ?? 350.0))), 2);
+    $truckPlate = strtoupper(sanitizePlainText($input['truck_plate'] ?? '', 20));
+    $fingerprint = strtolower("{$truckPlate}|{$shipper}|{$consignee}|{$description}|{$commodityType}|{$quantity}|{$declaredWeight}");
+    return [
+        'shipper'         => $shipper,
+        'consignee'       => $consignee,
+        'description'     => $description,
+        'commodity_type'  => $commodityType,
+        'quantity'        => $quantity,
+        'declared_weight' => $declaredWeight,
+        'truck_plate'     => $truckPlate,
+        'complete'        => ($shipper !== '' && $consignee !== '' && $description !== '' && $truckPlate !== ''),
+        'hash'            => hash('sha256', $fingerprint),
+    ];
+}
+
+function findDuplicateCargoByContent(PDO $db, array $input, string $idempKey = ''): ?array {
+    $sig = normalizeCargoContentSignature($input);
+    if (!$sig['complete']) {
+        return null;
+    }
+
+    $st = $db->prepare("
+        SELECT c.*, t.truck_plate, t.dock_slot, t.driver_name, t.transporter_company, t.booking_code, t.status AS truck_status
+        FROM cargo_shipments c
+        INNER JOIN truck_arrivals t ON c.truck_arrival_id = t.id
+        WHERE LOWER(TRIM(t.truck_plate)) = LOWER(?)
+          AND LOWER(TRIM(c.shipper)) = LOWER(?)
+          AND LOWER(TRIM(c.consignee)) = LOWER(?)
+          AND LOWER(TRIM(c.description)) = LOWER(?)
+          AND c.commodity_type = ?
+          AND c.quantity = ?
+          AND ABS(c.declared_weight_kg - ?) < 0.05
+          AND c.status <> 'RETURNED_TO_TRUCK'
+        ORDER BY c.created_at DESC
+        LIMIT 1
+    ");
+    $st->execute([
+        $sig['truck_plate'],
+        $sig['shipper'],
+        $sig['consignee'],
+        $sig['description'],
+        $sig['commodity_type'],
+        $sig['quantity'],
+        $sig['declared_weight']
+    ]);
+    $existing = $st->fetch();
+    if (!$existing) {
+        return null;
+    }
+
+    // Catat ke scan_logs agar Matriks Risiko merekam blokir duplikat tanpa menambah baris cargo_shipments
+    $logId = 'LOG-IDEMP-' . substr(strtoupper(md5($existing['id'] . microtime(true) . random_int(100, 999))), 0, 18);
+    $dupReq = [
+        'event_type'      => 'DUPLICATE_PAYLOAD_BLOCKED',
+        'idempotency_key' => $idempKey !== '' ? $idempKey : null,
+        'truck_plate'     => $sig['truck_plate'],
+        'shipper'         => $sig['shipper'],
+        'description'     => $sig['description'],
+        'declared_weight' => $sig['declared_weight'],
+    ];
+    $dupResp = [
+        'status'             => '409_DUPLICATE_CARGO_BLOCKED',
+        'existing_cargo_id'  => $existing['id'],
+        'existing_awb'       => $existing['awb_number'],
+        'existing_created_at'=> $existing['created_at'],
+    ];
+    try {
+        $stmtLog = $db->prepare("
+            INSERT INTO scan_logs (
+                id, cargo_id, stage, stage_name, hardware_device,
+                software_system, action, json_payload, response_payload,
+                http_status, timestamp
+            ) VALUES (?, ?, 1, 'Blokir Input Kargo Duplikat (Anti-Double)', 'Single-Entry Form / API Guard', 'TMS & CMS Pre-Gate API', 'Duplicate Payload Blocked (Idempotent Guard)', ?, ?, 409, NOW())
+        ");
+        $stmtLog->execute([
+            $logId,
+            $existing['id'],
+            json_encode($dupReq, JSON_UNESCAPED_UNICODE),
+            json_encode($dupResp, JSON_UNESCAPED_UNICODE),
+        ]);
+    } catch (Throwable $e) {
+        // Jangan gagalkan respons blokir bila logging sekunder gagal
+    }
+
+    return [
+        'success'            => false,
+        'duplicate_content'  => true,
+        'duplicate_blocked'  => true,
+        'idempotent_replay'  => false,
+        'idempotency_key'    => $idempKey !== '' ? $idempKey : null,
+        'log_id'             => $logId,
+        'cargo_id'           => $existing['id'],
+        'awb_number'         => $existing['awb_number'],
+        'sscc'               => $existing['sscc'],
+        'shipper'            => $existing['shipper'],
+        'consignee'          => $existing['consignee'],
+        'description'        => $existing['description'],
+        'commodity_type'     => $existing['commodity_type'],
+        'quantity'           => (int)$existing['quantity'],
+        'declared_weight_kg' => (float)$existing['declared_weight_kg'],
+        'truck_plate'        => $existing['truck_plate'],
+        'dock_slot'          => $existing['dock_slot'],
+        'driver_name'        => $existing['driver_name'],
+        'transporter_company'=> $existing['transporter_company'],
+        'booking_code'       => $existing['booking_code'],
+        'status'             => $existing['status'],
+        'current_stage'      => (int)($existing['current_stage'] ?? 1),
+        'created_at'         => $existing['created_at'],
+        'message'            => "DATA SUDAH PERNAH DIINPUT: Kargo identik untuk armada {$existing['truck_plate']} ({$existing['description']}) sudah tersimpan di database dengan AWB {$existing['awb_number']} pada {$existing['created_at']}. Penyimpanan diblokir agar database tetap 1 baris!",
+    ];
+}
+
 function buildGs1Sscc(int $seqHint = 0): string {
     $serialNum = (((int)date('His') * 13) + ($seqHint * 7919) + random_int(1, 5000)) % 999999;
     $serial = str_pad((string)$serialNum, 6, '0', STR_PAD_LEFT);
@@ -543,30 +663,75 @@ try {
         ]);
     }
 
-    if ($idempKey !== '') {
-        $replay = findIdempotentCargoReplay($db, $idempKey);
-        if ($replay !== null) {
-            jsonResponse($replay, 200);
+    $allowDuplicate = !empty($input['allow_duplicate']);
+    $contentSig = normalizeCargoContentSignature($input);
+
+    $lockName = '';
+    $lockAcquired = false;
+    if (!$allowDuplicate && $contentSig['complete']) {
+        $lockName = 'ac_dup_' . substr($contentSig['hash'], 0, 32);
+    } elseif ($idempKey !== '') {
+        $lockName = 'ac_inp_' . substr(hash('sha256', $idempKey), 0, 32);
+    }
+    if ($lockName !== '') {
+        try {
+            $lockStmt = $db->prepare('SELECT GET_LOCK(?, 8)');
+            $lockStmt->execute([$lockName]);
+            $lockAcquired = ((int)$lockStmt->fetchColumn() === 1);
+        } catch (Throwable $e) {
+            $lockAcquired = false;
         }
     }
 
+    $replayResponse = null;
+    $duplicateContentResponse = null;
+    $createdSingle = null;
     try {
-        $createdSingle = createSinglePreGateCargo($db, $input, [
-            'seq_index' => 0,
-            'is_batch' => false,
-            'idempotency_key' => $idempKey
-        ]);
-    } catch (PDOException $pdoEx) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
+        if ($idempKey !== '') {
+            $replayResponse = findIdempotentCargoReplay($db, $idempKey);
         }
-        if ($idempKey !== '' && ($pdoEx->getCode() === '23000' || strpos($pdoEx->getMessage(), 'Duplicate entry') !== false)) {
-            $replayAfterRace = findIdempotentCargoReplay($db, $idempKey);
-            if ($replayAfterRace !== null) {
-                jsonResponse($replayAfterRace, 200);
+
+        if ($replayResponse === null && !$allowDuplicate) {
+            $duplicateContentResponse = findDuplicateCargoByContent($db, $input, $idempKey);
+        }
+
+        if ($replayResponse === null && $duplicateContentResponse === null) {
+            try {
+                $createdSingle = createSinglePreGateCargo($db, $input, [
+                    'seq_index' => 0,
+                    'is_batch' => false,
+                    'idempotency_key' => $idempKey
+                ]);
+            } catch (PDOException $pdoEx) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                if ($idempKey !== '' && ($pdoEx->getCode() === '23000' || strpos($pdoEx->getMessage(), 'Duplicate entry') !== false)) {
+                    $replayResponse = findIdempotentCargoReplay($db, $idempKey);
+                }
+                if ($replayResponse === null) {
+                    throw $pdoEx;
+                }
             }
         }
-        throw $pdoEx;
+    } finally {
+        if ($lockAcquired && $lockName !== '') {
+            try {
+                $relStmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+                $relStmt->execute([$lockName]);
+                $relStmt->fetchColumn();
+            } catch (Throwable $e) {
+                // Advisory lock auto-releases when DB connection closes
+            }
+        }
+    }
+
+    if ($replayResponse !== null) {
+        jsonResponse($replayResponse, 200);
+    }
+
+    if ($duplicateContentResponse !== null) {
+        jsonResponse($duplicateContentResponse, 409);
     }
 
     $createdSingle['message'] = ($createdSingle['xray_result'] === 'SUSPECT')
