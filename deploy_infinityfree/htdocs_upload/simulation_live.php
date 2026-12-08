@@ -966,7 +966,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="h-6 w-px bg-blue-500/30"></div>
                 <div class="px-1 text-center">
                     <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">PINTU PALKA</span>
-                    <span id="telemetry-door" class="font-black text-slate-300 font-mono text-xs">STANDBY</span>
+                    <span id="telemetry-door" class="font-black text-slate-300 font-mono text-xs">DOOR CLOSED</span>
                 </div>
             </div>
         </div>
@@ -6346,7 +6346,7 @@ function createCompleteDenahFloorMarkings() {
     [
         [46.5, 25.5], [101.5, 25.5],  // Wingtips Kiri & Kanan (Clearance Stand 12R Bebas Dinding)
         [63.8, 11.5], [84.2, 11.5],   // Mesin GE90 Kiri & Kanan
-        [74.0, -18.5], [74.0, 42.0]   // Nose Gear & Tail
+        [74.0, -13.0], [74.0, 42.0]   // Nose Gear & Tail
     ].forEach(([cx, cz]) => {
         markGroup.add(createAviationSafetyCone(cx, cz));
     });
@@ -8963,40 +8963,26 @@ function createDetailedCargoPlane() {
     // ─────────────────────────────────────────────────────────────────────────────
     // 1B. FORWARD FUSELAGE, NOSE CONE & RADOME SEAMLESS AERODINAMIS (BOEING 777F)
     // ─────────────────────────────────────────────────────────────────────────────
-    const noseStations = [
-        { z: -2.0,  rx: 3.10, yc: 5.20, ry: 3.10 }, // Sambungan mulus ke main fuselage di Z = -2.0
-        { z: -4.0,  rx: 3.08, yc: 5.20, ry: 3.08 },
-        { z: -6.0,  rx: 3.02, yc: 5.18, ry: 3.04 }, // Area L1 Crew Door & NLG Bay
-        { z: -8.0,  rx: 2.88, yc: 5.14, ry: 2.92 }, // Sekat kokpit belakang
-        { z: -9.8,  rx: 2.65, yc: 5.06, ry: 2.70 }, // Jendela samping kokpit
-        { z: -11.2, rx: 2.38, yc: 4.96, ry: 2.45 }, // Kusen atas kaca depan kokpit
-        { z: -12.4, rx: 2.12, yc: 4.86, ry: 2.22 }, // Kusen bawah kaca depan kokpit
-        { z: -13.6, rx: 1.84, yc: 4.74, ry: 1.94 }, // Lereng aerodinamis hidung depan halus
-        { z: -14.8, rx: 1.50, yc: 4.60, ry: 1.58 }, // Lengkungan hidung depan
-        { z: -15.8, rx: 1.15, yc: 4.46, ry: 1.22 }, // Garis sekat radome (radome partition line)
-        { z: -16.8, rx: 0.76, yc: 4.34, ry: 0.80 }, // Kubah lengkung radome
-        { z: -17.6, rx: 0.38, yc: 4.26, ry: 0.40 }, // Kerucut depan radome
-        { z: -18.1, rx: 0.10, yc: 4.22, ry: 0.11 }, // Tutup apex hidung
-        { z: -18.3, rx: 0.00, yc: 4.22, ry: 0.00 }  // Titik ujung hidung absolut
-    ];
+    // Profil Hidung Asli Boeing 777F (Compact Convex Widebody Nose: Z = -2.0 s.d -11.00 m)
+    // Kurva cembung mulus bebas cekungan yang memadukan mahkota kokpit ke kubah radome elips otentik
+    const NOSE_START_Z = -2.0;
+    const NOSE_TIP_Z = -11.00;
+    const NOSE_LEN = NOSE_START_Z - NOSE_TIP_Z; // 9.00 m
 
     function getNoseProfileAt(z) {
-        if (z >= -2.0) return { rx: 3.10, yc: 5.20, ry: 3.10 };
-        if (z <= -18.3) return { rx: 0.00, yc: 4.22, ry: 0.00 };
-        for (let i = 0; i < noseStations.length - 1; i++) {
-            const s0 = noseStations[i];
-            const s1 = noseStations[i + 1];
-            if (z <= s0.z && z >= s1.z) {
-                const frac = (z - s0.z) / (s1.z - s0.z);
-                const t = frac * frac * (3 - 2 * frac);
-                return {
-                    rx: s0.rx + (s1.rx - s0.rx) * t,
-                    yc: s0.yc + (s1.yc - s0.yc) * t,
-                    ry: s0.ry + (s1.ry - s0.ry) * t
-                };
-            }
-        }
-        return { rx: 0, yc: 4.22, ry: 0 };
+        if (z >= NOSE_START_Z) return { rx: 3.10, yc: 5.20, ry: 3.10 };
+        if (z <= NOSE_TIP_Z) return { rx: 0.00, yc: 3.55, ry: 0.00 };
+        const s = Math.max(0, Math.min(1, (NOSE_START_Z - z) / NOSE_LEN));
+
+        const rx = 3.10 * Math.sqrt(Math.max(0, 1 - Math.pow(s, 1.85)));
+        const top = 3.55 + 4.75 * Math.sqrt(Math.max(0, 1 - Math.pow(s, 1.65)));
+        const bot = 3.55 - 1.45 * Math.sqrt(Math.max(0, 1 - Math.pow(s, 2.25)));
+
+        return {
+            rx,
+            yc: 0.5 * (top + bot),
+            ry: Math.max(0, 0.5 * (top - bot))
+        };
     }
 
     function getPointOnNose(thetaDeg, z, offset = 0.015) {
@@ -9018,10 +9004,16 @@ function createDetailedCargoPlane() {
         const uvs = [];
 
         const zSamples = [];
-        for (let z = -2.0; z >= -18.0; z -= 0.4) {
-            zSamples.push(Number(z.toFixed(2)));
+        for (let z = -2.0; z > -9.2; z -= 0.35) {
+            zSamples.push(Number(z.toFixed(3)));
         }
-        zSamples.push(-18.3);
+        for (let z = -9.2; z > -10.5; z -= 0.16) {
+            zSamples.push(Number(z.toFixed(3)));
+        }
+        for (let z = -10.5; z > -10.92; z -= 0.06) {
+            zSamples.push(Number(z.toFixed(3)));
+        }
+        [-10.95, -10.975, -10.992, NOSE_TIP_Z].forEach(z => zSamples.push(z));
 
         for (let i = 0; i < zSamples.length; i++) {
             const zCur = zSamples[i];
@@ -9033,7 +9025,7 @@ function createDetailedCargoPlane() {
                 pos.push(px, py, zCur);
 
                 const u = j / RAD;
-                const v = (zCur - (-18.3)) / ((-2.0) - (-18.3));
+                const v = (zCur - NOSE_TIP_Z) / (NOSE_START_Z - NOSE_TIP_Z);
                 uvs.push(u, v);
             }
 
@@ -9048,7 +9040,7 @@ function createDetailedCargoPlane() {
             }
         }
 
-        // Penutup Ujung Apex Hidung di Z = -18.3
+        // Penutup Ujung Apex Radome di Z = -11.00
         const tipOff = (zSamples.length - 1) * RAD;
         for (let j = 1; j < RAD - 1; j++) {
             ind.push(tipOff, tipOff + j + 1, tipOff + j);
@@ -9065,43 +9057,53 @@ function createDetailedCargoPlane() {
         seamlessNoseMesh.receiveShadow = true;
         group.add(seamlessNoseMesh);
 
-        // Garis Sambungan Sekat Radome di Z = -15.8 (Radome Partition Bulkhead Ring)
+        // Garis Halus Sekat Radome di Z = -9.20 (Radome Partition Bulkhead Seam)
+        const radZ = -9.20;
+        const radP = getNoseProfileAt(radZ);
         const radomeSeam = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.162, 1.162, 0.022, 48, 1, true),
-            MAT.engineCore
+            new THREE.CylinderGeometry(radP.rx + 0.004, radP.rx + 0.004, 0.014, 48, 1, true),
+            new THREE.MeshStandardMaterial({ color: 0x64748B, roughness: 0.6 })
         );
         radomeSeam.rotateX(Math.PI / 2);
-        radomeSeam.scale.set(1.0, 1.228 / 1.162, 1.0);
-        radomeSeam.position.set(0, 4.46, -15.8);
+        radomeSeam.scale.set(1.0, (radP.ry + 0.004) / (radP.rx + 0.004), 1.0);
+        radomeSeam.position.set(0, radP.yc, radZ);
         group.add(radomeSeam);
 
         // 4 Pita Penangkal Petir Radome (Lightning Diverter Strips)
         [0, 90, 180, 270].forEach(deg => {
             const rad = deg * Math.PI / 180;
             const pts = [];
-            for (let z = -18.25; z >= -15.8; z += 0.3) {
+            for (let z = -10.94; z <= radZ; z += 0.22) {
                 const p = getNoseProfileAt(z);
                 pts.push(new THREE.Vector3(
-                    (p.rx + 0.012) * Math.sin(rad),
-                    p.yc + (p.ry + 0.012) * Math.cos(rad),
+                    (p.rx + 0.010) * Math.sin(rad),
+                    p.yc + (p.ry + 0.010) * Math.cos(rad),
                     z
                 ));
             }
+            const pEnd = getNoseProfileAt(radZ);
+            pts.push(new THREE.Vector3(
+                (pEnd.rx + 0.010) * Math.sin(rad),
+                pEnd.yc + (pEnd.ry + 0.010) * Math.cos(rad),
+                radZ
+            ));
             const stripGeo = new THREE.BufferGeometry().setFromPoints(pts);
             const stripLine = new THREE.Line(stripGeo, new THREE.LineBasicMaterial({ color: 0x94A3B8, linewidth: 2 }));
             group.add(stripLine);
         });
 
-        // Lubang & Pintu Roda Pendarat Depan (NLG Wheel Well & Doors di Perut Z = -6.5)
-        const nlgBay = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 2.9), MAT.engineCore);
-        nlgBay.position.set(0, 2.15, -6.5);
+        // Lubang & Pintu Roda Pendarat Depan (NLG Wheel Well & Doors di Perut Z = -6.4)
+        const nlgBayProfile = getNoseProfileAt(-6.4);
+        const nlgBellyY = nlgBayProfile.yc - nlgBayProfile.ry;
+        const nlgBay = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 2.7), MAT.engineCore);
+        nlgBay.position.set(0, nlgBellyY + 0.02, -6.4);
         group.add(nlgBay);
 
         // Pintu Kiri & Kanan NLG Terbuka Miring 35 Derajat
         [-0.62, 0.62].forEach(dx => {
             const isLeft = (dx < 0);
-            const door = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.55, 2.7), MAT.planeWhite);
-            door.position.set(dx, 1.95, -6.5);
+            const door = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.55, 2.5), MAT.planeWhite);
+            door.position.set(dx, nlgBellyY - 0.18, -6.4);
             door.rotation.z = isLeft ? 0.61 : -0.61; // 35 derajat keluar
             group.add(door);
         });
@@ -9267,46 +9269,48 @@ function createDetailedCargoPlane() {
 
         [-1, 1].forEach(side => {
             const cx = 512;
-            // 1. Kaca Depan Utama (Front Windshield)
+            // 1. Kaca Depan Utama (Front Windshield — garis alis datar horizontal otentik 777)
             drawCockpitPane([
-                [cx + side * 14, 415],
-                [cx + side * 162, 405],
-                [cx + side * 156, 178],
-                [cx + side * 14, 158]
+                [cx + side * 12, 392],
+                [cx + side * 164, 386],
+                [cx + side * 158, 224],
+                [cx + side * 12, 232]
             ]);
             // 2. Kaca Samping Geser (Direct-Vision Quarter Window)
             drawCockpitPane([
-                [cx + side * 184, 398],
-                [cx + side * 330, 348],
-                [cx + side * 326, 146],
-                [cx + side * 178, 174]
+                [cx + side * 184, 382],
+                [cx + side * 332, 344],
+                [cx + side * 328, 206],
+                [cx + side * 178, 220]
             ]);
             // 3. Kaca Belakang Kokpit (Aft Cockpit Window)
             drawCockpitPane([
-                [cx + side * 350, 338],
-                [cx + side * 476, 286],
-                [cx + side * 484, 162],
-                [cx + side * 346, 142]
+                [cx + side * 352, 338],
+                [cx + side * 476, 294],
+                [cx + side * 484, 212],
+                [cx + side * 348, 204]
             ]);
         });
 
         const winTex = new THREE.CanvasTexture(wc);
         if ('encoding' in winTex && typeof THREE.sRGBEncoding !== 'undefined') winTex.encoding = THREE.sRGBEncoding;
-        const winGeo = buildCurvedPatchGeometry(-56, 56, -12.55, -9.65, 36, 12, 0.032);
+        const winGeo = buildCurvedPatchGeometry(-62, 62, -8.85, -5.65, 44, 16, 0.022);
         const winMat = new THREE.MeshStandardMaterial({
             map: winTex,
             transparent: true,
             alphaTest: 0.25,
             roughness: 0.16,
-            metalness: 0.42
+            metalness: 0.42,
+            polygonOffset: true,
+            polygonOffsetFactor: -1
         });
         const winMesh = new THREE.Mesh(winGeo, winMat);
         group.add(winMesh);
 
         // Sepasang Wiper Kaca Depan yang Menempel Rapi di Kusen Bawah Kaca
         [-1, 1].forEach(side => {
-            const pStart = getPointOnNose(side * 12, -12.18, 0.046);
-            const pEnd = getPointOnNose(side * 3, -12.14, 0.046);
+            const pStart = getPointOnNose(side * 12, -8.02, 0.032);
+            const pEnd = getPointOnNose(side * 3, -7.98, 0.032);
             const wiperPts = [new THREE.Vector3(pStart.x, pStart.y, pStart.z), new THREE.Vector3(pEnd.x, pEnd.y, pEnd.z)];
             const wiperGeo = new THREE.BufferGeometry().setFromPoints(wiperPts);
             const wiperLine = new THREE.Line(wiperGeo, new THREE.LineBasicMaterial({ color: 0x0F172A, linewidth: 2 }));
@@ -9320,10 +9324,10 @@ function createDetailedCargoPlane() {
 
     // 4 Probe Sensor Pitot & AoA di Permukaan Hidung (Surface-Mounted Avionics)
     [
-        { th: -65, z: -13.8 },
-        { th: 65,  z: -13.8 },
-        { th: -62, z: -14.4 },
-        { th: 62,  z: -14.4 }
+        { th: -68, z: -8.55 },
+        { th: 68,  z: -8.55 },
+        { th: -64, z: -9.00 },
+        { th: 64,  z: -9.00 }
     ].forEach(pr => {
         const pt = getPointOnNose(pr.th, pr.z, 0.005);
         const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.12), MAT.metalDark);
@@ -9376,16 +9380,19 @@ function createDetailedCargoPlane() {
         fuseGroup.add(flagRed, flagWhite);
     });
 
-    // Pintu Masuk Kru Pesawat (L1 Crew Entry Door di Sisi Port Z = -6.5 Menempel Rapat)
-    const doorPt = getPointOnNose(-90, -6.5, 0.012);
-    const crewDoor = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.9, 1.1), MAT.metalSilver);
+    // Pintu Masuk Kru Pesawat (L1 Crew Entry Door di Sisi Port Z = -3.4 Menempel Rapat)
+    const doorPt = getPointOnNose(-90, -3.4, 0.014);
+    const crewDoorSeal = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.96, 1.16), MAT.metalDark);
+    crewDoorSeal.position.set(doorPt.x + 0.004, doorPt.y, doorPt.z);
+    crewDoorSeal.rotation.y = -0.05;
+    const crewDoor = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.88, 1.08), MAT.metalSilver);
     crewDoor.position.set(doorPt.x, doorPt.y, doorPt.z);
-    crewDoor.rotation.y = 0.035; // Mengikuti sudut taper bodi hidung
+    crewDoor.rotation.y = -0.05; // Mengikuti sudut flare bodi hidung ke belakang
 
     const crewWindow = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.24), MAT.cockpitGlass);
     crewWindow.position.set(doorPt.x - 0.005, doorPt.y + 0.35, doorPt.z);
-    crewWindow.rotation.y = 0.035;
-    fuseGroup.add(crewDoor, crewWindow);
+    crewWindow.rotation.y = -0.05;
+    fuseGroup.add(crewDoorSeal, crewDoor, crewWindow);
 
     // Registrasi Pesawat Resmi PK-ACF di Lambung Belakang (Aft Fuselage Flanks - Port & Starboard)
     function createAftRegLabelTex() {
@@ -9639,8 +9646,8 @@ function createDetailedCargoPlane() {
     doorBeacon.position.set(-0.56, -3.49, 2.25);
     doorHingeGroup.add(doorEdgeWarning, doorBeacon);
 
-    // Buka ke atas & ke luar sebesar -76 derajat (-Math.PI * 0.42) saat loading, tutup rapat (0) saat terbang
-    doorHingeGroup.rotation.z = -Math.PI * 0.42;
+    // Tertutup rapat (0 rad) saat standby/terbang; terbuka (-Math.PI * 0.42) hanya saat ada kargo masuk ke palka
+    doorHingeGroup.rotation.z = 0;
     cargoHold.add(doorHingeGroup);
     planeCargoDoorHatch = doorHingeGroup;
 
@@ -10123,12 +10130,12 @@ function createDetailedCargoPlane() {
     // ─────────────────────────────────────────────────────────────────────────
     // 8. RODA PENDARAT REALISTIS (AUTHENTIC 6-WHEEL TRIPLE-AXLE BOGIES & NOSE GEAR)
     // ─────────────────────────────────────────────────────────────────────────
-    // Roda Depan (Nose Landing Gear - NLG): 2 Roda di Y = 0
+    // Roda Depan (Nose Landing Gear - NLG): 2 Roda di Y = 0, Z = -6.4
     const nlg = new THREE.Group();
-    nlg.position.set(0, 0, -6.5);
+    nlg.position.set(0, 0, -6.4);
 
-    const nlgStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 4.3, 16), MAT.metalSilver);
-    nlgStrut.position.y = 2.15;
+    const nlgStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 4.1, 16), MAT.metalSilver);
+    nlgStrut.position.y = 2.05;
     nlg.add(nlgStrut);
 
     // Lampu Sorot Taxi & Takeoff Depan (Dual High-Intensity Lights)
@@ -10227,7 +10234,7 @@ function createDetailedCargoPlane() {
     const CONE_COORDS = [
         [-9.8, 10.5], [9.8, 10.5],
         [-27.6, 24.5], [27.6, 24.5],
-        [0, -17.5]
+        [0, -11.8]
     ];
     CONE_COORDS.forEach(([cx, cz]) => {
         const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.8, 14), new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.5 }));
@@ -10237,10 +10244,10 @@ function createDetailedCargoPlane() {
         planeStandPropsGroup.add(cone, coneStripe);
     });
 
-    // Wheel Chocks Karet Ganjal Roda Nose Gear
+    // Wheel Chocks Karet Ganjal Roda Nose Gear (Z = -6.4)
     [-0.55, 0.55].forEach(cwz => {
         const chock = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.22), MAT.yellowSafety);
-        chock.position.set(0, 0.08, -6.5 + cwz);
+        chock.position.set(0, 0.08, -6.4 + cwz);
         planeStandPropsGroup.add(chock);
     });
     airsideGroup.add(planeStandPropsGroup);
@@ -10267,18 +10274,18 @@ airsideGroup.add(loadingLabel);
 
 
 
-// Garis Berhenti Roda Depan (Nose Wheel Stop Line di Z = -16.0)
+// Garis Berhenti Roda Depan (Nose Wheel Stop Line di Z = -11.6)
 const stopLine = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.02, 0.35), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
-stopLine.position.set(74.0, 0.025, -16.0);
+stopLine.position.set(74.0, 0.025, -11.6);
 airsideGroup.add(stopLine);
 
 // Kotak Zona Merah Batas Keselamatan Pesawat (Aircraft Safety Clearance Envelope)
 const envelopePts = [
-    new THREE.Vector3(45.0, 0.025, -18.0),
-    new THREE.Vector3(103.0, 0.025, -18.0),
+    new THREE.Vector3(45.0, 0.025, -12.8),
+    new THREE.Vector3(103.0, 0.025, -12.8),
     new THREE.Vector3(103.0, 0.025, 48.0),
     new THREE.Vector3(45.0, 0.025, 48.0),
-    new THREE.Vector3(45.0, 0.025, -18.0)
+    new THREE.Vector3(45.0, 0.025, -12.8)
 ];
 const envLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(envelopePts), new THREE.LineBasicMaterial({ color: 0xEF4444 }));
 airsideGroup.add(envLine);
@@ -10297,7 +10304,7 @@ airsideGroup.add(envLine);
 
 
 airsideGroup.add(makeTarmacText("NOSE WHEEL STOP", 6.0, 2.0, "#EF4444"));
-airsideGroup.children[airsideGroup.children.length - 1].position.set(74.0, 0.025, -17.2);
+airsideGroup.children[airsideGroup.children.length - 1].position.set(74.0, 0.025, -12.4);
 
 airsideGroup.add(makeTarmacText("INJOURNEY CARGO APRON", 10.0, 2.5, "#1E4E79"));
 airsideGroup.children[airsideGroup.children.length - 1].position.set(74.0, 0.025, 6.0);
@@ -10431,7 +10438,7 @@ function createApronGroundSafetyEquipment() {
 
     // 1. PETUGAS MARSHALLER LAPANGAN (3D FIGURE DENGAN ROMPI REFLEKTIF & TONGKAT MARSHALLING)
     const marshalGroup = new THREE.Group();
-    marshalGroup.position.set(74.0, 0, -13.8);
+    marshalGroup.position.set(74.0, 0, -13.4);
     apronMarshalGroup = marshalGroup;
 
     const vestMat = new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.3 });
@@ -10501,7 +10508,7 @@ function createApronGroundSafetyEquipment() {
     [
         [61.0, 1.0], [63.5, 7.0],
         [84.5, 1.0], [87.0, 7.0],
-        [72.5, -16.0], [75.5, -16.0],
+        [72.5, -12.0], [75.5, -12.0],
         [44.0, 16.0], [104.0, 16.0]
     ].forEach(([cx, cz]) => {
         gseGroup.add(createSafetyCone(cx, cz));
@@ -12736,7 +12743,7 @@ function resetLiveSimulation(fullReset = true) {
     airsideShutter.position.y = 2.1;
     if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
     if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
-    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = (fullReset ? 0 : -Math.PI * 0.42);
+    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0;
 
     redAlarmStrobe.intensity = 0;
     xrayScanLight.intensity = 0;
@@ -12757,7 +12764,10 @@ function resetLiveSimulation(fullReset = true) {
         telemXReset.className = 'font-black text-amber-300 font-mono text-xs';
     }
     const tDoor = document.getElementById('telemetry-door');
-    if (tDoor) tDoor.textContent = 'STANDBY';
+    if (tDoor) {
+        tDoor.textContent = `DOOR CLOSED (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
+        tDoor.className = 'font-black text-slate-300 font-mono text-xs';
+    }
     const tEl = document.getElementById('telemetry-elevator');
     if (tEl) tEl.textContent = '0.55 m';
 
@@ -12816,7 +12826,7 @@ function setCameraView(mode) {
     } else if (mode === 'scale') {
         smoothCam(20, 12, -6, 35, 2, 8);
     } else if (mode === 'plane') {
-        smoothCam(41, 17.5, -24, 74, 5.2, 14);
+        smoothCam(41, 17.5, -24, 74, 5.2, 12);
     } else if (mode === 'flight') {
         isCamTransitioning = false;
     } else if (mode === 'toc') {
@@ -12827,6 +12837,21 @@ function setCameraView(mode) {
 // ─────────────────────────────────────────────────────────────────────────────
 // SISTEM MUATAN PALKA BOEING 777F (6 SLOT ULD) & ANIMASI LEPAS LANDAS PENUH
 // ─────────────────────────────────────────────────────────────────────────────
+function isCargoActivelyLoadingIntoAircraft() {
+    if (typeof liveJobs === 'undefined' || !Array.isArray(liveJobs)) return false;
+    return liveJobs.some(j =>
+        !j.finished &&
+        !j.overloadHold &&
+        !j.overloadRejected &&
+        !j.isReturning &&
+        j.phase === 6 &&
+        j.progress >= 0.17 &&
+        j.cargoRig &&
+        j.cargoRig.group &&
+        j.cargoRig.group.visible
+    );
+}
+
 function renderPlaneLoadHud() {
     const cnt = planeLoadedItems.length;
     const pct = Math.min(100, Math.round((cnt / PLANE_MAX_SLOTS) * 100));
@@ -13018,18 +13043,24 @@ function hydrateAircraftHoldFromServer(holdState, isInitialHydration = false) {
         addSimLog(`✈️ [PALKA PERSISTEN] Dipulihkan ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} slot ULD di ${activeAircraftFlightNum} (${Math.round(holdState.total_weight_kg || 0)} kg) dari Database.`);
     }
 
+    const activelyLoading = isCargoActivelyLoadingIntoAircraft();
     const tDoor = document.getElementById('telemetry-door');
     if (tDoor && planeFlightState === 'LOADING') {
         if (planeLoadedItems.length >= PLANE_MAX_SLOTS) {
             tDoor.textContent = `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`;
             tDoor.className = 'font-black text-emerald-400 font-mono';
-        } else {
-            tDoor.textContent = `HOLD OPEN (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
-            tDoor.className = 'font-black text-sky-300 font-mono';
+        } else if (!activelyLoading) {
+            const doorClosed = !planeCargoDoorHatch || Math.abs(planeCargoDoorHatch.rotation.z) < 0.02;
+            tDoor.textContent = doorClosed
+                ? `DOOR CLOSED (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`
+                : `CLOSING (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
+            tDoor.className = doorClosed
+                ? 'font-black text-slate-300 font-mono'
+                : 'font-black text-amber-300 font-mono';
         }
     }
-    if (planeCargoDoorHatch && planeFlightState === 'LOADING') {
-        planeCargoDoorHatch.rotation.z = (planeLoadedItems.length >= PLANE_MAX_SLOTS) ? 0 : -Math.PI * 0.42;
+    if (planeCargoDoorHatch && planeFlightState === 'LOADING' && planeLoadedItems.length >= PLANE_MAX_SLOTS && !activelyLoading) {
+        planeCargoDoorHatch.rotation.z = 0;
     }
 
     renderPlaneLoadHud();
@@ -13274,13 +13305,13 @@ function resetAircraftForNextFlight(silent = false) {
     if (highLoaderGroup) highLoaderGroup.position.set(63, 0, 8);
     if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
     if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
-    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = -Math.PI * 0.42;
+    if (planeCargoDoorHatch) planeCargoDoorHatch.rotation.z = 0;
     if (planeStandPropsGroup) planeStandPropsGroup.visible = true;
-    if (apronMarshalGroup) apronMarshalGroup.position.set(74.0, 0, -13.8);
+    if (apronMarshalGroup) apronMarshalGroup.position.set(74.0, 0, -13.4);
     const tDoor = document.getElementById('telemetry-door');
     if (tDoor) {
-        tDoor.textContent = 'HOLD OPEN (0/6)';
-        tDoor.className = 'font-black text-sky-300 font-mono';
+        tDoor.textContent = 'DOOR CLOSED (0/6)';
+        tDoor.className = 'font-black text-slate-300 font-mono';
     }
     if (!silent) {
         fetch('api/simulate.php', {
@@ -13355,8 +13386,10 @@ function updateAircraftFlightState(dt) {
         planeFlightTimer += dt;
         const u = Math.min(1.0, planeFlightTimer / 2.2);
         const smoothU = easeInOutCubic(u);
-        if (planeCargoDoorHatch) {
-            planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(-Math.PI * 0.42, 0, smoothU);
+        if (planeCargoDoorHatch && planeCargoDoorHatch.rotation.z < 0) {
+            planeCargoDoorHatch.rotation.z = Math.abs(planeCargoDoorHatch.rotation.z) < 0.005
+                ? 0
+                : THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, 0, Math.min(1, dt * 4.5));
         }
         if (hlElevatorGroup) {
             const elevY = THREE.MathUtils.lerp(hlElevatorGroup.position.y, 0.55, Math.min(1, dt * 4.5));
@@ -13379,8 +13412,9 @@ function updateAircraftFlightState(dt) {
 
         const tDoor = document.getElementById('telemetry-door');
         if (tDoor) {
-            tDoor.textContent = 'CLOSING (' + Math.round(u * 100) + '%)';
-            tDoor.className = 'font-black text-amber-300 font-mono';
+            const locked = !planeCargoDoorHatch || Math.abs(planeCargoDoorHatch.rotation.z) < 0.02;
+            tDoor.textContent = locked ? `DOOR LOCKED (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})` : 'CLOSING (' + Math.round(u * 100) + '%)';
+            tDoor.className = locked ? 'font-black text-emerald-400 font-mono' : 'font-black text-amber-300 font-mono';
         }
 
         if (u >= 1.0) {
@@ -14404,15 +14438,33 @@ function updateGateAndTerminalSignals() {
         resetDiverters();
     }
 
-    const anyLoading = liveJobs.some(j => !j.finished && j.phase === 6);
+    const anyLoading = isCargoActivelyLoadingIntoAircraft();
     if (!anyLoading) {
         if (hlElevatorGroup && hlElevatorGroup.position.y > 0.56) {
             const nextY = THREE.MathUtils.lerp(hlElevatorGroup.position.y, 0.55, 0.08);
             hlElevatorGroup.position.y = nextY;
             if (updateHighLoaderScissors) updateHighLoaderScissors(nextY);
         }
-        if (planeCargoDoorHatch && planeCargoDoorHatch.rotation.z < -0.02) {
-            planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, 0, 0.08);
+        if (planeCargoDoorHatch && planeCargoDoorHatch.rotation.z < 0) {
+            planeCargoDoorHatch.rotation.z = Math.abs(planeCargoDoorHatch.rotation.z) < 0.005
+                ? 0
+                : THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, 0, 0.08);
+        }
+        if (planeFlightState === 'LOADING') {
+            const tDoorIdle = document.getElementById('telemetry-door');
+            if (tDoorIdle) {
+                const doorClosed = !planeCargoDoorHatch || Math.abs(planeCargoDoorHatch.rotation.z) < 0.02;
+                if (planeLoadedItems.length >= PLANE_MAX_SLOTS) {
+                    tDoorIdle.textContent = `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`;
+                    tDoorIdle.className = 'font-black text-emerald-400 font-mono';
+                } else if (doorClosed) {
+                    tDoorIdle.textContent = `DOOR CLOSED (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
+                    tDoorIdle.className = 'font-black text-slate-300 font-mono';
+                } else {
+                    tDoorIdle.textContent = `CLOSING (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`;
+                    tDoorIdle.className = 'font-black text-amber-300 font-mono';
+                }
+            }
         }
         if (airsideShutter && airsideShutter.position.y > 2.15) {
             airsideShutter.position.y = THREE.MathUtils.lerp(airsideShutter.position.y, 2.1, 0.06);
@@ -15197,10 +15249,11 @@ function updateSingleJobTick(job, dt, focusedId) {
                 }
                 return;
             }
-            if (planeCargoDoorHatch) {
+            if (job.progress >= 0.17 && planeCargoDoorHatch) {
                 planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, -Math.PI * 0.42, Math.min(1, dt * 6.0));
                 if (tDoor) {
-                    tDoor.textContent = 'HOLD OPEN (' + Math.round(subT * 100) + '%)';
+                    const openPct = Math.min(100, Math.round(((job.progress - 0.17) / 0.11) * 100));
+                    tDoor.textContent = 'HOLD OPEN (' + openPct + '%)';
                     tDoor.className = 'font-black text-amber-300 font-mono';
                 }
             }
@@ -15254,14 +15307,27 @@ function updateSingleJobTick(job, dt, focusedId) {
             if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
             if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
             const stillLoadingMore = (planeLoadedItems.length < PLANE_MAX_SLOTS);
-            if (planeCargoDoorHatch) {
-                planeCargoDoorHatch.rotation.z = stillLoadingMore ? -Math.PI * 0.42 : 0;
+            const anotherActiveLoading = liveJobs.some(o =>
+                o.id !== job.id &&
+                !o.finished &&
+                !o.overloadHold &&
+                !o.overloadRejected &&
+                !o.isReturning &&
+                o.phase === 6 &&
+                o.progress >= 0.17
+            );
+            if (planeCargoDoorHatch && !stillLoadingMore && !anotherActiveLoading) {
+                planeCargoDoorHatch.rotation.z = 0;
             }
             if (tDoor) {
-                tDoor.textContent = stillLoadingMore
-                    ? `LOADED ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} ULD`
-                    : `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`;
-                tDoor.className = 'font-black text-emerald-400 font-mono';
+                tDoor.textContent = !stillLoadingMore
+                    ? `FULL (${PLANE_MAX_SLOTS}/${PLANE_MAX_SLOTS})`
+                    : (anotherActiveLoading
+                        ? `LOADED ${planeLoadedItems.length}/${PLANE_MAX_SLOTS} ULD`
+                        : `CLOSING (${planeLoadedItems.length}/${PLANE_MAX_SLOTS})`);
+                tDoor.className = !stillLoadingMore || anotherActiveLoading
+                    ? 'font-black text-emerald-400 font-mono'
+                    : 'font-black text-amber-300 font-mono';
             }
             if (stillLoadingMore) {
                 playSound('pass');
