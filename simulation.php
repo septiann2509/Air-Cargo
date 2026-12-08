@@ -1729,6 +1729,42 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         </div>
 
+                        <!-- Banner Kargo Ditolak & Diretur ke Truk (Berhenti di Tahap Penolakan) -->
+                        <div id="lb-returned-completed-banner" class="hidden mb-4 p-3.5 rounded-xl bg-orange-50 border border-orange-300 text-orange-950 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+                            <div class="flex items-start gap-2.5 text-xs">
+                                <span class="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-truck-arrow-right"></i></span>
+                                <div>
+                                    <strong id="lb-returned-title" class="block text-orange-950">DITOLAK &amp; DIKEMBALIKAN KE TRUK (ALUR KARGO SELESAI)</strong>
+                                    <span id="lb-returned-detail" class="text-[11px] text-orange-800 block mt-0.5">Kargo berhenti di titik penolakan dan tidak dapat dilanjutkan ke pesawat.</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="openReturnedCargoLiveReplay(true)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer" title="Khusus kargo gagal: tonton visualisasi 3D hingga titik penolakan & retur ke truk">
+                                    <i class="fa-solid fa-film text-amber-200"></i>
+                                    <span>Lihat Simulasi Live Retur</span>
+                                </button>
+                                <button type="button" onclick="switchToNextPendingTruck()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-forward"></i>
+                                    <span>Lanjut Verifikasi Truk Berikutnya</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Banner Overload ULD: Opsi Retur Kargo ke Truk -->
+                        <div id="lb-overload-return-banner" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+                            <div class="flex items-start gap-2.5 text-xs">
+                                <span class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center text-sm shadow-sm flex-shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                                <div>
+                                    <strong class="block text-rose-900">TAHAP 6 OVERLOAD ULD &mdash; TIDAK LAYAK MUAT PESAWAT</strong>
+                                    <span id="lb-overload-return-detail" class="text-[11px] text-rose-800 block mt-0.5">Bobot melebihi kapasitas kontainer ULD pada evaluasi Build-Up ULD (Tahap 6). Hentikan proses &amp; kembalikan barang via Karantina 3B ke truk pengangkut.</span>
+                                </div>
+                            </div>
+                            <button id="lb-btn-reject-return" type="button" onclick="triggerStage5Or6Return()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-truck-arrow-right text-amber-300"></i>
+                                <span>Tolak &amp; Kembalikan ke Truk</span>
+                            </button>
+                        </div>
+
                         <!-- Banner Siap Masuk Tahap 7 (Ditampilkan saat Tahap 6 selesai ALLOCATED / LOADED) -->
                         <div id="lb-stage6-ready-banner" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap items-center justify-between gap-2 shadow-sm">
                             <div class="flex items-center gap-2.5 text-xs">
@@ -1747,11 +1783,11 @@ include __DIR__ . '/includes/header.php';
                         <!-- Interactive Action Triggers STRICTLY for Stages 5 & 6 -->
                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <button onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#BAE9F4] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="lb-btn-weigh-stage5" onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#BAE9F4] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-robot mr-1.5"></i>
                                     <span>Timbang Otomatis AI Loadmaster (Tahap 5)</span>
                                 </button>
-                                <button onclick="executeStageAction(6, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] hover:text-[#A1D0F7] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="lb-btn-buildup-stage6" onclick="executeStageAction(6, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] hover:text-[#A1D0F7] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-boxes-packing mr-1.5"></i>
                                     <span>Konsolidasi ULD &amp; Weight Balance (Tahap 6)</span>
                                 </button>
@@ -1760,7 +1796,7 @@ include __DIR__ . '/includes/header.php';
                                     <span>Buka Flight Dispatch (Tahap 7)</span>
                                 </button>
                             </div>
-                            <button onclick="openToleranceTestModal()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-[11px] font-bold border border-gray-200 hover:border-amber-300 transition-all flex items-center cursor-pointer" title="Opsional: Mode penguji untuk mensimulasikan kasus deviasi >5% atau overload ULD">
+                            <button id="lb-btn-tolerance-test" onclick="openToleranceTestModal()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-[11px] font-bold border border-gray-200 hover:border-amber-300 transition-all flex items-center cursor-pointer" title="Opsional: Mode penguji untuk mensimulasikan kasus deviasi >5% atau overload ULD">
                                 <i class="fa-solid fa-flask mr-1.5 text-amber-600"></i>
                                 <span>Mode Uji Skenario</span>
                             </button>

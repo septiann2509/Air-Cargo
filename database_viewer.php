@@ -105,6 +105,10 @@ include __DIR__ . '/includes/header.php';
             <input type="text" id="tableSearchInput" onkeyup="handleSearch(event)" placeholder="Cari dalam tabel `<?= htmlspecialchars($activeTable) ?>`..." class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs text-[#0F2942] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#A1D0F7] focus:border-[#A1D0F7] font-medium shadow-inner">
         </div>
         <div class="flex items-center space-x-2.5 text-xs w-full sm:w-auto justify-between sm:justify-end flex-wrap gap-y-2">
+            <button type="button" id="bulkDeleteBtn" onclick="deleteSelectedRows()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 shadow-sm transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-trash-can"></i>
+                <span id="bulkDeleteLabel">Hapus Terpilih (0)</span>
+            </button>
             <button type="button" id="liveSyncToggleBtn" onclick="toggleDbLiveSync()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer hover:bg-emerald-100 transition-colors" title="Klik untuk aktif/nonaktifkan auto-refresh database setiap 3 detik">
                 <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                 <span id="liveSyncLabel">LIVE SYNC: ON (3s)</span>
@@ -162,8 +166,20 @@ include __DIR__ . '/includes/header.php';
 <script>
     let currentTable = <?= json_encode((string)$activeTable, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     let loadedRows = [];
+    let protectedRowIds = new Set();
+    let selectedRowIds = new Set();
     let dbLiveSyncEnabled = true;
     let dbLiveSyncTimer = null;
+    let dbBroadcastChannel = null;
+
+    function escapeHtmlAttr(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
         loadTableData();
@@ -175,9 +191,9 @@ include __DIR__ . '/includes/header.php';
         }, 3000);
 
         try {
-            const dbCh = new BroadcastChannel('aircargo_live_sim');
-            dbCh.onmessage = (evt) => {
-                if (dbLiveSyncEnabled && (evt?.data?.type === 'DB_STAGE_UPDATED' || evt?.data?.type === 'NEW_CARGO')) {
+            dbBroadcastChannel = new BroadcastChannel('aircargo_live_sim');
+            dbBroadcastChannel.onmessage = (evt) => {
+                if (dbLiveSyncEnabled && ['DB_STAGE_UPDATED', 'NEW_CARGO', 'DB_ROWS_DELETED'].includes(evt?.data?.type)) {
                     const q = document.getElementById('tableSearchInput')?.value || '';
                     loadTableData(q, true);
                 }
@@ -224,6 +240,9 @@ include __DIR__ . '/includes/header.php';
     }
 
     function loadTableData(search = '', silent = false) {
+        if (silent && typeof Swal !== 'undefined' && Swal.isVisible()) {
+            return;
+        }
         const wrapper = document.getElementById('tableDataWrapper');
         if (!silent) {
             wrapper.innerHTML = `
@@ -238,19 +257,238 @@ include __DIR__ . '/includes/header.php';
             .then(r => r.json())
             .then(res => {
                 if (res.success) {
-                    loadedRows = res.rows;
-                    renderTableHTML(res.columns, res.rows);
+                    loadedRows = Array.isArray(res.rows) ? res.rows : [];
+                    protectedRowIds = new Set((res.protected_ids || []).map(v => String(v)));
+                    const activeIdSet = new Set(loadedRows.map(r => String(r.id ?? '')));
+                    selectedRowIds = new Set([...selectedRowIds].filter(id => activeIdSet.has(id) && !protectedRowIds.has(id)));
+                    renderTableHTML(res.columns, loadedRows);
+                    updateBulkDeleteButtonState();
                     const nowStr = new Date().toTimeString().split(' ')[0];
                     document.getElementById('rowCountLabel').textContent = `Total: ${res.total_rows} baris · Sync ${nowStr}`;
                 } else {
-                    wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">${res.message}</div>`;
+                    wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">${escapeHtmlAttr(res.message)}</div>`;
                 }
             })
             .catch(err => {
                 if (!silent) {
-                    wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">Gagal mengambil data: ${err}</div>`;
+                    wrapper.innerHTML = `<div class="p-8 text-center text-rose-500 text-xs font-bold">Gagal mengambil data: ${escapeHtmlAttr(err)}</div>`;
                 }
             });
+    }
+
+    function updateBulkDeleteButtonState() {
+        const bulkBtn = document.getElementById('bulkDeleteBtn');
+        const bulkLbl = document.getElementById('bulkDeleteLabel');
+        const cnt = selectedRowIds.size;
+        if (bulkBtn) {
+            bulkBtn.classList.toggle('hidden', cnt === 0);
+        }
+        if (bulkLbl) {
+            bulkLbl.textContent = `Hapus Terpilih (${cnt})`;
+        }
+        const selAllCb = document.getElementById('selectAllRowsCb');
+        if (selAllCb) {
+            const selectableRows = loadedRows.filter(r => r.id != null && !protectedRowIds.has(String(r.id)));
+            selAllCb.checked = selectableRows.length > 0 && selectableRows.every(r => selectedRowIds.has(String(r.id)));
+        }
+    }
+
+    function toggleSelectAllRows(masterCb) {
+        const checked = !!masterCb.checked;
+        loadedRows.forEach(r => {
+            if (r.id == null) return;
+            const sid = String(r.id);
+            if (protectedRowIds.has(sid)) return;
+            if (checked) selectedRowIds.add(sid);
+            else selectedRowIds.delete(sid);
+        });
+        document.querySelectorAll('.db-row-cb').forEach(cb => {
+            if (!cb.disabled) cb.checked = checked;
+        });
+        updateBulkDeleteButtonState();
+    }
+
+    function toggleRowSelection(checkboxEl) {
+        const sid = String(checkboxEl.getAttribute('data-row-id') || '');
+        if (!sid || protectedRowIds.has(sid)) return;
+        if (checkboxEl.checked) selectedRowIds.add(sid);
+        else selectedRowIds.delete(sid);
+        updateBulkDeleteButtonState();
+    }
+
+    function deleteSelectedRows() {
+        const ids = Array.from(selectedRowIds);
+        if (!ids.length) return;
+        confirmDeleteRows(ids);
+    }
+
+    function confirmDeleteSingleRow(btnEl) {
+        const sid = String(btnEl.getAttribute('data-row-id') || '');
+        if (!sid) return;
+        confirmDeleteRows([sid]);
+    }
+
+    function confirmDeleteRows(ids) {
+        if (!Array.isArray(ids) || !ids.length) return;
+        const count = ids.length;
+        const sampleRows = loadedRows.filter(r => ids.includes(String(r.id ?? '')));
+        const sampleText = sampleRows.slice(0, 3).map(r => {
+            const label = r.awb_number || r.truck_plate || r.uld_code || r.flight_number || r.username || r.action || r.id;
+            return `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10.5px] font-bold text-[#0F2942]">${escapeHtmlAttr(label)}</span>`;
+        }).join(' ');
+        const extraMore = count > 3 ? ` <span class="text-slate-500 text-[10.5px]">+${count - 3} lainnya</span>` : '';
+
+        let hintText = 'Baris terpilih pada tabel ini akan dihapus dari database live.';
+        let extraCheckboxHtml = '';
+        if (currentTable === 'cargo_shipments') {
+            hintText = 'Penghapusan kargo bersifat berantai: log AVSEC, timbangan, audit AI, scan logs, dan slot palka pesawat (jika ada) ikut dibersihkan, serta kapasitas ULD dihitung ulang.';
+            extraCheckboxHtml = `
+                <label class="mt-2.5 flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 cursor-pointer">
+                    <input type="checkbox" id="swal-delete-truck-cb" checked class="mt-0.5 rounded border-amber-400 text-rose-600 focus:ring-rose-500">
+                    <span><strong>Sekalian hapus data truk pengangkut (<code>truck_arrivals</code>)</strong> bila truk tersebut tidak membawa kargo lain.</span>
+                </label>
+            `;
+        } else if (currentTable === 'aircraft_hold_slots') {
+            hintText = 'Menghapus slot palka pesawat akan mengosongkan posisi ULD pada pesawat Boeing 777F di Simulasi Live dan mengembalikan status kargo terkait ke Tahap 6 (ALLOCATED).';
+        } else if (currentTable === 'security_checks' || currentTable === 'weight_records') {
+            hintText = 'Menghapus catatan pemeriksaan/penimbangan akan menyinkronkan ulang status kargo terkait bila masih berada pada tahap pemeriksaan tsb.';
+        } else if (currentTable === 'uld_containers' || currentTable === 'flight_manifests') {
+            hintText = 'Baris yang masih memiliki kargo atau slot pesawat aktif tidak dapat dihapus demi mencegah error pada Tahap 6 & Input Kargo.';
+        } else if (currentTable === 'truck_arrivals') {
+            hintText = 'Jika truk ini masih terhubung dengan kargo aktif, sistem akan meminta pilihan apakah kargo terkait ikut dihapus atau hanya dilepas relasinya.';
+        }
+
+        Swal.fire({
+            title: count === 1 ? 'Hapus 1 Baris Data?' : `Hapus ${count} Baris Data?`,
+            width: '520px',
+            html: `
+                <div class="text-left text-xs space-y-2.5 mt-1">
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1.5">
+                        <div class="font-bold"><i class="fa-solid fa-trash-can mr-1.5 text-rose-600"></i> Tabel: <code>${escapeHtmlAttr(currentTable)}</code></div>
+                        <div class="flex flex-wrap gap-1">${sampleText}${extraMore}</div>
+                    </div>
+                    <p class="text-[11.5px] text-slate-600 leading-relaxed">${hintText}</p>
+                    ${extraCheckboxHtml}
+                </div>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: count === 1 ? 'Ya, Hapus Data' : `Ya, Hapus (${count}) Data`,
+            cancelButtonText: 'Batal',
+            background: '#ffffff',
+            color: '#0F2942',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+            preConfirm: () => ({
+                deleteTruck: !!document.getElementById('swal-delete-truck-cb')?.checked
+            })
+        }).then((swRes) => {
+            if (!swRes.isConfirmed) return;
+            executeDeleteRowsRequest(ids, { delete_truck: !!swRes.value?.deleteTruck, truck_mode: 'auto' });
+        });
+    }
+
+    function executeDeleteRowsRequest(ids, opts = {}) {
+        Swal.fire({
+            title: 'Menghapus Data...',
+            text: 'Menjaga konsistensi relasi database & simulasi live...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); },
+            background: '#ffffff',
+            color: '#0F2942',
+            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+        });
+
+        fetch('api/tables.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'delete',
+                table: currentTable,
+                ids: ids,
+                delete_truck: !!opts.delete_truck,
+                truck_mode: opts.truck_mode || 'auto'
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.needs_confirmation && currentTable === 'truck_arrivals') {
+                Swal.fire({
+                    title: 'Truk Terhubung dengan Kargo',
+                    html: `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtmlAttr(res.message)}</p>`,
+                    icon: 'question',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonColor: '#e11d48',
+                    denyButtonColor: '#1E4E79',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Hapus Truk & Kargonya',
+                    denyButtonText: 'Hapus Truk Saja (Lepas Relasi)',
+                    cancelButtonText: 'Batal',
+                    background: '#ffffff',
+                    color: '#0F2942',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                }).then(choice => {
+                    if (choice.isConfirmed) {
+                        executeDeleteRowsRequest(ids, { ...opts, truck_mode: 'cascade' });
+                    } else if (choice.isDenied) {
+                        executeDeleteRowsRequest(ids, { ...opts, truck_mode: 'unlink' });
+                    }
+                });
+                return;
+            }
+
+            if (!res.success) {
+                Swal.fire({
+                    title: 'Tidak Dapat Dihapus',
+                    text: res.message || 'Gagal menghapus baris terpilih.',
+                    icon: 'warning',
+                    confirmButtonColor: '#1E4E79',
+                    background: '#ffffff',
+                    color: '#0F2942',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                });
+                return;
+            }
+
+            ids.forEach(id => selectedRowIds.delete(String(id)));
+            try {
+                if (dbBroadcastChannel) {
+                    dbBroadcastChannel.postMessage({
+                        type: 'DB_ROWS_DELETED',
+                        table: currentTable,
+                        ids: ids,
+                        affected_cargo_ids: res.affected_cargo_ids || []
+                    });
+                }
+                localStorage.setItem('aircargo_db_updated', String(Date.now()));
+            } catch (e) {}
+
+            loadTableData(document.getElementById('tableSearchInput')?.value || '');
+            Swal.fire({
+                title: 'Berhasil Dihapus',
+                text: res.message || 'Data berhasil dihapus dan simulasi disinkronkan.',
+                icon: 'success',
+                confirmButtonColor: '#1E4E79',
+                timer: 2200,
+                timerProgressBar: true,
+                background: '#ffffff',
+                color: '#0F2942',
+                customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+            });
+        })
+        .catch(err => {
+            Swal.fire({
+                title: 'Error',
+                text: 'Gagal memproses penghapusan: ' + err,
+                icon: 'error',
+                confirmButtonColor: '#e11d48',
+                background: '#ffffff',
+                color: '#0F2942',
+                customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+            });
+        });
     }
 
     function renderTableHTML(columns, rows) {
@@ -267,43 +505,64 @@ include __DIR__ . '/includes/header.php';
 
         const colNames = columns.map(c => c.Field);
         let thead = '<tr class="bg-slate-50/90 text-slate-500 border-b border-gray-200 text-[10.5px] uppercase font-bold tracking-wider">';
+        thead += '<th class="py-3.5 px-3 w-10 text-center"><input type="checkbox" id="selectAllRowsCb" onchange="toggleSelectAllRows(this)" title="Pilih Semua" class="rounded border-gray-300 text-rose-600 focus:ring-rose-500 cursor-pointer"></th>';
         colNames.forEach(col => {
-            thead += `<th class="py-3.5 px-4 font-bold text-[#0F2942]">${col}</th>`;
+            thead += `<th class="py-3.5 px-4 font-bold text-[#0F2942]">${escapeHtmlAttr(col)}</th>`;
         });
-        thead += '</tr>';
+        thead += '<th class="py-3.5 px-4 font-bold text-[#0F2942] text-right">Aksi</th></tr>';
 
         let tbody = '';
         rows.forEach(row => {
-            tbody += '<tr class="hover:bg-sky-50/30 border-b border-gray-100 transition-colors font-mono text-[11.5px]">';
+            const rowId = row.id !== undefined && row.id !== null ? String(row.id) : '';
+            const isProtected = rowId === '' || protectedRowIds.has(rowId);
+            const isChecked = !isProtected && selectedRowIds.has(rowId);
+            const safeRowIdAttr = escapeHtmlAttr(rowId);
+
+            tbody += `<tr class="hover:bg-sky-50/30 border-b border-gray-100 transition-colors font-mono text-[11.5px] ${isChecked ? 'bg-rose-50/40' : ''}">`;
+            tbody += `<td class="py-3 px-3 text-center">
+                <input type="checkbox" class="db-row-cb rounded border-gray-300 text-rose-600 focus:ring-rose-500 ${isProtected ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}" data-row-id="${safeRowIdAttr}" onchange="toggleRowSelection(this)" ${isChecked ? 'checked' : ''} ${isProtected ? 'disabled title="Baris ini dilindungi sistem"' : ''}>
+            </td>`;
+
             colNames.forEach(col => {
                 let val = row[col];
                 if (val === null || val === undefined) {
                     tbody += '<td class="py-3 px-4 text-slate-400 font-sans italic text-[11px]">NULL</td>';
                 } else if (typeof val === 'string' && (val.startsWith('{') || val.startsWith('['))) {
-                    // JSON value: truncated with modal opener
                     const preview = val.length > 35 ? (val.substring(0, 35) + '...') : val;
                     tbody += `
                         <td class="py-3 px-4">
-                            <button onclick="openJsonModal('${col}', ${JSON.stringify(val).replace(/"/g, '&quot;')})" class="text-[#1E4E79] hover:text-[#A1D0F7] underline font-mono text-[10.5px] font-semibold flex items-center gap-1.5 group">
+                            <button onclick="openJsonModal('${escapeHtmlAttr(col)}', ${JSON.stringify(val).replace(/"/g, '&quot;')})" class="text-[#1E4E79] hover:text-[#A1D0F7] underline font-mono text-[10.5px] font-semibold flex items-center gap-1.5 group">
                                 <i class="fa-solid fa-code text-[9px] group-hover:scale-110 transition-transform"></i>
-                                <span>${preview}</span>
+                                <span>${escapeHtmlAttr(preview)}</span>
                             </button>
                         </td>
                     `;
                 } else {
-                    let displayVal = val;
-                    if (val === 'CLEARED' || val === 'LOADED' || val === 'COMPLETED') {
-                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">${val}</span>`;
-                    } else if (val === 'SUSPECT' || val === 'RETURNED_TO_TRUCK') {
-                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-300 animate-pulse">${val}</span>`;
-                    } else if (['REGISTERED', 'SCHEDULED'].includes(val)) {
-                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">${val}</span>`;
-                    } else if (['ARRIVED', 'SCANNED', 'SECURITY_CHECK', 'WEIGHED', 'ALLOCATED', 'UNLOADING'].includes(val)) {
-                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200">${val}</span>`;
+                    const rawStr = String(val);
+                    let displayVal = escapeHtmlAttr(rawStr);
+                    if (rawStr === 'CLEARED' || rawStr === 'LOADED' || rawStr === 'COMPLETED') {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtmlAttr(rawStr)}</span>`;
+                    } else if (rawStr === 'SUSPECT' || rawStr === 'RETURNED_TO_TRUCK') {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-300 animate-pulse">${escapeHtmlAttr(rawStr)}</span>`;
+                    } else if (['REGISTERED', 'SCHEDULED'].includes(rawStr)) {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">${escapeHtmlAttr(rawStr)}</span>`;
+                    } else if (['ARRIVED', 'SCANNED', 'SECURITY_CHECK', 'WEIGHED', 'ALLOCATED', 'UNLOADING'].includes(rawStr)) {
+                        displayVal = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200">${escapeHtmlAttr(rawStr)}</span>`;
                     }
                     tbody += `<td class="py-3 px-4 text-slate-700 max-w-xs truncate">${displayVal}</td>`;
                 }
             });
+
+            tbody += `
+                <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                    ${isProtected
+                        ? '<span class="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-sans font-semibold border border-gray-200" title="Akun aktif dilindungi"><i class="fa-solid fa-lock mr-1"></i> Aktif</span>'
+                        : `<button type="button" data-row-id="${safeRowIdAttr}" onclick="confirmDeleteSingleRow(this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-rose-200 hover:border-rose-300 text-[10.5px] font-sans font-bold shadow-xs transition-all cursor-pointer" title="Hapus baris ini">
+                               <i class="fa-solid fa-trash-can text-[10px]"></i>
+                               <span>Hapus</span>
+                           </button>`}
+                </td>
+            `;
             tbody += '</tr>';
         });
 

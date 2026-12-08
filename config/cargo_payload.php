@@ -377,14 +377,17 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
     // TAHAP 4: Pemeriksaan AVSEC X-Ray
     $isSuspect = ($status === 'SUSPECT');
     $isReturned = ($status === 'RETURNED_TO_TRUCK');
+    $isReturnedAt4 = ($isReturned && $currentStage <= 4);
+    $isReturnedAt5 = ($isReturned && $currentStage === 5);
+    $isReturnedAt6 = ($isReturned && $currentStage >= 6);
     $s4Done = ($currentStage >= 5) || ($status === 'CLEARED');
-    $avsecResultText = ($s4Done && !$isSuspect && !$isReturned) ? 'CLEARED' : ($isSuspect ? 'SUSPECT' : ($isReturned ? 'RETURNED_TO_TRUCK' : 'PENDING_SCREENING'));
+    $avsecResultText = ($s4Done && !$isSuspect && !$isReturnedAt4) ? 'CLEARED' : ($isSuspect ? 'SUSPECT' : ($isReturnedAt4 ? 'RETURNED_TO_TRUCK' : 'PENDING_SCREENING'));
     $stages[4] = [
         "stage_number" => 4,
         "stage_name" => "Pemeriksaan Keamanan X-Ray (AVSEC System)",
         "hardware_layer1" => "Dual-View High-Energy Air Cargo X-Ray Scanner (180x180cm, 320kV)",
         "software_layer3" => "Aviation Security Management System (AVSEC System)",
-        "status" => $isSuspect ? "BLOCKED_SUSPECT" : ($isReturned ? "RETURNED_TO_TRUCK" : ($s4Done ? "COMPLETED" : ($currentStage === 4 ? "CURRENT_ACTIVE" : "PENDING"))),
+        "status" => $isSuspect ? "BLOCKED_SUSPECT" : ($isReturnedAt4 ? "RETURNED_TO_TRUCK" : ($s4Done ? "COMPLETED" : ($currentStage === 4 ? "CURRENT_ACTIVE" : "PENDING"))),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
             "event_type" => "SECURITY_SCREENING_EVALUATION",
@@ -394,14 +397,14 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
             "hardware_telemetry" => $hardwareFeed['avsec_xray'],
             "inspection_result" => $avsecResultText,
             "csd_certificate" => $hardwareFeed['avsec_xray']['csd_certificate'],
-            "rejection_notes" => $isReturned ? ($cargo['avsec_notes'] ?? 'Kargo ditolak AVSEC dan dikembalikan ke truk pengirim') : null,
+            "rejection_notes" => $isReturnedAt4 ? ($cargo['avsec_notes'] ?? 'Kargo ditolak AVSEC dan dikembalikan ke truk pengirim') : null,
             "timestamp" => date('c')
         ],
         "response_payload" => [
             "cargo_payload_id" => $payloadId,
             "status" => $isSuspect ? "403_FORBIDDEN" : "200_OK",
-            "security_clearance" => ($s4Done && !$isSuspect && !$isReturned) ? 'CLEARED' : ($isSuspect ? 'SUSPECT' : ($isReturned ? 'RETURNED_TO_TRUCK' : 'AWAITING_INSPECTION')),
-            "action_required" => $isSuspect ? "HOLD_IN_QUARANTINE_VAULT" : ($isReturned ? "RETURN_CARGO_TO_TRUCK" : "PROCEED_TO_WEIGHING_STATION"),
+            "security_clearance" => ($s4Done && !$isSuspect && !$isReturnedAt4) ? 'CLEARED' : ($isSuspect ? 'SUSPECT' : ($isReturnedAt4 ? 'RETURNED_TO_TRUCK' : 'AWAITING_INSPECTION')),
+            "action_required" => $isSuspect ? "HOLD_IN_QUARANTINE_VAULT" : ($isReturnedAt4 ? "RETURN_CARGO_TO_TRUCK" : "PROCEED_TO_WEIGHING_STATION"),
             "alert_triggered" => $isSuspect
         ]
     ];
@@ -421,7 +424,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         "stage_name" => "Penimbangan Kargo (Smart ULD Weighing Station)",
         "hardware_layer1" => "Smart ULD Floor Scale (15 Ton Capacity, Load Cell IP68)",
         "software_layer3" => "CMS & Modul Integrasi Weight & Balance",
-        "status" => $s5Done ? "COMPLETED" : ($currentStage === 5 ? "CURRENT_ACTIVE" : "PENDING"),
+        "status" => $isReturnedAt5 ? "RETURNED_TO_TRUCK" : ($isReturnedAt4 ? "CANCELLED_RETURNED" : ($s5Done ? "COMPLETED" : ($currentStage === 5 ? "CURRENT_ACTIVE" : "PENDING"))),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
             "event_type" => "CARGO_WEIGHT_ACQUISITION",
@@ -456,7 +459,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
                     "max_uld_gross_weight_kg" => $maxU,
                     "max_aircraft_payload_kg" => $maxAc,
                     "aircraft_type" => "{$acType} ({$fltNo})",
-                    "criteria_status" => ($actualWeight <= $maxNet) ? "APPROVED_FOR_{$uT}_LOADING" : "REQUIRES_PMC_OR_BREAKBULK"
+                    "criteria_status" => ($actualWeight <= $maxNet) ? "APPROVED_FOR_{$uT}_LOADING" : "OVERWEIGHT_REQUIRES_RETURN_OR_PMC"
                 ];
             })(),
             "weighed_at" => date('c')
@@ -464,12 +467,14 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         "response_payload" => [
             "cargo_payload_id" => $payloadId,
             "status" => "200_OK",
-            "message" => $isWithinTolerance 
-                ? "Data berat aktual terverifikasi dalam batas toleransi IATA (±5%). Siap untuk ULD build-up."
-                : "Peringatan: Selisih berat aktual melebihi toleransi IATA (±5%). Dokumen e-AWB diterbitkan amandemen CCA, berat fisik disinkronkan ke Weight & Balance.",
-            "allow_uld_buildup" => true,
-            "criteria_result" => $isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "DISCREPANCY_FLAGGED_PASSED_PHYSICAL",
-            "document_amendment_required" => !$isWithinTolerance
+            "message" => $isReturnedAt5
+                ? "DITOLAK TAHAP 5 (Smart Scale): Kargo dikembalikan ke truk asal karena melebihi batas muat aman."
+                : ($isWithinTolerance 
+                    ? "Data berat aktual terverifikasi dalam batas toleransi IATA (±5%). Siap untuk ULD build-up."
+                    : "Peringatan: Selisih berat aktual melebihi toleransi IATA (±5%). Dokumen e-AWB diterbitkan amandemen CCA, berat fisik disinkronkan ke Weight & Balance."),
+            "allow_uld_buildup" => !$isReturnedAt5 && !$isReturnedAt4,
+            "criteria_result" => $isReturnedAt5 ? "RETURNED_TO_TRUCK" : ($isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "DISCREPANCY_FLAGGED_PASSED_PHYSICAL"),
+            "document_amendment_required" => !$isWithinTolerance && !$isReturnedAt5
         ]
     ];
 
@@ -486,7 +491,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         "stage_name" => "Build-Up ULD, Weight Balance & ETV AS-RS",
         "hardware_layer1" => "Automated ULD Workstation, ETV & AS-RS ULD Rack",
         "software_layer3" => "Weight & Balance + Warehouse Control System (WCS)",
-        "status" => $s6Done ? "COMPLETED" : ($currentStage === 6 ? "CURRENT_ACTIVE" : "PENDING"),
+        "status" => $isReturnedAt6 ? "RETURNED_TO_TRUCK" : (($isReturnedAt4 || $isReturnedAt5) ? "CANCELLED_RETURNED" : ($s6Done ? "COMPLETED" : ($currentStage === 6 ? "CURRENT_ACTIVE" : "PENDING"))),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
             "event_type" => "ULD_CONSOLIDATION_AND_LOAD_PLANNING",
@@ -521,12 +526,14 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         ],
         "response_payload" => [
             "cargo_payload_id" => $payloadId,
-            "status" => $isUldOverload ? "422_OVERLOAD_WARNING" : "200_OK",
-            "message" => $isUldOverload
-                ? "Beban kargo (" . $grossUldWeight . " kg) melebihi batas struktural kontainer {$uldType} ({$maxCapUld} kg). Diperlukan pengalihan ke palet PMC Main Deck!"
-                : "Kargo berhasil dikonsolidasikan ke dalam kontainer ULD " . ($cargo['uld_code'] ?? "AKE-12345-GA") . " (Gross: " . $grossUldWeight . " kg). Posisi ETV & kompartemen terkunci.",
-            "load_position_locked" => !$isUldOverload,
-            "allocated_compartment" => $cargo['compartment'] ?? "AFT-LOWER-1"
+            "status" => $isReturnedAt6 ? "RETURNED_TO_TRUCK" : ($isUldOverload ? "422_OVERLOAD_WARNING" : "200_OK"),
+            "message" => $isReturnedAt6
+                ? "DITOLAK TAHAP 6 (ULD Build-Up): Beban ({$grossUldWeight} kg) melebihi kapasitas kontainer {$uldType} ({$maxCapUld} kg). Kargo dikembalikan ke truk pengirim."
+                : ($isUldOverload
+                    ? "Beban kargo (" . $grossUldWeight . " kg) melebihi batas struktural kontainer {$uldType} ({$maxCapUld} kg). Kargo dapat ditolak & dikembalikan ke truk atau dialihkan ke palet PMC!"
+                    : "Kargo berhasil dikonsolidasikan ke dalam kontainer ULD " . ($cargo['uld_code'] ?? "AKE-12345-GA") . " (Gross: " . $grossUldWeight . " kg). Posisi ETV & kompartemen terkunci."),
+            "load_position_locked" => !$isUldOverload && !$isReturned,
+            "allocated_compartment" => $isReturned ? null : ($cargo['compartment'] ?? "AFT-LOWER-1")
         ]
     ];
 
@@ -551,7 +558,7 @@ function generateIntegratedStagesPayload($cargo, $logsByStage, $hardwareFeed) {
         "stage_name" => "Update Manifes, CEISA 4.0, ERP Billing & Load Pesawat",
         "hardware_layer1" => "Airport Ramp Dolly, Cargo High-Loader, & Cockpit EFB",
         "software_layer3" => "CMS, Airline DCS (Cargo-XML), CEISA 4.0 & ERP Finance",
-        "status" => $s7Done ? "COMPLETED" : ($currentStage === 7 && $status !== 'LOADED' ? "CURRENT_ACTIVE" : "PENDING"),
+        "status" => $isReturned ? "CANCELLED_RETURNED" : ($s7Done ? "COMPLETED" : ($currentStage === 7 && $status !== 'LOADED' ? "CURRENT_ACTIVE" : "PENDING")),
         "request_payload" => [
             "cargo_payload_id" => $payloadId,
             "event_type" => "FLIGHT_MANIFEST_FINALIZATION",
@@ -717,8 +724,24 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
         (string)($cargo['awb_number'] ?? '')
     );
     $batchId = $extraMeta['pre_gate_batch_id'] ?? ($prevMeta['pre_gate_batch_id'] ?? null);
+    $rejectedAtStage = $extraMeta['rejected_at_stage'] ?? ($prevMeta['rejected_at_stage'] ?? (($cargo['status'] === 'RETURNED_TO_TRUCK') ? (int)$cargo['current_stage'] : null));
+    $rejectionReason = $extraMeta['rejection_reason'] ?? ($prevMeta['rejection_reason'] ?? null);
+    $rejectionReceiptNo = $extraMeta['rejection_receipt_no'] ?? ($prevMeta['rejection_receipt_no'] ?? null);
+    $rejectionNote = array_key_exists('rejection_note', $extraMeta)
+        ? $extraMeta['rejection_note']
+        : ($prevMeta['rejection_note'] ?? null);
+    $rejectedAtTime = $extraMeta['rejected_at_time'] ?? ($prevMeta['rejected_at_time'] ?? null);
+    if (($cargo['status'] ?? '') !== 'RETURNED_TO_TRUCK') {
+        $rejectedAtStage = null;
+        $rejectionReason = null;
+        $rejectionReceiptNo = null;
+        $rejectionNote = null;
+        $rejectedAtTime = null;
+    }
     $isPreGatePhase = ((int)($cargo['current_stage'] ?? 1) === 1 && ($cargo['status'] ?? 'REGISTERED') === 'REGISTERED');
-    $preGateStatus = $isPreGatePhase ? 'PRE_GATE_SCHEDULED' : 'IN_TERMINAL_FLOW';
+    $preGateStatus = ($cargo['status'] === 'RETURNED_TO_TRUCK')
+        ? 'RETURNED_TO_TRUCK_CLOSED'
+        : ($isPreGatePhase ? 'PRE_GATE_SCHEDULED' : 'IN_TERMINAL_FLOW');
 
     // Ambil log transaksi yang ada
     $logStmt = $db->prepare("SELECT * FROM scan_logs WHERE cargo_id = ? ORDER BY stage ASC, timestamp ASC");
@@ -764,6 +787,11 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "selected_aircraft_type" => $cargo['aircraft_type'] ?? null,
             "selected_flight_origin" => $cargo['flight_origin'] ?? null,
             "selected_flight_destination" => $cargo['flight_destination'] ?? null,
+            "rejected_at_stage" => $rejectedAtStage,
+            "rejection_reason" => $rejectionReason,
+            "rejection_receipt_no" => $rejectionReceiptNo,
+            "rejection_note" => $rejectionNote,
+            "rejected_at_time" => $rejectedAtTime,
             "last_synced_at" => date('c')
         ],
         "cargo_identity" => [
@@ -798,10 +826,16 @@ function generateMasterCargoPayload($db, $cargoId, $preAlertXray = null, $extraM
             "current_stage" => (int)$cargo['current_stage'],
             "current_status" => $cargo['status'],
             "is_suspect" => ($cargo['status'] === 'SUSPECT'),
+            "is_returned_to_truck" => ($cargo['status'] === 'RETURNED_TO_TRUCK'),
+            "rejected_at_stage" => $rejectedAtStage,
+            "rejection_receipt_no" => $rejectionReceiptNo,
+            "rejection_reason" => $rejectionReason,
             "is_cleared" => in_array($cargo['status'], ['CLEARED', 'WEIGHED', 'ALLOCATED', 'LOADED']),
             "is_loaded" => ($cargo['status'] === 'LOADED'),
-            "workflow_completed" => ($cargo['status'] === 'LOADED'),
-            "delivery_status" => ($cargo['status'] === 'LOADED') ? "SENT_TO_COCKPIT_AND_LOADED" : "IN_PROGRESS",
+            "workflow_completed" => in_array($cargo['status'], ['LOADED', 'RETURNED_TO_TRUCK'], true),
+            "delivery_status" => ($cargo['status'] === 'LOADED')
+                ? "SENT_TO_COCKPIT_AND_LOADED"
+                : (($cargo['status'] === 'RETURNED_TO_TRUCK') ? "RETURNED_TO_TRUCK_REJECTED" : "IN_PROGRESS"),
             "active_dock" => $cargo['dock_slot'] ?? 'DOCK-02',
             "assigned_uld" => $cargo['uld_code'] ?? 'AKE-12345-GA',
             "assigned_flight" => $cargo['flight_number'] ?? 'GA-707'

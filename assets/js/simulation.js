@@ -33,6 +33,126 @@ function isInternationalCargoRouteJs(dest = '', flightNum = '', consignee = '') 
     return /\b(SIN|HKG|NRT|HND|ICN|KUL|BKK|DXB|DOH|SYD|PVG|PEK|TPE|MNL|AMS|FRA|LHR|LAX|ORD|SQ-?\d+|CX-?\d+|NH-?\d+|KE-?\d+|MH-?\d+|EK-?\d+|QR-?\d+|TG-?\d+)\b|SINGAPORE|HONG\s*KONG|TOKYO|NARITA|SEOUL|INCHEON|KUALA\s*LUMPUR|DUBAI|DOHA|BANGKOK|SYDNEY|SHANGHAI/i.test(hay);
 }
 
+function getRejectionStageLabel(stage) {
+    const st = parseInt(stage || 4, 10);
+    if (st >= 6) return 'Tahap 6 (Build-Up ULD & Weight Balance)';
+    if (st === 5) return 'Tahap 5 (Penimbangan Smart Scale)';
+    return 'Tahap 4 (Pemeriksaan AVSEC X-Ray)';
+}
+
+function getCargoRejectionInfo(c) {
+    const meta = (currentMasterPayload && currentMasterPayload.system_metadata) ? currentMasterPayload.system_metadata : {};
+    const stage = parseInt((c && (c.rejected_at_stage || c.current_stage)) || meta.rejected_at_stage || 4, 10);
+    const reason = (c && c.rejection_reason) || meta.rejection_reason || (stage >= 5
+        ? 'Muatan melebihi kapasitas aman ULD / tidak layak muat pesawat'
+        : (c && c.avsec_notes ? c.avsec_notes : 'Ditolak saat pemeriksaan keamanan AVSEC'));
+    const receipt = (c && c.rejection_receipt_no) || meta.rejection_receipt_no || '';
+    return { stage, stageLabel: getRejectionStageLabel(stage), reason, receipt };
+}
+
+function buildReturnedCompletionBannerHtml(c, viewStage) {
+    const rej = getCargoRejectionInfo(c);
+    const truckLabel = escapeHtml((c && c.truck_plate) ? c.truck_plate : 'Truk Pengangkut');
+    const isExactStage = (parseInt(viewStage || rej.stage, 10) === rej.stage);
+    const headerTxt = isExactStage
+        ? `Kargo Ditolak di ${escapeHtml(rej.stageLabel)} &amp; Dikembalikan ke Truk (${truckLabel})`
+        : `Alur Kargo Berhenti di ${escapeHtml(rej.stageLabel)} &mdash; Sudah Dikembalikan ke Truk (${truckLabel})`;
+    return `
+        <div class="w-full mb-2 p-3.5 rounded-xl bg-orange-50 border border-orange-300 text-orange-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+            <div class="space-y-1">
+                <div class="font-extrabold flex items-center gap-1.5 text-orange-950">
+                    <i class="fa-solid fa-truck-arrow-right text-orange-700"></i>
+                    <span>${headerTxt}</span>
+                </div>
+                <p class="text-[11px] text-orange-900/90 leading-relaxed">
+                    <strong>Alasan:</strong> ${escapeHtml(rej.reason)}
+                    ${rej.receipt ? ` &bull; <span class="font-mono font-bold">BA Retur: ${escapeHtml(rej.receipt)}</span>` : ''}
+                    &mdash; <em>Kargo berhenti sampai di tahap ini dan dinyatakan selesai (tidak dilanjutkan ke tahap berikutnya).</em>
+                </p>
+            </div>
+            <span class="text-[10px] bg-orange-600 text-white px-2.5 py-1 rounded-lg font-mono font-bold flex-shrink-0 self-start sm:self-center">STOPPED &middot; RETUR SELESAI</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openReturnedCargoLiveReplay(true)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-extrabold text-xs shadow-md shadow-rose-900/20 transition-all flex items-center gap-2 cursor-pointer" title="Khusus kargo yang gagal/ditolak: tonton simulasi 3D hingga titik penolakan Tahap ${rej.stage} dan mobilisasi kembali ke truk">
+                <i class="fa-solid fa-film text-amber-200"></i>
+                <span>Lihat Simulasi Live Retur (Tahap ${rej.stage})</span>
+            </button>
+            <button type="button" onclick="switchToNextPendingTruck()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-forward"></i>
+                <span>Lanjut Verifikasi Truk Berikutnya</span>
+            </button>
+            ${!isExactStage ? `
+                <button type="button" onclick="selectStageView(${rej.stage})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-orange-50 text-orange-900 font-bold text-xs border border-orange-300 shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-ban text-orange-600"></i>
+                    <span>Lihat Titik Penolakan (Tahap ${rej.stage})</span>
+                </button>
+            ` : ''}
+        </div>
+    `;
+}
+
+async function switchToNextPendingTruck() {
+    try {
+        const resp = await fetch('api/cargo.php?action=list&_t=' + Date.now(), { cache: 'no-store' });
+        const res = await resp.json();
+        if (!res || !res.success || !Array.isArray(res.data)) {
+            throw new Error('Gagal memuat daftar kargo');
+        }
+        const curId = currentCargoData ? currentCargoData.id : '';
+        const pending = res.data.filter(r => r.id !== curId && r.status !== 'LOADED' && r.status !== 'RETURNED_TO_TRUCK');
+        refreshCargoDropdownOptions(res.data, pending.length ? pending[0].id : curId);
+        if (!pending.length) {
+            Swal.fire({
+                title: 'Semua Truk Saat Ini Sudah Selesai',
+                text: 'Tidak ada truk lain yang masih dalam antrean verifikasi. Anda dapat menambahkan data kargo/truk baru di halaman Input Kargo.',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonText: 'Input Truk / Kargo Baru',
+                cancelButtonText: 'Tutup',
+                confirmButtonColor: '#1E4E79',
+                cancelButtonColor: '#64748b',
+                background: '#ffffff',
+                color: '#0F2942',
+                customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+            }).then(sw => {
+                if (sw.isConfirmed) window.location.href = 'cargo_input.php';
+            });
+            return;
+        }
+        // Prioritaskan truk yang belum selesai mulai tahap awal / terdaftar / aktif
+        pending.sort((a, b) => {
+            const aStage = parseInt(a.current_stage || 1, 10);
+            const bStage = parseInt(b.current_stage || 1, 10);
+            return aStage - bStage;
+        });
+        const nextCargo = pending[0];
+        const nextStage = parseInt(nextCargo.current_stage || 1, 10);
+        const targetDash = currentSystemDashboard === 'all'
+            ? 'all'
+            : (nextStage <= 1 ? 'tms' : (nextStage <= 3 ? 'cms' : (nextStage === 4 ? 'avsec' : (nextStage <= 6 ? 'load_balance' : 'flight_dispatch'))));
+        try {
+            const u = new URL(window.location.href);
+            u.searchParams.set('cargo_id', nextCargo.id);
+            window.history.replaceState({}, '', u.toString());
+        } catch (e) {}
+        await initSimulation(nextCargo.id, nextStage, targetDash);
+    } catch (err) {
+        Swal.fire({
+            title: 'Gagal Memuat Truk Berikutnya',
+            text: String(err && err.message ? err.message : err),
+            icon: 'error',
+            confirmButtonColor: '#1E4E79'
+        });
+    }
+}
+
+function triggerStage5Or6Return(explicitStage = null) {
+    if (!currentCargoData) return;
+    const curSt = parseInt(currentCargoData.current_stage || 6, 10);
+    const targetSt = explicitStage || (curSt >= 6 ? 6 : 6);
+    executeStageAction(targetSt, 'RETURN_TO_TRUCK');
+}
+
 // Deskripsi tiap tahapan
 const STAGE_METADATA = {
     1: {
@@ -262,6 +382,10 @@ function renderCargoHeader(c) {
     if (c.status === 'LOADED') {
         badge.textContent = '✓ LOADED · TERKIRIM & SELESAI';
         badge.className += 'bg-emerald-50 text-emerald-700 border border-emerald-300';
+    } else if (c.status === 'RETURNED_TO_TRUCK') {
+        const rejSt = parseInt(c.rejected_at_stage || c.current_stage || 4, 10);
+        badge.textContent = `⛔ DITOLAK TAHAP ${rejSt} · RETUR KE TRUK (SELESAI)`;
+        badge.className += 'bg-orange-50 text-orange-800 border border-orange-300';
     } else if (c.status === 'CLEARED') {
         badge.textContent = c.status;
         badge.className += 'bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -291,11 +415,15 @@ function renderCargoHeader(c) {
 function updateStepperState(completedStage, status) {
     const currentStage = parseInt(completedStage || 1);
     const isFullyLoaded = (status === 'LOADED' && currentStage === 7);
+    const isReturned = (status === 'RETURNED_TO_TRUCK');
     const badge = document.getElementById('currentStageBadge');
     if (badge) {
         if (isFullyLoaded) {
             badge.textContent = `✓ Selesai & Terkirim ke Pesawat (LOADED · EFB Sent)`;
             badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 font-bold';
+        } else if (isReturned) {
+            badge.textContent = `⛔ Berhenti di Tahap ${currentStage} (Ditolak & Diretur ke Truk · Selesai)`;
+            badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-300 font-bold';
         } else if (status === 'SUSPECT') {
             badge.textContent = `Tahap Kargo Saat Ini: 4 (SUSPECT - Dikarantina)`;
             badge.className = 'text-[11px] font-mono px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-300 font-bold animate-pulse';
@@ -323,8 +451,14 @@ function updateStepperState(completedStage, status) {
             if (title) title.className = 'text-[11px] font-bold text-emerald-700 leading-snug';
             btn.className += 'border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50';
         } else if (s === currentStage) {
-            // Tahap saat ini (Aktif)
-            if (status === 'SUSPECT' && s === 4) {
+            // Tahap saat ini (Aktif atau Titik Penolakan/Karantina)
+            if (isReturned) {
+                circle.className = 'w-6 h-6 rounded-full bg-orange-600 text-white text-xs font-bold flex items-center justify-center font-mono ring-4 ring-orange-100 shadow-sm';
+                circle.innerHTML = '<i class="fa-solid fa-truck-arrow-right text-[10px]"></i>';
+                if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-orange-700 text-xs`;
+                if (title) title.className = 'text-[11px] font-extrabold text-orange-800 leading-snug';
+                btn.className += 'border-orange-300 bg-orange-50/90 shadow-sm';
+            } else if (status === 'SUSPECT' && s === 4) {
                 circle.className = 'w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center font-mono animate-pulse ring-4 ring-rose-100 shadow-sm';
                 circle.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-[10px]"></i>';
                 if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-rose-600 text-xs`;
@@ -338,12 +472,20 @@ function updateStepperState(completedStage, status) {
                 btn.className += 'border-[#A1D0F7] bg-sky-50/40 shadow-sm';
             }
         } else {
-            // Belum dicapai (Tahap Mendatang)
-            circle.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-500 text-xs font-bold flex items-center justify-center font-mono';
-            circle.textContent = s;
-            if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-slate-400 text-xs`;
-            if (title) title.className = 'text-[11px] font-bold text-slate-600 leading-snug';
-            btn.className += 'border-gray-200 bg-slate-50/70 hover:border-gray-300 hover:bg-slate-100/50';
+            // Belum dicapai atau Dibatalkan setelah penolakan
+            if (isReturned) {
+                circle.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-400 text-xs font-bold flex items-center justify-center font-mono';
+                circle.innerHTML = '<i class="fa-solid fa-ban text-[10px]"></i>';
+                if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-slate-400 text-xs`;
+                if (title) title.className = 'text-[11px] font-semibold text-slate-400 line-through leading-snug';
+                btn.className += 'border-gray-200 bg-slate-50/60 opacity-75';
+            } else {
+                circle.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-500 text-xs font-bold flex items-center justify-center font-mono';
+                circle.textContent = s;
+                if (icon) icon.className = `fa-solid ${STAGE_METADATA[s].icon} text-slate-400 text-xs`;
+                if (title) title.className = 'text-[11px] font-bold text-slate-600 leading-snug';
+                btn.className += 'border-gray-200 bg-slate-50/70 hover:border-gray-300 hover:bg-slate-100/50';
+            }
         }
     }
 }
@@ -385,11 +527,18 @@ function selectStageView(stage) {
     const badge = document.getElementById('stageCompleteBadge');
     const currentCargoStage = currentCargoData ? parseInt(currentCargoData.current_stage || 1) : 1;
     const isLoaded = (currentCargoData && currentCargoData.status === 'LOADED' && currentCargoStage === 7);
+    const isReturned = (currentCargoData && currentCargoData.status === 'RETURNED_TO_TRUCK');
 
     if (badge) {
         if (isLoaded && stage === 7) {
             badge.textContent = 'Status: Selesai & Terkirim (LOADED)';
             badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        } else if (isReturned && stage === currentCargoStage) {
+            badge.textContent = 'Status: Ditolak & Diretur ke Truk (Selesai)';
+            badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-orange-50 text-orange-800 border border-orange-300';
+        } else if (isReturned && stage > currentCargoStage) {
+            badge.textContent = `Status: Dihentikan di Tahap ${currentCargoStage}`;
+            badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-500 border border-slate-300';
         } else if (isLoaded || stage < currentCargoStage) {
             badge.textContent = 'Status: Selesai Dilalui';
             badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -649,11 +798,39 @@ function renderStageActionButtons(stage) {
 
     const currentCargoStage = parseInt(c.current_stage || 1);
     const isLoaded = (c.status === 'LOADED' && currentCargoStage === 7);
+    const isReturned = (c.status === 'RETURNED_TO_TRUCK');
     container.innerHTML = '';
+
+    // ── SEMUA TAHAP: JIKA KARGO SUDAH DITOLAK & DIKEMBALIKAN KE TRUK, BERHENTI PERMANEN DI TITIK PENOLAKAN ──
+    if (isReturned) {
+        const rejInfo = getCargoRejectionInfo(c);
+        const passedBeforeReject = stage < rejInfo.stage ? `
+            <div class="w-full mb-1 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
+                <span class="font-bold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Tahap ${stage} Sudah Dilalui Sebelum Penolakan di Tahap ${rejInfo.stage}</span>
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">PASSED</span>
+            </div>` : '';
+        container.innerHTML = passedBeforeReject + buildReturnedCompletionBannerHtml(c, stage);
+        return;
+    }
+
+    // ── JIKA KARGO SUSPECT DI TAHAP 4, BLOKIR TAHAP 5-7 DAN ARAHKAN KE KARANTINA ──
+    if (c.status === 'SUSPECT' && stage > 4) {
+        container.innerHTML = `
+            <div class="w-full mb-1 p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold"><i class="fa-solid fa-lock text-rose-600 mr-1.5"></i> Diblokir: Kargo berstatus SUSPECT &amp; dikunci di Ruang Karantina AVSEC (Tahap 4).</span>
+                <span class="text-[10px] bg-rose-200/70 text-rose-900 px-2 py-0.5 rounded font-mono font-bold">QUARANTINE LOCK</span>
+            </div>
+            <button onclick="selectStageView(4)" class="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Buka Tahap 4 (Keputusan AVSEC)</span>
+            </button>
+        `;
+        return;
+    }
 
     // ── TAHAP 4: SCREENING X-RAY AVSEC (100% OTONOM AI AGENT DARI DATA INPUT) ──
     if (stage === 4) {
-        if (c.status === 'CLEARED' || (currentCargoStage > 4 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK')) {
+        if (c.status === 'CLEARED' || (currentCargoStage > 4 && c.status !== 'SUSPECT')) {
             const engLabel = (currentAgentDecision && currentAgentDecision.engine) ? currentAgentDecision.engine : 'AI Hybrid AVSEC';
             container.innerHTML = `
                 <div class="w-full mb-1 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -697,18 +874,6 @@ function renderStageActionButtons(stage) {
                 </button>
             `;
             return;
-        } else if (c.status === 'RETURNED_TO_TRUCK') {
-            container.innerHTML = `
-                <div class="w-full mb-2 p-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-bold"><i class="fa-solid fa-truck-arrow-right mr-1.5 text-slate-600"></i> Kargo Ditolak di AVSEC &amp; Telah Dikembalikan ke Armada Truk Semula (${escapeHtml(c.truck_plate || 'Truk')})</span>
-                    <span class="text-[10px] bg-slate-200 px-2 py-0.5 rounded font-mono font-bold text-slate-700">EXPELLED</span>
-                </div>
-                <button onclick="switchSystemDashboard('tms'); selectStageView(1);" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center cursor-pointer">
-                    <i class="fa-solid fa-truck mr-1.5"></i>
-                    <span>Kembali ke TMS &amp; Verifikasi Armada Baru</span>
-                </button>
-            `;
-            return;
         } else if (currentCargoStage < 4) {
             container.innerHTML = `
                 <div class="w-full mb-1 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
@@ -737,6 +902,28 @@ function renderStageActionButtons(stage) {
         }
     }
 
+    // Cek indikasi kelebihan muatan / ULD Overload dipusatkan pada Tahap 6 (Build-Up ULD & Loadmaster)
+    const evalActualWt = parseFloat(c.actual_weight_kg || c.simulated_scale_weight_kg || c.declared_weight_kg || 0);
+    const evalUldType = String(c.uld_type || 'AKE').toUpperCase();
+    const evalTareWt = (evalUldType === 'PMC') ? 110 : 75;
+    const evalMaxUldKg = parseFloat(c.uld_max_weight || (evalUldType === 'PMC' ? 6800 : 1588));
+    const isStage6Overload = (stage === 6) && (
+        ((evalActualWt + evalTareWt) > evalMaxUldKg) ||
+        Boolean(currentLoadmasterDecision && currentLoadmasterDecision.uld_overload)
+    );
+    const rejectBtnHtml = (stage === 6) ? `
+        <button onclick="executeStageAction(6, 'RETURN_TO_TRUCK')" class="${isStage6Overload ? 'px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold shadow-md shadow-rose-900/20' : 'px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-bold shadow-sm'} text-xs transition-all flex items-center cursor-pointer">
+            <i class="fa-solid fa-truck-arrow-right mr-1.5 ${isStage6Overload ? 'text-amber-300' : 'text-rose-600'}"></i>
+            <span>${isStage6Overload ? 'Tolak Overload (Thp 6) &amp; Kembalikan ke Truk' : 'Tolak &amp; Kembalikan ke Truk'}</span>
+        </button>
+    ` : '';
+    const overloadAlertBanner = isStage6Overload && !isLoaded ? `
+        <div class="w-full mb-1.5 p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold"><i class="fa-solid fa-triangle-exclamation text-rose-600 mr-1.5"></i> Peringatan Kelebihan Muatan (Tahap 6): Gross ${(evalActualWt + evalTareWt).toFixed(1)} kg &gt; batas ${escapeHtml(evalUldType)} (${Math.round(evalMaxUldKg).toLocaleString('id-ID')} kg). Kargo ditolak di Build-Up ULD &amp; dikembalikan via Karantina 3B ke truk.</span>
+            <span class="text-[10px] bg-rose-200/80 text-rose-900 px-2 py-0.5 rounded font-mono font-bold">OVERLOAD TAHAP 6</span>
+        </div>
+    ` : '';
+
     // ── TAHAP LAIN (1, 2, 3, 5, 6, 7) ──
     const isStageDone = (isLoaded || stage < currentCargoStage);
 
@@ -757,6 +944,7 @@ function renderStageActionButtons(stage) {
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
                 </button>
             ` : ''}
+            ${!isLoaded && stage === 6 ? rejectBtnHtml : ''}
             ${isStage7Final ? `
                 <button type="button" onclick="openLiveSimulationForCargo()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                     <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
@@ -809,10 +997,12 @@ function renderStageActionButtons(stage) {
     else if (stage === 7) { btnText = 'Finalisasi Manifes & Load Pesawat'; btnIcon = 'fa-plane-departure'; }
 
     container.innerHTML = `
+        ${overloadAlertBanner}
         <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
             <i class="fa-solid ${btnIcon} mr-2"></i>
             <span>${btnText}</span>
         </button>
+        ${rejectBtnHtml}
         ${stage === 7 ? `
             <button type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                 <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
@@ -837,32 +1027,43 @@ function renderStageActionButtons(stage) {
 function executeStageAction(stage, avsecDecision) {
     if (!currentCargoData) return;
 
-    // Aksi Khusus AVSEC: Kembalikan Barang ke Truk Semula
-    if (stage === 4 && avsecDecision === 'RETURN_TO_TRUCK') {
+    // Aksi Khusus Penolakan & Pengembalian Barang ke Truk Semula (Tahap 4 AVSEC, Tahap 5 Scale, Tahap 6 ULD)
+    if ((stage === 4 || stage === 5 || stage === 6) && avsecDecision === 'RETURN_TO_TRUCK') {
+        const stageTitle = getRejectionStageLabel(stage);
+        const reasonOptionsHtml = stage === 4
+            ? `
+                <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
+                <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
+                <option value="Ketidaksesuaian Data Manifes e-AWB &amp; Fisik Kargo">Ketidaksesuaian Data Manifes e-AWB &amp; Fisik Kargo</option>
+                <option value="Kemasan Rusak / Kebocoran Berbahaya">Kemasan Rusak / Kebocoran Berbahaya</option>
+                <option value="Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC">Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC</option>
+            `
+            : `
+                <option value="Kelebihan Muatan (Overload ULD / Melebihi Batas 1.588 kg)">Kelebihan Muatan (Overload ULD / Melebihi Batas Kontainer)</option>
+                <option value="Selisih Berat Aktual &amp; Manifes Tidak Layak Muat Pesawat">Selisih Berat Aktual &amp; Manifes Tidak Layak Muat Pesawat</option>
+                <option value="Dimensi / Volume Kargo Melebihi Kontur ULD Pesawat">Dimensi / Volume Kargo Melebihi Kontur ULD Pesawat</option>
+                <option value="Kargo Dinyatakan Tidak Layak Muat oleh Loadmaster">Kargo Dinyatakan Tidak Layak Muat oleh Loadmaster</option>
+            `;
         Swal.fire({
             title: 'Tolak & Kembalikan Kargo ke Truk?',
             width: '540px',
             html: `
                 <div class="text-xs text-left space-y-3 mt-2">
                     <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-                        <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Penolakan Kargo di AVSEC (Tidak Layak Muat):</p>
+                        <p class="font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Penolakan di ${escapeHtml(stageTitle)} (Tidak Layak Muat):</p>
                         <p class="text-slate-700 leading-relaxed">
-                            Kargo e-AWB <strong>${escapeHtml(currentCargoData.awb_number)}</strong> akan dikeluarkan dari Karantina 3B, dibatalkan dari manifes penerbangan, dan <strong>dikembalikan ke truk asal (${escapeHtml(currentCargoData.truck_plate || 'Truk Pengangkut')})</strong>.
+                            Kargo e-AWB <strong>${escapeHtml(currentCargoData.awb_number)}</strong> akan dihentikan permanen pada <strong>${escapeHtml(stageTitle)}</strong>, dibatalkan dari pemuatan pesawat, dan <strong>dikembalikan ke truk asal (${escapeHtml(currentCargoData.truck_plate || 'Truk Pengangkut')})</strong>.
                         </p>
                     </div>
                     <div>
-                        <label for="swal-reject-reason" class="block font-bold text-[#0F2942] mb-1">Alasan Penolakan (Berita Acara AVSEC) <span class="text-rose-500">*</span></label>
+                        <label for="swal-reject-reason" class="block font-bold text-[#0F2942] mb-1">Alasan Penolakan (Berita Acara Retur) <span class="text-rose-500">*</span></label>
                         <select id="swal-reject-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-rose-500">
-                            <option value="Dangerous Goods Tak Terdeklarasi (Undeclared DGR)">Dangerous Goods Tak Terdeklarasi (Undeclared DGR)</option>
-                            <option value="Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)">Anomali X-Ray / Kepadatan Tinggi Mencurigakan (Z-eff Tinggi)</option>
-                            <option value="Ketidaksesuaian Data Manifes e-AWB & Fisik Kargo">Ketidaksesuaian Data Manifes e-AWB &amp; Fisik Kargo</option>
-                            <option value="Kemasan Rusak / Kebocoran Berbahaya">Kemasan Rusak / Kebocoran Berbahaya</option>
-                            <option value="Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC">Tidak Lolos Uji ETD / Inspeksi Sekunder AVSEC</option>
+                            ${reasonOptionsHtml}
                         </select>
                     </div>
                     <div>
-                        <label for="swal-reject-note" class="block font-bold text-[#0F2942] mb-1">Catatan Tambahan Inspektur (Opsional)</label>
-                        <input type="text" id="swal-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="Misal: Ditemukan baterai lithium tanpa DGD pada koli #3">
+                        <label for="swal-reject-note" class="block font-bold text-[#0F2942] mb-1">Catatan Tambahan Petugas (Opsional)</label>
+                        <input type="text" id="swal-reject-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800 focus:outline-none focus:border-rose-500" placeholder="${stage === 4 ? 'Misal: Ditemukan baterai lithium tanpa DGD pada koli #3' : 'Misal: Gross melebihi kapasitas aman ULD & dibatalkan dari flight'}">
                     </div>
                 </div>
             `,
@@ -1139,6 +1340,38 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                 : '';
 
             const shouldAutoOpenLive = resultIsStage7 && !wasAlreadyLoaded;
+            const resultIsReturned = (res.cargo && res.cargo.status === 'RETURNED_TO_TRUCK') || decisionParam === 'RETURN_TO_TRUCK';
+
+            if (resultIsReturned) {
+                const stoppedStage = res.cargo ? parseInt(res.cargo.current_stage || stage, 10) : stage;
+                Swal.fire({
+                    title: 'Ditolak & Dikembalikan ke Truk!',
+                    html: `<div class="text-sm text-slate-700">${escapeHtml(res.message || 'Kargo dihentikan di titik penolakan dan dikembalikan ke armada truk semula.')}</div>`,
+                    icon: 'info',
+                    background: '#ffffff',
+                    color: '#0F2942',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonColor: '#1E4E79',
+                    denyButtonColor: '#c2410c',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Lanjut Verifikasi Truk Berikutnya',
+                    denyButtonText: `🎥 Simulasi Live Retur (Thp ${stoppedStage})`,
+                    cancelButtonText: 'Tetap di Ringkasan',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                }).then((swRes) => {
+                    if (swRes.isConfirmed) {
+                        switchToNextPendingTruck();
+                    } else if (swRes.isDenied) {
+                        initSimulation(currentCargoData.id, stoppedStage, currentSystemDashboard);
+                        openReturnedCargoLiveReplay(true);
+                    } else {
+                        initSimulation(currentCargoData.id, stoppedStage, currentSystemDashboard);
+                    }
+                });
+                return;
+            }
+
             Swal.fire({
                 title: hasHeaPayment && !resultIsCca ? 'Terverifikasi · Heavy Cargo (Biaya Tambahan)' : alertTitle,
                 html: `<div class="text-sm text-slate-700">${escapeHtml(shouldAutoOpenLive ? (res.message + ' Membuka Simulasi Live 3D dalam 3 detik...') : res.message)}</div>${heaPaymentHtml}`,
@@ -1162,8 +1395,6 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                 const cargoStageAfter = res.cargo ? parseInt(res.cargo.current_stage || stage, 10) : stage;
                 if (res.auto_screened_stage4) {
                     nextView = 4;
-                } else if (decisionParam === 'RETURN_TO_TRUCK') {
-                    nextView = 1;
                 } else if (!resultIsSuspect && cargoStageAfter > stage && stage < 7) {
                     nextView = stage + 1;
                 }
@@ -1174,15 +1405,39 @@ function doExecuteStageAction(stage, avsecDecision, openLiveOnFinish = false, ex
                 currentLoadmasterDecision = res.loadmaster_agent;
                 renderLoadmasterAgentPanelBox(currentLoadmasterDecision);
             }
-            Swal.fire({
-                title: res.overload ? 'AI Loadmaster: OVERLOAD PREVENTED!' : 'Peringatan Operasional!',
-                text: res.message,
-                icon: 'error',
-                background: '#ffffff',
-                color: '#0F2942',
-                confirmButtonColor: '#e11d48',
-                customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-            });
+            const canReturnHere = Boolean(res.overload || res.allow_return_to_truck);
+            if (canReturnHere) {
+                const rejectStageTarget = stage >= 6 ? 6 : 5;
+                Swal.fire({
+                    title: 'AI Loadmaster: OVERLOAD PREVENTED!',
+                    text: res.message,
+                    icon: 'error',
+                    background: '#ffffff',
+                    color: '#0F2942',
+                    showCancelButton: true,
+                    confirmButtonColor: '#be123c',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Tolak & Kembalikan Barang ke Truk',
+                    cancelButtonText: 'Tutup',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                }).then((swErr) => {
+                    if (swErr.isConfirmed) {
+                        executeStageAction(rejectStageTarget, 'RETURN_TO_TRUCK');
+                    } else {
+                        initSimulation(currentCargoData.id, rejectStageTarget, currentSystemDashboard);
+                    }
+                });
+            } else {
+                Swal.fire({
+                    title: res.already_returned ? 'Alur Kargo Sudah Ditutup (Retur)' : 'Peringatan Operasional!',
+                    text: res.message,
+                    icon: res.already_returned ? 'info' : 'error',
+                    background: '#ffffff',
+                    color: '#0F2942',
+                    confirmButtonColor: '#1E4E79',
+                    customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                });
+            }
         }
     })
     .catch(err => Swal.fire({
@@ -1276,17 +1531,60 @@ function triggerAutoRun() {
                     if (res.payload) currentMasterPayload = res.payload;
                     if (res.loadmaster_agent) currentLoadmasterDecision = res.loadmaster_agent;
                     if (Array.isArray(res.ulds)) currentUldsList = res.ulds;
-                    Swal.fire({
-                        title: 'Peringatan',
-                        text: res.message,
-                        icon: 'warning',
-                        background: '#ffffff',
-                        color: '#0F2942',
-                        confirmButtonColor: '#1E4E79',
-                        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-                    }).then(() => {
-                        initSimulation(currentCargoData.id, res.cargo ? parseInt(res.cargo.current_stage || currentStageView) : currentStageView, currentSystemDashboard);
-                    });
+                    const stoppedStage = parseInt(res.failed_stage || (res.cargo && res.cargo.current_stage) || currentStageView || 6, 10);
+                    if (res.overload || res.allow_return_to_truck) {
+                        Swal.fire({
+                            title: 'Auto-Run Terhenti: OVERLOAD ULD!',
+                            text: res.message,
+                            icon: 'error',
+                            background: '#ffffff',
+                            color: '#0F2942',
+                            showCancelButton: true,
+                            confirmButtonColor: '#be123c',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Tolak & Kembalikan Barang ke Truk',
+                            cancelButtonText: 'Lihat Tahap ' + stoppedStage,
+                            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                        }).then(sw => {
+                            if (sw.isConfirmed) {
+                                executeStageAction(stoppedStage >= 6 ? 6 : 5, 'RETURN_TO_TRUCK');
+                            } else {
+                                initSimulation(currentCargoData.id, stoppedStage, currentSystemDashboard);
+                            }
+                        });
+                    } else if (res.already_returned) {
+                        Swal.fire({
+                            title: 'Kargo Sudah Diretur ke Truk',
+                            text: res.message,
+                            icon: 'info',
+                            background: '#ffffff',
+                            color: '#0F2942',
+                            showCancelButton: true,
+                            confirmButtonColor: '#1E4E79',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Lanjut Verifikasi Truk Berikutnya',
+                            cancelButtonText: 'Tutup',
+                            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                        }).then(sw => {
+                            if (sw.isConfirmed) {
+                                switchToNextPendingTruck();
+                            } else {
+                                initSimulation(currentCargoData.id, stoppedStage, currentSystemDashboard);
+                            }
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Peringatan',
+                            text: res.message,
+                            icon: 'warning',
+                            background: '#ffffff',
+                            color: '#0F2942',
+                            confirmButtonColor: '#1E4E79',
+                            customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
+                        }).then(() => {
+                            initSimulation(currentCargoData.id, stoppedStage, currentSystemDashboard);
+                        });
+                    }
                 }
             })
             .catch(err => Swal.fire({
@@ -3075,7 +3373,7 @@ function renderAVSECDashboard(c) {
 
     const stage = parseInt(c.current_stage || 1);
     const isSuspect = (c.status === 'SUSPECT');
-    const isReturned = (c.status === 'RETURNED_TO_TRUCK');
+    const isReturned = (c.status === 'RETURNED_TO_TRUCK' && stage <= 4);
     const isCleared = (c.status === 'CLEARED' || (stage >= 5 && !isSuspect && !isReturned));
 
     if (isSuspect) {
@@ -3193,15 +3491,25 @@ function renderAVSECDashboard(c) {
             `;
         } else if (isReturned) {
             autoStatusPanel.innerHTML = `
-                <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-300 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-start gap-2 text-orange-950 font-bold">
                         <i class="fa-solid fa-truck-arrow-right text-orange-700 mt-0.5"></i>
                         <div>
-                            <div>Kargo ditolak &amp; dikembalikan ke truk pengangkut asal (${escapeHtml(c.truck_plate || '-')}).</div>
+                            <div>Kargo ditolak di AVSEC &amp; dikembalikan ke truk pengangkut asal (${escapeHtml(c.truck_plate || '-')}). Alur berhenti di Tahap 4.</div>
                             ${c.avsec_notes ? `<div class="text-[11px] font-medium text-orange-800 mt-0.5">${escapeHtml(c.avsec_notes)}</div>` : ''}
                         </div>
                     </div>
-                    <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-orange-800 border border-orange-300">EXPELLED</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white text-orange-800 border border-orange-300">EXPELLED</span>
+                        <button type="button" onclick="openReturnedCargoLiveReplay(true)" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-film text-amber-200"></i>
+                            <span>Lihat Live Retur</span>
+                        </button>
+                        <button type="button" onclick="switchToNextPendingTruck()" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] font-bold text-[11px] shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-forward"></i>
+                            <span>Lanjut Truk Berikutnya</span>
+                        </button>
+                    </div>
                 </div>
             `;
         } else if (isCleared) {
@@ -3497,13 +3805,24 @@ function renderLoadBalanceDashboard(c) {
     }
 
     const isLoaded = (c.status === 'LOADED');
+    const isReturned = (c.status === 'RETURNED_TO_TRUCK');
+    const isSuspect = (c.status === 'SUSPECT');
     const stageNum = parseInt(c.current_stage || 1);
+    const rejInfo = getCargoRejectionInfo(c);
 
     const fOpsBadge = document.getElementById('lb-flight-ops-badge');
     const fOpsDot = document.getElementById('lb-flight-ops-dot');
     const fOpsText = document.getElementById('lb-flight-ops-text');
     if (fOpsBadge && fOpsDot && fOpsText) {
-        if (isLoaded) {
+        if (isReturned) {
+            fOpsBadge.className = 'text-xs font-mono text-orange-800 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-300 font-bold flex items-center gap-1.5';
+            fOpsDot.className = 'w-2 h-2 rounded-full bg-orange-600';
+            fOpsText.textContent = `⛔ Ditolak Tahap ${rejInfo.stage} · Retur ke Truk (Selesai)`;
+        } else if (isSuspect) {
+            fOpsBadge.className = 'text-xs font-mono text-rose-700 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-300 font-bold flex items-center gap-1.5';
+            fOpsDot.className = 'w-2 h-2 rounded-full bg-rose-600 animate-pulse';
+            fOpsText.textContent = '🔒 Dikarantina AVSEC (Tahap 4)';
+        } else if (isLoaded) {
             fOpsBadge.className = 'text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-300 font-bold flex items-center gap-1.5';
             fOpsDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
             fOpsText.textContent = '✓ Tahap 5-6 Selesai · Lanjut Tahap 7';
@@ -3524,7 +3843,10 @@ function renderLoadBalanceDashboard(c) {
 
     const lbStatusTag = document.getElementById('lb-json-status-tag');
     if (lbStatusTag) {
-        if (stageNum >= 7) {
+        if (isReturned) {
+            lbStatusTag.className = 'text-[10px] font-mono text-orange-300 bg-orange-950/70 px-2 py-0.5 rounded border border-orange-700/80 font-bold';
+            lbStatusTag.textContent = `STOPPED AT STAGE ${rejInfo.stage} · RETURNED TO TRUCK`;
+        } else if (stageNum >= 7 && !isSuspect) {
             lbStatusTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-700/80 font-bold';
             lbStatusTag.textContent = 'ULD BUILT & COG LOCKED (STAGE 5-6 OK)';
         } else {
@@ -3533,10 +3855,41 @@ function renderLoadBalanceDashboard(c) {
         }
     }
 
+    const lbReturnedBanner = document.getElementById('lb-returned-completed-banner');
+    const lbReturnedTitle = document.getElementById('lb-returned-title');
+    const lbReturnedDetail = document.getElementById('lb-returned-detail');
+    if (lbReturnedBanner) {
+        if (isReturned) {
+            lbReturnedBanner.classList.remove('hidden');
+            if (lbReturnedTitle) {
+                lbReturnedTitle.textContent = `DITOLAK DI ${rejInfo.stageLabel.toUpperCase()} & DIKEMBALIKAN KE TRUK (SELESAI)`;
+            }
+            if (lbReturnedDetail) {
+                lbReturnedDetail.textContent = `Alasan: ${rejInfo.reason}${rejInfo.receipt ? ` · No. BA Retur: ${rejInfo.receipt}` : ''} · Kargo kembali ke ${c.truck_plate || 'truk pengangkut'} dan dihentikan sampai di sini.`;
+            }
+        } else {
+            lbReturnedBanner.classList.add('hidden');
+        }
+    }
+
+    const lbOverloadBanner = document.getElementById('lb-overload-return-banner');
+    const lbOverloadDetail = document.getElementById('lb-overload-return-detail');
+    const hasOverloadState = (!isReturned && !isSuspect && !isLoaded && stageNum >= 6 && (!isUldFit || Boolean(currentLoadmasterDecision && currentLoadmasterDecision.uld_overload)));
+    if (lbOverloadBanner) {
+        if (hasOverloadState) {
+            lbOverloadBanner.classList.remove('hidden');
+            if (lbOverloadDetail) {
+                lbOverloadDetail.textContent = `Berat Gross ULD (${grossUldWt.toFixed(1)} kg = kargo ${displayWt.toFixed(1)} kg + tare ${tareWt.toFixed(0)} kg) melebihi kapasitas ${uldType} (${Math.round(maxUldKg).toLocaleString('id-ID')} kg). Klik "Tolak & Kembalikan ke Truk" untuk menghentikan proses & retur kargo.`;
+            }
+        } else {
+            lbOverloadBanner.classList.add('hidden');
+        }
+    }
+
     const s6Banner = document.getElementById('lb-stage6-ready-banner');
     const s6Detail = document.getElementById('lb-stage6-ready-detail');
     if (s6Banner) {
-        if (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK') {
+        if (stageNum >= 7 && !isSuspect && !isReturned) {
             s6Banner.classList.remove('hidden');
             if (s6Detail) {
                 s6Detail.textContent = `ULD ${c.uld_code || 'AKE-12345-GA'} (${grossUldWt.toFixed(1)} kg, Zona ${lbThermalZone}) sudah terkunci dengan CoG aman. Silakan lanjut ke Flight Dispatch (Tahap 7).`;
@@ -3546,12 +3899,24 @@ function renderLoadBalanceDashboard(c) {
         }
     }
 
+    const lockLbActions = (isReturned || isSuspect);
+    ['lb-btn-weigh-stage5', 'lb-btn-buildup-stage6', 'lb-btn-tolerance-test'].forEach(btnId => {
+        const b = document.getElementById(btnId);
+        if (!b) return;
+        b.disabled = lockLbActions;
+        b.classList.toggle('opacity-45', lockLbActions);
+        b.classList.toggle('pointer-events-none', lockLbActions);
+    });
+
     const btnGoDispatch = document.getElementById('lb-btn-go-dispatch');
     if (btnGoDispatch) {
-        const canDispatch = isLoaded || (stageNum >= 7 && c.status !== 'SUSPECT' && c.status !== 'RETURNED_TO_TRUCK');
+        const canDispatch = !lockLbActions && (isLoaded || stageNum >= 7);
+        btnGoDispatch.disabled = lockLbActions;
+        btnGoDispatch.classList.toggle('opacity-45', lockLbActions);
+        btnGoDispatch.classList.toggle('pointer-events-none', lockLbActions);
         btnGoDispatch.className = canDispatch
             ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
-            : 'px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer';
+            : ('px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 ' + (lockLbActions ? 'opacity-45 pointer-events-none' : 'transform hover:-translate-y-0.5 cursor-pointer'));
     }
 
     if (Array.isArray(currentUldsList) && currentUldsList.length) {
@@ -3626,8 +3991,18 @@ function renderFlightDispatchDashboard(c) {
     const fdBadge = document.getElementById('fd-dispatch-status-badge');
     const fdDot = document.getElementById('fd-dispatch-dot');
     const fdText = document.getElementById('fd-dispatch-text');
+    const fdReturned = (c.status === 'RETURNED_TO_TRUCK');
+    const fdSuspect = (c.status === 'SUSPECT');
     if (fdBadge && fdDot && fdText) {
-        if (isLoaded) {
+        if (fdReturned) {
+            fdBadge.className = 'text-xs font-mono text-orange-800 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-300 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-orange-600';
+            fdText.textContent = `⛔ Ditolak di Tahap ${stageNum} · Retur ke Truk`;
+        } else if (fdSuspect) {
+            fdBadge.className = 'text-xs font-mono text-rose-700 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-300 font-bold flex items-center gap-1.5';
+            fdDot.className = 'w-2 h-2 rounded-full bg-rose-600 animate-pulse';
+            fdText.textContent = '🔒 Dikunci di Karantina AVSEC';
+        } else if (isLoaded) {
             fdBadge.className = 'text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-300 font-bold flex items-center gap-1.5';
             fdDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
             fdText.textContent = '✓ LOADED · EFB, CEISA & ERP Terkirim';
@@ -3990,12 +4365,20 @@ function executeScaleToleranceTest(scenario, declared) {
                     title: res6.overload ? 'AI Loadmaster: OVERLOAD PREVENTED!' : 'Hasil Konsolidasi ULD',
                     html: `<p class="text-sm text-slate-600">${escapeHtml(res6.message || '')}</p>${heaHtml6}`,
                     icon: res6.overload ? 'error' : (heaHtml6 ? 'warning' : 'success'),
-                    confirmButtonColor: res6.overload ? '#e11d48' : (heaHtml6 ? '#d97706' : '#1E4E79'),
+                    showCancelButton: Boolean(res6.overload),
+                    confirmButtonColor: res6.overload ? '#be123c' : (heaHtml6 ? '#d97706' : '#1E4E79'),
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: res6.overload ? 'Tolak & Kembalikan Barang ke Truk' : 'OK',
+                    cancelButtonText: 'Tetap di Tahap 6',
                     background: '#ffffff',
                     color: '#0F2942',
                     customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
-                }).then(() => {
-                    initSimulation(currentCargoData.id, 6, currentSystemDashboard);
+                }).then(swOver => {
+                    if (res6.overload && swOver.isConfirmed) {
+                        executeStageAction(6, 'RETURN_TO_TRUCK');
+                    } else {
+                        initSimulation(currentCargoData.id, 6, currentSystemDashboard);
+                    }
                 });
             });
         }
@@ -4222,6 +4605,32 @@ function buildLiveSimulationUrl(c) {
 function openLiveSimulationForCargo() {
     if (!currentCargoData) return;
     window.location.href = buildLiveSimulationUrl(currentCargoData);
+}
+
+function openReturnedCargoLiveReplay(openNewTab = true) {
+    if (!currentCargoData || currentCargoData.status !== 'RETURNED_TO_TRUCK') {
+        Swal.fire({
+            title: 'Khusus Kargo Ditolak / Gagal',
+            text: 'Fitur Simulasi Live Retur hanya tersedia untuk kargo yang ditolak dan dikembalikan ke truk pada Tahap 4, 5, atau 6.',
+            icon: 'info',
+            confirmButtonColor: '#1E4E79',
+            background: '#ffffff',
+            color: '#0F2942'
+        });
+        return;
+    }
+    const rej = getCargoRejectionInfo(currentCargoData);
+    const xrayParam = rej.stage <= 4 ? 'SUSPECT' : 'CLEARED';
+    const dock = currentCargoData.dock_slot || 'DOCK-02';
+    const url = `simulation_live.php?cargo_id=${encodeURIComponent(currentCargoData.id)}&xray=${encodeURIComponent(xrayParam)}&dock=${encodeURIComponent(dock)}&autostart=1&return_replay=1`;
+    if (openNewTab) {
+        const win = window.open(url, '_blank');
+        if (!win) {
+            window.location.href = url;
+        }
+    } else {
+        window.location.href = url;
+    }
 }
 
 function sendAndOpenLiveSimulation() {
@@ -4485,7 +4894,10 @@ function refreshCargoDropdownOptions(listRows, preferredId = '') {
     const prevVal = preferredId || sel.value || '';
     sel.innerHTML = listRows.map(cg => {
         const isSel = (cg.id === prevVal) ? ' selected' : '';
-        return `<option value="${escapeHtml(cg.id)}" class="bg-white text-slate-800"${isSel}>${escapeHtml(cg.awb_number)} &bull; ${escapeHtml(cg.description)} (Tahap ${cg.current_stage})</option>`;
+        const stTag = cg.status === 'RETURNED_TO_TRUCK'
+            ? ' · RETUR SELESAI'
+            : (cg.status === 'SUSPECT' ? ' · SUSPECT' : (cg.status === 'LOADED' ? ' · LOADED' : ''));
+        return `<option value="${escapeHtml(cg.id)}" class="bg-white text-slate-800"${isSel}>${escapeHtml(cg.awb_number)} &bull; ${escapeHtml(cg.description)} (Tahap ${cg.current_stage}${stTag})</option>`;
     }).join('');
 }
 
@@ -4515,6 +4927,8 @@ async function pollSimulationDbSync() {
                 initSimulation(rows[0].id, rows[0].current_stage || 1, currentSystemDashboard);
             } else {
                 currentCargoData = null;
+                const selEmpty = document.getElementById('cargoSelect');
+                if (selEmpty) selEmpty.innerHTML = '<option value="">-- Database kargo kosong --</option>';
             }
             return;
         }
@@ -4540,7 +4954,7 @@ function startSimulationDbSyncWatcher() {
         const simSyncCh = new BroadcastChannel('aircargo_live_sim');
         simSyncCh.onmessage = (evt) => {
             const p = evt?.data || {};
-            if (p.type === 'NEW_CARGO' || p.type === 'DB_STAGE_UPDATED') {
+            if (p.type === 'NEW_CARGO' || p.type === 'DB_STAGE_UPDATED' || p.type === 'DB_ROWS_DELETED') {
                 pollSimulationDbSync();
             }
         };

@@ -107,10 +107,28 @@ try {
         $resExc = executeResilienceScenario($db, $cargo, $scenario);
         jsonResponse($resExc);
     } elseif ($actionType === 'auto_run') {
+        if ($cargo['status'] === 'RETURNED_TO_TRUCK') {
+            $rejStage = max(4, (int)($cargo['current_stage'] ?? 4));
+            jsonResponse([
+                'success' => false,
+                'already_returned' => true,
+                'rejected_at_stage' => $rejStage,
+                'message' => "Kargo ini telah ditolak di Tahap {$rejStage} dan dikembalikan ke armada truk semula (" . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . "). Alur kargo ini sudah selesai; silakan lanjut verifikasi truk lain.",
+                'cargo' => $cargo
+            ]);
+        }
+        if ($cargo['status'] === 'SUSPECT') {
+            jsonResponse([
+                'success' => false,
+                'message' => 'Kargo ini berstatus SUSPECT dan terkunci di Ruang Karantina AVSEC (Tahap 4). Selesaikan pemeriksaan sekunder (Rilis atau Kembalikan ke Truk) di Tahap 4.',
+                'cargo' => $cargo
+            ]);
+        }
         // Jalankan dari stage aktif sampai stage 7 secara berurutan
         $results = [];
         $startStage = ($cargo['status'] === 'LOADED') ? 1 : max(1, (int)$cargo['current_stage']);
         $failedMessage = null;
+        $failedResult = null;
         for ($s = $startStage; $s <= 7; $s++) {
             $stepOpts = $input;
             if ($s === 3) {
@@ -120,9 +138,11 @@ try {
             $results[] = $res;
             if (!$res['success']) {
                 $failedMessage = $res['message'] ?? 'Simulasi terhenti pada tahap ' . $s;
+                $failedResult = $res;
                 break;
             }
-            if ($s === 4 && in_array(($res['cargo']['status'] ?? ''), ['SUSPECT', 'RETURNED_TO_TRUCK'], true)) {
+            $stAfter = $res['cargo']['status'] ?? '';
+            if (in_array($stAfter, ['SUSPECT', 'RETURNED_TO_TRUCK'], true)) {
                 break;
             }
         }
@@ -145,21 +165,29 @@ try {
 
         if ($failedMessage !== null) {
             jsonResponse([
-                'success'          => false,
-                'message'          => $failedMessage,
-                'cargo'            => $finalCargo,
-                'payload'          => $finalPayload,
-                'loadmaster_agent' => $latestLoadmaster,
-                'ulds'             => $uldsList,
-                'history'          => $results
+                'success'               => false,
+                'message'               => $failedMessage,
+                'overload'              => !empty($failedResult['overload']),
+                'allow_return_to_truck' => !empty($failedResult['allow_return_to_truck']) || !empty($failedResult['overload']),
+                'failed_stage'          => $failedResult['stage'] ?? ($finalCargo['current_stage'] ?? null),
+                'cargo'                 => $finalCargo,
+                'payload'               => $finalPayload,
+                'loadmaster_agent'      => $latestLoadmaster,
+                'ulds'                  => $uldsList,
+                'history'               => $results
             ]);
+        }
+
+        $autoDoneMsg = 'SELESAI & TERKIRIM: Auto-run simulasi selesai hingga Tahap 7 (LOADED). Kargo dimuat & Electronic Loadsheet resmi telah terkirim ke kokpit & Flight Ops!';
+        if (($finalCargo['status'] ?? '') === 'SUSPECT') {
+            $autoDoneMsg = 'Auto-run dihentikan di Tahap 4 (AVSEC): AI Agent mendeteksi potensi Dangerous Goods dan mengunci kargo di Ruang Karantina.';
+        } elseif (($finalCargo['status'] ?? '') === 'RETURNED_TO_TRUCK') {
+            $autoDoneMsg = 'Auto-run berhenti di Tahap ' . max(4, (int)($finalCargo['current_stage'] ?? 4)) . ': Kargo ditolak dan dikembalikan ke armada truk semula.';
         }
 
         jsonResponse([
             'success'          => true,
-            'message'          => ($finalCargo['status'] ?? '') === 'SUSPECT'
-                ? 'Auto-run dihentikan di Tahap 4 (AVSEC): AI Agent mendeteksi potensi Dangerous Goods dan mengunci kargo di Ruang Karantina.'
-                : 'SELESAI & TERKIRIM: Auto-run simulasi selesai hingga Tahap 7 (LOADED). Kargo dimuat & Electronic Loadsheet resmi telah terkirim ke kokpit & Flight Ops!',
+            'message'          => $autoDoneMsg,
             'cargo'            => $finalCargo,
             'payload'          => $finalPayload,
             'loadmaster_agent' => $latestLoadmaster,
@@ -167,8 +195,8 @@ try {
             'history'          => $results
         ]);
     } else {
-        // Jalankan single stage tertentu — keputusan Stage 4 hanya otonom AI ('AUTO') atau SOP Karantina ('RELEASE'/'RETURN_TO_TRUCK')
-        $rawDecision = strtoupper(trim((string)($input['avsec_decision'] ?? 'AUTO')));
+        // Jalankan single stage tertentu — dukung keputusan Stage 4/5/6 ('AUTO', 'RELEASE', 'RETURN_TO_TRUCK')
+        $rawDecision = strtoupper(trim((string)($input['avsec_decision'] ?? ($input['load_decision'] ?? 'AUTO'))));
         $suspectParam = in_array($rawDecision, ['RELEASE', 'RETURN_TO_TRUCK'], true) ? $rawDecision : 'AUTO';
         $stageToRun = ($targetStage > 0) ? $targetStage : ($cargo['current_stage'] + 1);
 
@@ -205,6 +233,65 @@ function ensureReturnedToTruckEnumSchema(PDO $db): void {
 }
 
 /**
+ * Finalisasi penolakan & pengembalian kargo ke armada truk asal di Tahap 4, 5, atau 6.
+ * Menjaga current_stage tepat pada titik penolakan, melepas slot dock truk, dan menghasilkan metadata retur.
+ */
+function finalizeCargoReturnToTruck(PDO $db, array $cargo, int $rejectStage, array $input, array $opts = []): array {
+    $cargoId = (string)$cargo['id'];
+    $defaultReasons = [
+        4 => 'Kargo dinilai tidak layak dimuat ke pesawat (hasil pemeriksaan sekunder AVSEC)',
+        5 => 'Berat aktual kargo di Smart Floor Scale melebihi batas aman ULD / tidak memenuhi kriteria muat pesawat',
+        6 => 'Kargo ditolak saat ULD Build-Up karena beban melebihi batas struktural kontainer (Overload)'
+    ];
+    $rejectReason = trim((string)($input['reject_reason'] ?? ''));
+    if ($rejectReason === '') {
+        $rejectReason = $defaultReasons[$rejectStage] ?? 'Kargo tidak layak muat dan dikembalikan ke truk pengangkut';
+    }
+    $rejectNote = trim((string)($input['reject_note'] ?? ''));
+    $prefix = ($rejectStage === 4) ? 'REJ-AVSEC-' : 'REJ-LM-';
+    $rejectionReceiptNo = $prefix . date('Ymd') . '-' . substr(strtoupper(md5($cargoId . '-' . $rejectStage)), 0, 5);
+    $rejectedAtIso = date('c');
+
+    if (array_key_exists('actual_weight_kg', $opts) && $opts['actual_weight_kg'] !== null) {
+        $updCargo = $db->prepare("
+            UPDATE cargo_shipments
+            SET current_stage = ?, status = 'RETURNED_TO_TRUCK', uld_id = NULL, actual_weight_kg = ?
+            WHERE id = ?
+        ");
+        $updCargo->execute([$rejectStage, (float)$opts['actual_weight_kg'], $cargoId]);
+    } else {
+        $updCargo = $db->prepare("
+            UPDATE cargo_shipments
+            SET current_stage = ?, status = 'RETURNED_TO_TRUCK', uld_id = NULL
+            WHERE id = ?
+        ");
+        $updCargo->execute([$rejectStage, $cargoId]);
+    }
+
+    if (!empty($cargo['truck_arrival_id'])) {
+        $existingNotes = trim((string)($cargo['truck_notes'] ?? ''));
+        $tagNote = "[RETUR TAHAP {$rejectStage}] {$rejectionReceiptNo}: {$rejectReason}";
+        $newTruckNotes = $existingNotes !== ''
+            ? (strpos($existingNotes, $rejectionReceiptNo) === false ? ($existingNotes . "\n" . $tagNote) : $existingNotes)
+            : $tagNote;
+        $updTruck = $db->prepare("
+            UPDATE truck_arrivals
+            SET status = 'COMPLETED', notes = ?
+            WHERE id = ?
+        ");
+        $updTruck->execute([$newTruckNotes, $cargo['truck_arrival_id']]);
+    }
+
+    return [
+        'rejected_at_stage'    => $rejectStage,
+        'rejection_reason'     => $rejectReason,
+        'rejection_receipt_no' => $rejectionReceiptNo,
+        'rejection_note'       => $rejectNote !== '' ? $rejectNote : null,
+        'rejected_at_time'     => $rejectedAtIso
+    ];
+}
+
+/**
  * Eksekutor Tiap Tahapan Simulasi (Zero Re-entry Architecture)
  */
 function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $options = []) {
@@ -212,7 +299,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
     $GLOBALS['active_idemp_log_id'] = ($input['_idemp_log_id'] ?? null);
     $stmt = $db->prepare("
         SELECT c.*,
-               t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.arrival_time, t.status AS truck_status,
+               t.truck_plate, t.driver_name, t.transporter_company, t.dock_slot, t.booking_code, t.arrival_time, t.status AS truck_status, t.notes AS truck_notes,
                u.uld_code, u.uld_type, u.compartment,
                f.flight_number, f.aircraft_type, f.destination AS flight_destination
         FROM cargo_shipments c
@@ -228,22 +315,45 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
         return ['success' => false, 'message' => 'Cargo not found'];
     }
 
-    // Cek jika diblokir oleh AVSEC
-    if ($cargo['status'] === 'SUSPECT' && $stage > 4) {
+    // Cek jika sudah ditolak & dikembalikan ke truk pada tahap 4, 5, atau 6 (berhenti permanen)
+    $currStageNow = max(1, (int)$cargo['current_stage']);
+    if ($cargo['status'] === 'RETURNED_TO_TRUCK') {
+        $stageOriginLabel = $currStageNow >= 6
+            ? 'Tahap 6 (Build-Up ULD / Loadmaster)'
+            : ($currStageNow === 5 ? 'Tahap 5 (Penimbangan Smart Scale)' : 'Tahap 4 (AVSEC X-Ray)');
         return [
             'success' => false,
-            'message' => 'Kargo ini berstatus SUSPECT di AVSEC (tahap 4). Kargo dikunci di Ruang Khusus Karantina dan memerlukan pemeriksaan fisik sekunder sebelum dapat dilanjutkan.'
+            'already_returned' => true,
+            'rejected_at_stage' => $currStageNow,
+            'message' => "Kargo ini telah ditolak pada {$stageOriginLabel} dan dikembalikan ke armada truk semula (" . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . "). Alur kargo ini sudah selesai; silakan lanjut ke truk berikutnya.",
+            'cargo' => $cargo
         ];
     }
-    if ($cargo['status'] === 'RETURNED_TO_TRUCK' && $stage > 4) {
+    if ($cargo['status'] === 'SUSPECT') {
+        if ($stage > 4) {
+            return [
+                'success' => false,
+                'message' => 'Kargo ini berstatus SUSPECT di AVSEC (Tahap 4). Kargo dikunci di Ruang Khusus Karantina dan memerlukan pemeriksaan fisik sekunder sebelum dapat dilanjutkan.'
+            ];
+        }
+        if ($stage < 4) {
+            return [
+                'success' => false,
+                'message' => 'Kargo ini sedang terkunci di Ruang Karantina AVSEC (Tahap 4). Selesaikan pemeriksaan sekunder (Rilis atau Tolak & Kembalikan ke Truk) di Tahap 4.'
+            ];
+        }
+    }
+    if ($cargo['status'] === 'LOADED' && $avsecDecision === 'RETURN_TO_TRUCK') {
         return [
             'success' => false,
-            'message' => 'Kargo ini telah ditolak di AVSEC dan dikembalikan ke armada truk semula. Tidak dapat dilanjutkan ke tahapan penimbangan atau pemuatan.'
+            'message' => 'Kargo sudah dimuat ke pesawat (LOADED) dan tidak dapat dikembalikan ke truk di jalur terminal.'
         ];
     }
 
-    if ((int)$stage === 4) {
+    if ((int)$stage >= 4) {
         ensureReturnedToTruckEnumSchema($db); // DDL sebelum transaksi dimulai
+    }
+    if ((int)$stage === 4) {
         ensureAvsecDecisionTable($db); // DDL sebelum transaksi dimulai
     }
     if ((int)$stage === 5 || (int)$stage === 6) {
@@ -261,6 +371,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             'message' => "Tahap {$stage} belum dapat diproses. Silakan selesaikan Tahap {$currentStageInt} terlebih dahulu."
         ];
     }
+
+    $pendingPayloadMeta = [];
+    $stageResponseExtras = [];
 
     $db->beginTransaction();
 
@@ -481,15 +594,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $agentResult = null;
                 $densityReading = null;
 
+                $rejectionMeta4 = null;
                 if ($isReturn) {
                     $isSuspect = false;
                     $statusResult = 'RETURNED_TO_TRUCK';
-                    $rejectReason = trim((string)($input['reject_reason'] ?? ''));
-                    if ($rejectReason === '') {
-                        $rejectReason = 'Kargo dinilai tidak layak dimuat ke pesawat (hasil pemeriksaan sekunder AVSEC)';
-                    }
-                    $rejectNote = trim((string)($input['reject_note'] ?? ''));
-                    $rejectionReceiptNo = 'REJ-AVSEC-' . date('Ymd') . '-' . substr(strtoupper(md5($cargoId)), 0, 5);
+                    $rejectionMeta4 = finalizeCargoReturnToTruck($db, $cargo, 4, $input);
+                    $rejectReason = $rejectionMeta4['rejection_reason'];
+                    $rejectNote = (string)($rejectionMeta4['rejection_note'] ?? '');
+                    $rejectionReceiptNo = $rejectionMeta4['rejection_receipt_no'];
+                    $pendingPayloadMeta = array_merge($pendingPayloadMeta, $rejectionMeta4);
                     $notes = 'Kargo Ditolak di AVSEC & Dikembalikan ke Truk (' . ($cargo['truck_plate'] ?? 'Truk Pengangkut') . ') | Alasan: ' . $rejectReason
                         . ($rejectNote !== '' ? (' | Catatan: ' . $rejectNote) : '')
                         . ' | No. BA Retur: ' . $rejectionReceiptNo . '. Dibatalkan dari manifes penerbangan.';
@@ -558,18 +671,15 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     $notes
                 ]);
 
-                $nextStageAvsec = 5;
-                if ($isSuspect) {
-                    $nextStageAvsec = 4;
-                } else if ($isReturn) {
-                    $nextStageAvsec = 1;
+                if (!$isReturn) {
+                    $nextStageAvsec = $isSuspect ? 4 : 5;
+                    $update = $db->prepare("
+                        UPDATE cargo_shipments 
+                        SET current_stage = ?, status = ? 
+                        WHERE id = ?
+                    ");
+                    $update->execute([$nextStageAvsec, $statusResult, $cargoId]);
                 }
-                $update = $db->prepare("
-                    UPDATE cargo_shipments 
-                    SET current_stage = ?, status = ? 
-                    WHERE id = ?
-                ");
-                $update->execute([$nextStageAvsec, $statusResult, $cargoId]);
 
                 $jsonPayload = [
                     "cargo_payload_id" => "CMP-" . $cargoId,
@@ -627,6 +737,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
             case 5: // TAHAP 5: Penimbangan Kargo (Smart ULD Weighing Station + AI Agent Loadmaster)
                 $declared = (float)$cargo['declared_weight_kg'];
+                $isReturn5 = ($avsecDecision === 'RETURN_TO_TRUCK');
 
                 $payloadMeta5 = [];
                 if (!empty($cargo['cargo_payload'])) {
@@ -636,9 +747,11 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     }
                 }
 
-                // Telemetri IoT Smart Floor Scale (mendukung input eksplisit, profil Pre-Gate, atau otomatis realistis)
+                // Telemetri IoT Smart Floor Scale (mendukung input eksplisit, berat tercatat, profil Pre-Gate, atau otomatis realistis)
                 if (isset($input['actual_weight']) && is_numeric($input['actual_weight'])) {
                     $actual = round((float)$input['actual_weight'], 1);
+                } elseif ($isReturn5 && isset($cargo['actual_weight_kg']) && is_numeric($cargo['actual_weight_kg']) && (float)$cargo['actual_weight_kg'] > 0) {
+                    $actual = round((float)$cargo['actual_weight_kg'], 1);
                 } elseif (!empty($input['simulate_exceeded_tolerance'])) {
                     $actual = round($declared * 1.075, 1);
                 } elseif (!empty($input['simulate_within_tolerance'])) {
@@ -688,6 +801,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $maxUldCapacity = 1588.0;
                 $maxAircraftCapacity = 18500.0;
                 $isApprovedForFlight = ($actual <= ($maxUldCapacity - 75.0));
+                $isOverload5 = !empty($loadmasterResult['uld_overload']) || !$isApprovedForFlight;
+                $weightTableTolerance = $isOverload5 ? 'OVERWEIGHT' : $tolerance;
 
                 $del = $db->prepare("DELETE FROM weight_records WHERE cargo_id = ?");
                 $del->execute([$cargoId]);
@@ -704,8 +819,56 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     $declared,
                     $actual,
                     $discrepancy,
-                    $tolerance
+                    $weightTableTolerance
                 ]);
+
+                if ($isReturn5) {
+                    $ret5Meta = finalizeCargoReturnToTruck($db, $cargo, 5, $input, ['actual_weight_kg' => $actual]);
+                    $pendingPayloadMeta = array_merge($pendingPayloadMeta, $ret5Meta);
+                    $stageResponseExtras['rejected_at_stage'] = 5;
+
+                    $loadmasterResult['decision'] = 'OVERLOAD_REJECTED';
+                    $loadmasterResult['uld_overload'] = true;
+                    $loadmasterResult['headline'] = 'DITOLAK TAHAP 5 (SMART SCALE) — ' . $ret5Meta['rejection_reason'] . ' · No. BA Retur: ' . $ret5Meta['rejection_receipt_no'];
+                    saveLoadmasterDecision($db, $cargoId, 5, $loadmasterResult);
+
+                    $jsonPayload = [
+                        "cargo_payload_id" => "CMP-" . $cargoId,
+                        "master_sscc" => $cargo['sscc'],
+                        "event_type" => "SMART_SCALE_REJECTION_RETURN_TO_TRUCK",
+                        "device_id" => "SCALE-FLOOR-ULD-01",
+                        "weight_data" => [
+                            "cargo_id" => $cargoId,
+                            "awb_number" => $cargo['awb_number'],
+                            "truck_plate" => $cargo['truck_plate'] ?? 'B 8888 KGO',
+                            "declared_gross_weight_kg" => $declared,
+                            "actual_scale_weight_kg" => $actual,
+                            "max_ake_net_payload_kg" => 1513.0,
+                            "tolerance_status" => $weightTableTolerance
+                        ],
+                        "rejection_details" => [
+                            "rejection_receipt_no" => $ret5Meta['rejection_receipt_no'],
+                            "reject_reason" => $ret5Meta['rejection_reason'],
+                            "reject_note" => $ret5Meta['rejection_note'],
+                            "returned_to_truck_plate" => $cargo['truck_plate'] ?? 'Truk Pengangkut',
+                            "rejected_at_stage" => 5,
+                            "manifest_cancelled" => true
+                        ],
+                        "weighed_at" => date('c')
+                    ];
+                    $responsePayload = [
+                        "status" => "200_OK",
+                        "action_required" => "RETURN_CARGO_TO_TRUCK",
+                        "allow_uld_buildup" => false,
+                        "rejected_at_stage" => 5,
+                        "reject_reason" => $ret5Meta['rejection_reason'],
+                        "rejection_receipt_no" => $ret5Meta['rejection_receipt_no'],
+                        "message" => $loadmasterResult['headline']
+                    ];
+
+                    logTransaction($db, $cargoId, 5, "Penolakan Smart Scale & Pengembalian ke Truk", "Smart ULD Floor Weighing Station", "CMS & AI Loadmaster Agent (" . ($loadmasterResult['engine'] ?? 'langgraph-js') . ")", "RETURN_CARGO_TO_TRUCK", $jsonPayload, $responsePayload, 200);
+                    break;
+                }
 
                 $update = $db->prepare("
                     UPDATE cargo_shipments 
@@ -715,6 +878,10 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                 $update->execute([$actual, $cargoId]);
 
                 saveLoadmasterDecision($db, $cargoId, 5, $loadmasterResult);
+                // Penolakan overload ULD dipusatkan di Tahap 6 (Build-Up ULD & Loadmaster) agar tidak muncul alert ganda di Tahap 5.
+                if ($isOverload5) {
+                    $stageResponseExtras['scale_heavy_notice'] = 'Berat aktual (' . $actual . ' kg + tare 75 kg = ' . ($actual + 75) . ' kg) melebihi kapasitas kontainer AKE (1.588 kg) dan akan dievaluasi/ditolak pada Tahap 6 (Build-Up ULD).';
+                }
 
                 $jsonPayload = [
                     "cargo_payload_id" => "CMP-" . $cargoId,
@@ -741,7 +908,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "discrepancy_percent" => $diffPercent . "%",
                         "iata_tolerance_limit" => "±5.00% (Maks ±" . $maxToleranceAllowedKg . " kg)",
                         "tolerance_range_kg" => [round($declared - $maxToleranceAllowedKg, 2), round($declared + $maxToleranceAllowedKg, 2)],
-                        "tolerance_status" => $tolerance,
+                        "tolerance_status" => $weightTableTolerance,
                         "iata_special_handling" => $isHea ? "HEA (Heavy Cargo: {$heavyCargoSummary['hea_trigger_reason']})" : "GEN (General Cargo)",
                         "handling_instruction" => $isHea ? "HEAVY_CARGO_FORKLIFT_ONLY" : "STANDARD_MANUAL",
                         "heavy_cargo_surcharge_idr" => $heavyCargoSummary['heavy_cargo_surcharge_idr'],
@@ -753,7 +920,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                         "max_uld_gross_weight_kg" => $maxUldCapacity,
                         "max_aircraft_payload_kg" => $maxAircraftCapacity,
                         "aircraft_type" => "Boeing 737-800F (GA-707)",
-                        "criteria_status" => $isApprovedForFlight ? "APPROVED_FOR_AKE_LOADING" : "REQUIRES_PMC_PALLET"
+                        "criteria_status" => $isApprovedForFlight ? "APPROVED_FOR_AKE_LOADING" : "OVERLOAD_REJECTED_OR_PMC"
                     ],
                     "ai_agent" => [
                         "engine" => $loadmasterResult['engine'] ?? null,
@@ -774,7 +941,8 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     "status" => "200_OK",
                     "message" => $loadmasterResult['headline'],
                     "allow_uld_buildup" => true,
-                    "criteria_result" => $isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "DISCREPANCY_FLAGGED_PASSED_PHYSICAL",
+                    "allow_return_to_truck" => false,
+                    "criteria_result" => $isOverload5 ? "HEAVY_FLAGGED_EVALUATE_AT_STAGE_6" : ($isWithinTolerance ? "PASSED_WITHIN_TOLERANCE" : "DISCREPANCY_FLAGGED_PASSED_PHYSICAL"),
                     "document_amendment_required" => !$isWithinTolerance,
                     "is_heavy_cargo" => $isHea,
                     "volume_cbm" => $heavyCargoSummary['volume_cbm'],
@@ -899,10 +1067,69 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                     'compartment'    => $targetUld['compartment'] ?? 'AFT-LOWER-1',
                 ], 6);
 
+                $isReturn6 = ($avsecDecision === 'RETURN_TO_TRUCK');
                 $isOverload = !empty($loadmasterResult['uld_overload']) || ($newUldWeight > $maxCapacity);
                 $cgMac = (float)($loadmasterResult['cg_mac'] ?? 28.4);
                 $heavyCargoSummary = evaluateHeavyCargoByVolumeAndWeight($cargoWeight, max(1, (int)($cargo['quantity'] ?? 1)), $cargoVolCbm6, (string)($cargo['awb_number'] ?? ''));
                 $paymentNotification = $loadmasterResult['payment_notification'] ?? $heavyCargoSummary['payment_notification'];
+
+                if ($isReturn6) {
+                    $ret6Meta = finalizeCargoReturnToTruck($db, $cargo, 6, $input);
+                    $pendingPayloadMeta = array_merge($pendingPayloadMeta, $ret6Meta);
+                    $stageResponseExtras['rejected_at_stage'] = 6;
+
+                    if (!empty($cargo['status']) && $cargo['status'] === 'ALLOCATED' && !empty($cargo['uld_id'])) {
+                        $undoUld = $db->prepare("
+                            UPDATE uld_containers
+                            SET current_weight_kg = GREATEST(tare_weight_kg, current_weight_kg - ?),
+                                status = CASE WHEN GREATEST(tare_weight_kg, current_weight_kg - ?) <= tare_weight_kg THEN 'EMPTY' ELSE 'LOADING' END
+                            WHERE id = ?
+                        ");
+                        $undoUld->execute([$cargoWeight, $cargoWeight, $cargo['uld_id']]);
+                    }
+
+                    $loadmasterResult['decision'] = 'OVERLOAD_REJECTED';
+                    $loadmasterResult['uld_overload'] = true;
+                    $loadmasterResult['headline'] = 'DITOLAK TAHAP 6 (ULD BUILD-UP) — ' . $ret6Meta['rejection_reason'] . ' · No. BA Retur: ' . $ret6Meta['rejection_receipt_no'];
+                    saveLoadmasterDecision($db, $cargoId, 6, $loadmasterResult);
+
+                    $jsonPayload = [
+                        "cargo_payload_id" => "CMP-" . $cargoId,
+                        "master_sscc" => $cargo['sscc'],
+                        "event_type" => "ULD_CONSOLIDATION_REJECTION_RETURN_TO_TRUCK",
+                        "cargo_id" => $cargoId,
+                        "target_uld" => [
+                            "uld_code" => $targetUld['uld_code'],
+                            "uld_type" => $targetUld['uld_type'],
+                            "tare_weight_kg" => $tareWeight,
+                            "cargo_weight_attempted_kg" => $cargoWeight,
+                            "attempted_gross_weight_kg" => $newUldWeight,
+                            "max_capacity_kg" => $maxCapacity,
+                            "structural_safety" => "REJECTED_RETURNED_TO_TRUCK"
+                        ],
+                        "rejection_details" => [
+                            "rejection_receipt_no" => $ret6Meta['rejection_receipt_no'],
+                            "reject_reason" => $ret6Meta['rejection_reason'],
+                            "reject_note" => $ret6Meta['rejection_note'],
+                            "returned_to_truck_plate" => $cargo['truck_plate'] ?? 'Truk Pengangkut',
+                            "rejected_at_stage" => 6,
+                            "manifest_cancelled" => true
+                        ],
+                        "timestamp" => date('c')
+                    ];
+                    $responsePayload = [
+                        "status" => "200_OK",
+                        "action_required" => "RETURN_CARGO_TO_TRUCK",
+                        "allow_flight_loading" => false,
+                        "rejected_at_stage" => 6,
+                        "reject_reason" => $ret6Meta['rejection_reason'],
+                        "rejection_receipt_no" => $ret6Meta['rejection_receipt_no'],
+                        "message" => $loadmasterResult['headline']
+                    ];
+
+                    logTransaction($db, $cargoId, 6, "Penolakan Build-Up ULD & Pengembalian ke Truk", "Automated Cargo Handling & ULD Dock", "Weight & Balance / AI Loadmaster Agent (" . ($loadmasterResult['engine'] ?? 'langgraph-js') . ")", "RETURN_CARGO_TO_TRUCK", $jsonPayload, $responsePayload, 200);
+                    break;
+                }
 
                 saveLoadmasterDecision($db, $cargoId, 6, $loadmasterResult);
 
@@ -930,27 +1157,31 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
                             "headline" => $loadmasterResult['headline'] ?? null,
                             "actions" => $loadmasterResult['actions'] ?? []
                         ],
-                        "recommended_action" => "TRANSFER_TO_PMC_PALLET_OR_BREAK_BULK",
+                        "recommended_action" => "RETURN_TO_TRUCK_OR_TRANSFER_TO_PMC_PALLET",
                         "timestamp" => date('c')
                     ];
 
-                    $overloadMsg = "OVERLOAD PREVENTED: Total berat gross ULD ({$newUldWeight} kg = kargo {$cargoWeight} kg + tare {$tareWeight} kg) melebihi batas struktural kontainer {$targetUld['uld_type']} ({$maxCapacity} kg). Sesuai aturan keselamatan penerbangan IATA ULD Manual, kargo ditolak masuk kontainer {$targetUld['uld_type']} dan harus dipindahkan ke Palet PMC (Maks 6.804 kg)!";
+                    $overloadMsg = "OVERLOAD PREVENTED: Total berat gross ULD ({$newUldWeight} kg = kargo {$cargoWeight} kg + tare {$tareWeight} kg) melebihi batas struktural kontainer {$targetUld['uld_type']} ({$maxCapacity} kg). Kargo tidak layak dimuat ke {$targetUld['uld_type']}: tolak & kembalikan barang ke truk semula, atau alihkan ke Palet PMC (Maks 6.804 kg).";
                     $responsePayload = [
                         "status" => "422_OVERLOAD_WARNING",
                         "message" => $overloadMsg,
-                        "allow_flight_loading" => false
+                        "allow_flight_loading" => false,
+                        "allow_return_to_truck" => true
                     ];
 
                     logTransaction($db, $cargoId, 6, "Build-Up ULD & Kalkulasi Weight & Balance", "Automated Cargo Handling & ULD Dock", "Weight & Balance / AI Loadmaster Agent (" . ($loadmasterResult['engine'] ?? 'langgraph-js') . ")", "Penolakan Konsolidasi ULD: Beban Melebihi Batas Sertifikasi " . $targetUld['uld_type'], $jsonPayload, $responsePayload, 422);
                     $db->commit();
 
                     return [
-                        'success'          => false,
-                        'overload'         => true,
-                        'message'          => $overloadMsg,
-                        'uld_gross_weight' => $newUldWeight,
-                        'max_capacity'     => $maxCapacity,
-                        'loadmaster_agent' => $loadmasterResult
+                        'success'               => false,
+                        'overload'              => true,
+                        'allow_return_to_truck' => true,
+                        'stage'                 => 6,
+                        'message'               => $overloadMsg,
+                        'cargo'                 => $cargo,
+                        'uld_gross_weight'      => $newUldWeight,
+                        'max_capacity'          => $maxCapacity,
+                        'loadmaster_agent'      => $loadmasterResult
                     ];
                 }
 
@@ -1205,11 +1436,16 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
         }
 
         // Sinkronkan Master JSON Payload terbaru ke database
-        $masterPayload = syncCargoPayload($db, $cargoId);
+        $masterPayload = syncCargoPayload($db, $cargoId, null, $pendingPayloadMeta);
         $updatedCargo['volume_cbm'] = $masterPayload['cargo_identity']['volume_cbm'] ?? extractCargoVolumeCbm($updatedCargo);
         $updatedCargo['volumetric_weight_kg'] = $masterPayload['cargo_identity']['volumetric_weight_kg'] ?? null;
         $updatedCargo['is_heavy_cargo'] = $masterPayload['cargo_identity']['is_heavy_cargo'] ?? false;
         $updatedCargo['heavy_cargo_surcharge_idr'] = $masterPayload['cargo_identity']['heavy_cargo_surcharge_idr'] ?? 0;
+        $updatedCargo['rejected_at_stage'] = $masterPayload['system_metadata']['rejected_at_stage'] ?? null;
+        $updatedCargo['rejection_reason'] = $masterPayload['system_metadata']['rejection_reason'] ?? null;
+        $updatedCargo['rejection_receipt_no'] = $masterPayload['system_metadata']['rejection_receipt_no'] ?? null;
+        $updatedCargo['rejection_note'] = $masterPayload['system_metadata']['rejection_note'] ?? null;
+        $updatedCargo['rejected_at_time'] = $masterPayload['system_metadata']['rejected_at_time'] ?? null;
         $uldsList = $db->query("
             SELECT u.*, f.flight_number
             FROM uld_containers u
@@ -1219,7 +1455,14 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
 
         $db->commit();
         $msg = 'Tahap ' . $stage . ' berhasil diproses';
-        if ((int)$stage === 1 && isset($driverDispatchInstruction)) {
+        if (($updatedCargo['status'] ?? '') === 'RETURNED_TO_TRUCK') {
+            $plateTxt = $updatedCargo['truck_plate'] ?? 'Truk Pengangkut';
+            $baTxt = $updatedCargo['rejection_receipt_no'] ?? '';
+            $stageTxt = ((int)$stage === 4)
+                ? 'Tahap 4 (AVSEC)'
+                : (((int)$stage === 5) ? 'Tahap 5 (Smart Scale)' : 'Tahap 6 (Build-Up ULD)');
+            $msg = "DITOLAK & DIKEMBALIKAN KE TRUK ({$stageTxt}): Kargo dihentikan permanen & dimobilisasi kembali ke truk {$plateTxt}" . ($baTxt ? " · BA Retur {$baTxt}" : '') . '. Silakan lanjut verifikasi truk berikutnya.';
+        } elseif ((int)$stage === 1 && isset($driverDispatchInstruction)) {
             $msg = 'Tahap 1 (TMS Gate Check-In): ' . $driverDispatchInstruction['driver_notification'] . ' [VMS LED: ' . $driverDispatchInstruction['vms_gate_board'] . ']';
         } elseif (isset($agentResult)) {
             $msg = 'Tahap 4 (AI Agent AVSEC): ' . ($agentResult['headline'] ?? 'Diproses');
@@ -1266,6 +1509,9 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
             'ulds' => $uldsList,
             'payload' => $masterPayload
         ];
+        if (!empty($stageResponseExtras)) {
+            $res = array_merge($res, $stageResponseExtras);
+        }
         if (isset($driverDispatchInstruction)) {
             $res['driver_dispatch_instruction'] = $driverDispatchInstruction;
         }
