@@ -1781,20 +1781,20 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0B1528);
-scene.fog = new THREE.FogExp2(0x0B1528, 0.0010);
+scene.background = new THREE.Color(0x9FD3EC);
+scene.fog = new THREE.FogExp2(0xBAE6FD, 0.00018);
 
-const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 1600);
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 3200);
 camera.position.set(-38, 32, -45);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.screenSpacePanning = true; // Izinkan pan bebas 2D (kiri, kanan, atas, bawah) ke segala arah
-controls.maxPolarAngle = Math.PI * 0.495; // Memungkinkan rotasi vertikal penuh dari atas hingga sejajar tanah
+controls.maxPolarAngle = Math.PI * 0.492; // Memungkinkan rotasi vertikal penuh dari atas hingga mendekati horizon
 controls.minPolarAngle = 0.01; // Memungkinkan pandangan vertikal 90 derajat lurus ke bawah (bird-eye)
 controls.minDistance = 2.0; // Zoom dekat untuk inspeksi kargo dan sensor
-controls.maxDistance = 900; // Zoom jauh untuk melihat kawasan bandara & lintasan lepas landas secara utuh
+controls.maxDistance = 680; // Zoom jauh untuk melihat seluruh kawasan bandara secara utuh tanpa menembus kubah langit
 controls.rotateSpeed = 0.85; // Kecepatan putar mouse yang presisi dan halus
 controls.panSpeed = 0.95; // Kecepatan geser/pan mouse yang responsif
 controls.zoomSpeed = 1.15; // Kecepatan zoom mouse wheel yang nyaman
@@ -2339,27 +2339,33 @@ function createTailFinTexture() {
 }
 
 function createAviationSkyDome() {
-    const skyGeo = new THREE.SphereGeometry(320, 32, 16);
+    const skyGeo = new THREE.SphereGeometry(1480, 36, 20);
     const c = document.createElement('canvas');
-    c.width = 512;
+    c.width = 1024;
     c.height = 512;
     const ctx = c.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0.0, '#0B1C33');
-    grad.addColorStop(0.35, '#123854');
-    grad.addColorStop(0.65, '#1E4E6E');
-    grad.addColorStop(0.85, '#BAE9F4');
-    grad.addColorStop(1.0, '#0B1528');
+    grad.addColorStop(0.0, '#133C6B');
+    grad.addColorStop(0.28, '#2B6EA3');
+    grad.addColorStop(0.46, '#7CC5E6');
+    grad.addColorStop(0.51, '#C5E9F8');
+    grad.addColorStop(0.60, '#9AD0EA');
+    grad.addColorStop(1.0, '#4F889F');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 1024, 512);
 
-    for (let i = 0; i < 90; i++) {
-        const sx = Math.random() * 512;
-        const sy = Math.random() * 260;
-        const r = Math.random() * 1.4;
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.35 + Math.random() * 0.65) + ')';
+    // Awan tipis di langit siang hari yang natural (tanpa memotong horizon tanah)
+    for (let i = 0; i < 42; i++) {
+        const cx = Math.random() * 1024;
+        const cy = 95 + Math.random() * 135;
+        const rx = 28 + Math.random() * 64;
+        const ry = 7 + Math.random() * 14;
+        const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+        cg.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+        cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = cg;
         ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -2369,7 +2375,41 @@ function createAviationSkyDome() {
     return skyMesh;
 }
 
+function linearHex(hex) {
+    const c = new THREE.Color(hex);
+    if (typeof c.convertSRGBToLinear === 'function') c.convertSRGBToLinear();
+    return c;
+}
+
+function createAirfieldGrassTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#2E6A38';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Strip rumput terpangkas ala lapangan udara bandara (kontras natural)
+    for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(62, 126, 70, 0.36)' : 'rgba(26, 68, 36, 0.34)';
+        ctx.fillRect(i * 32, 0, 32, 512);
+    }
+    for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillStyle = (i % 3 === 0) ? 'rgba(78, 146, 82, 0.28)' : 'rgba(18, 48, 26, 0.28)';
+        ctx.fillRect(x, y, 3, 3);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(44, 44);
+    if ('encoding' in tex && typeof THREE.sRGBEncoding !== 'undefined') tex.encoding = THREE.sRGBEncoding;
+    return tex;
+}
+
 scene.add(createAviationSkyDome());
+const airfieldGrassTex = createAirfieldGrassTexture();
 
 const epoxyTex = createEpoxyGridTexture();
 const tarmacTex = createTarmacAsphaltTexture();
@@ -2385,7 +2425,7 @@ const MAT = {
     floorTerminal: new THREE.MeshStandardMaterial({ map: epoxyTex, color: 0xF8FAFC, roughness: 0.22, metalness: 0.18 }),
     floorTarmac: new THREE.MeshStandardMaterial({ map: tarmacTex, color: 0x334155, roughness: 0.85, metalness: 0.15 }),
     floorQuarantine: new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.45, metalness: 0.2 }),
-    airfieldGrass: new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.95, metalness: 0.05 }),
+    airfieldGrass: new THREE.MeshStandardMaterial({ map: airfieldGrassTex, color: linearHex(0x8CC489), roughness: 0.94, metalness: 0.02 }),
     asphaltRoad: new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x283344, roughness: 0.82, metalness: 0.12 }),
     concreteCurb: new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.7, metalness: 0.15 }),
     sidewalkPaver: new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.8, metalness: 0.1 }),
@@ -2705,62 +2745,82 @@ function createAsphaltArrowMesh(x, z, rotY = 0) {
     return mesh;
 }
 
-// 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 380m x 320m)
-// 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 450m x 450m)
-// Membentang luas melingkupi seluruh fasilitas terminal & jalan tanpa ada celah hampa
-const grassGeo = new THREE.PlaneGeometry(760, 960);
+// 1. Hamparan Rumput Hijau Kawasan Bandara Luas (2800m x 2800m tanpa tepi terpotong lingkaran langit)
+const grassGeo = new THREE.PlaneGeometry(2800, 2800);
 const grassMesh = new THREE.Mesh(grassGeo, MAT.airfieldGrass);
 grassMesh.rotation.x = -Math.PI / 2;
-grassMesh.position.set(45, -0.08, -220);
+grassMesh.position.set(70, -0.09, -150);
 grassMesh.receiveShadow = true;
 layoutGroup.add(grassMesh);
 
-// 2. Pad Beton Apron Sisi Udara (Airside Commercial Concrete Apron)
-// Dimulai dari sisi timur gedung terminal (X = 38 ke timur hingga X = 145, Z = -67 ke +83)
-const apronGeo = new THREE.PlaneGeometry(105, 150);
+// 2. Pad Beton Apron Komersial Luas (Stand 11L, 12R Utama, Stand 14 & Terminal Selatan)
+const apronGeo = new THREE.PlaneGeometry(205, 240);
 const apronMesh = new THREE.Mesh(apronGeo, MAT.floorTarmac);
 apronMesh.rotation.x = -Math.PI / 2;
-apronMesh.position.set(90.5, -0.04, 8);
+apronMesh.position.set(140.5, -0.045, 28);
 apronMesh.receiveShadow = true;
 layoutGroup.add(apronMesh);
 
-// 2B. Landasan Pacu & Taxiway Departure RWY 36L di Utara Stand 12R (X = 74, Z = -67 s/d -620)
+// 2B. Landasan Pacu Utama Departure RWY 36L (X = 74, Z = -67 s/d -880 agar lepas landas panjang realistis)
 (function buildDepartureRunway() {
     const rwyGroup = new THREE.Group();
+    const rwyLen = 813;
+    const rwyCenterZ = -67.0 - rwyLen / 2;
     const rwyBase = new THREE.Mesh(
-        new THREE.PlaneGeometry(34, 553),
-        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.85, metalness: 0.1 })
+        new THREE.PlaneGeometry(36, rwyLen),
+        new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x1E293B, roughness: 0.86, metalness: 0.1 })
     );
     rwyBase.rotation.x = -Math.PI / 2;
-    rwyBase.position.set(74.0, -0.035, -343.5);
+    rwyBase.position.set(74.0, -0.035, rwyCenterZ);
     rwyBase.receiveShadow = true;
     rwyGroup.add(rwyBase);
 
-    // Marka Garis Tengah Putus-putus & Sisi Kiri-Kanan Runway
-    [-15.5, 15.5].forEach(rx => {
-        const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 540), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
+    // Bahu aspal tepi kiri-kanan runway (Runway Shoulders)
+    [-21.5, 21.5].forEach(sx => {
+        const shoulder = new THREE.Mesh(
+            new THREE.PlaneGeometry(7, rwyLen),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
+        );
+        shoulder.rotation.x = -Math.PI / 2;
+        shoulder.position.set(74.0 + sx, -0.038, rwyCenterZ);
+        shoulder.receiveShadow = true;
+        rwyGroup.add(shoulder);
+    });
+
+    // Marka Garis Tepi Putih & Centerline Runway
+    [-16.5, 16.5].forEach(rx => {
+        const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.55, rwyLen - 12), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
         edgeLine.rotation.x = -Math.PI / 2;
-        edgeLine.position.set(74.0 + rx, -0.02, -340.0);
+        edgeLine.position.set(74.0 + rx, -0.02, rwyCenterZ);
         rwyGroup.add(edgeLine);
     });
-    for (let rz = -76; rz >= -600; rz -= 18) {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 9.0), new THREE.MeshBasicMaterial({ color: 0xFACC15 }));
+    for (let rz = -88; rz >= -855; rz -= 22) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 11.0), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
         dash.rotation.x = -Math.PI / 2;
         dash.position.set(74.0, -0.018, rz);
         rwyGroup.add(dash);
     }
-    // Piano keys ambang landasan (Z = -72)
-    for (let px = -12; px <= 12; px += 3.0) {
-        if (Math.abs(px) < 1.5) continue;
-        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 7.5), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
-        bar.rotation.x = -Math.PI / 2;
-        bar.position.set(74.0 + px, -0.016, -73.0);
-        rwyGroup.add(bar);
-    }
-    // Lampu Tepi Runway Biru/Amber
-    for (let lz = -75; lz >= -585; lz -= 30) {
-        [58.0, 90.0].forEach(lx => {
-            const rLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: lz > -220 ? 0x38BDF8 : 0xFBBF24 }));
+    // Piano keys ambang landasan Selatan (-73) & Utara (-872)
+    [-73.0, -872.0].forEach(thz => {
+        for (let px = -13.5; px <= 13.5; px += 3.0) {
+            if (Math.abs(px) < 1.5) continue;
+            const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 9.0), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+            bar.rotation.x = -Math.PI / 2;
+            bar.position.set(74.0 + px, -0.016, thz);
+            rwyGroup.add(bar);
+        }
+    });
+    // Aiming point blocks (Z = -135)
+    [-7.5, 7.5].forEach(ax => {
+        const aim = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 16.0), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        aim.rotation.x = -Math.PI / 2;
+        aim.position.set(74.0 + ax, -0.016, -135.0);
+        rwyGroup.add(aim);
+    });
+    // Lampu Tepi Runway
+    for (let lz = -75; lz >= -870; lz -= 35) {
+        [56.5, 91.5].forEach(lx => {
+            const rLight = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: lz > -250 ? 0x38BDF8 : 0xFBBF24 }));
             rLight.position.set(lx, 0.25, lz);
             rwyGroup.add(rLight);
         });
@@ -3925,6 +3985,952 @@ function createPerimeterSecurityFence() {
     return fenceGroup;
 }
 layoutGroup.add(createPerimeterSecurityFence());
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3B. LINGKUNGAN BANDARA INTERNASIONAL NYATA (DUAL RUNWAY, TAXIWAY, ATC, TERMINAL PENUMPANG, HANGGAR MRO, LOGISTICS PARK & PEPOPOHONAN)
+// Seluruh bangunan ditempatkan aman di luar koridor jalur truk (-46..42, -140..32) dan koridor terbang Boeing 777F (X=52..96, Z=0..-1050)
+// ─────────────────────────────────────────────────────────────────────────────
+let airportAtcRadarDish = null;
+let airportAtcBeaconMesh = null;
+let airportFollowMeCar = null;
+const airportApproachStrobes = [];
+
+function buildRealAirportSurroundings() {
+    const env = new THREE.Group();
+
+    const mAsphalt = new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x1E293B, roughness: 0.88, metalness: 0.08 });
+    const mApron = new THREE.MeshStandardMaterial({ map: tarmacTex, color: 0x475569, roughness: 0.84, metalness: 0.12 });
+    const mShoulder = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 });
+    const mYellow = new THREE.MeshBasicMaterial({ color: 0xFACC15 });
+    const mWhite = new THREE.MeshBasicMaterial({ color: 0xF8FAFC });
+    const mBlueLight = new THREE.MeshBasicMaterial({ color: 0x38BDF8 });
+    const mRoofLight = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.45, metalness: 0.25 });
+    const mRoofBlue = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.35, metalness: 0.28 });
+    const mRoofDark = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.55, metalness: 0.4 });
+    const mGlass = new THREE.MeshStandardMaterial({ color: 0x7DD3FC, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.78 });
+    const mWallWhite = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.55, metalness: 0.15 });
+    const mWallSlate = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65, metalness: 0.25 });
+    const mTankWhite = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.3 });
+    const mRed = new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.4, metalness: 0.2 });
+
+    // A. JARINGAN JALAN TOL AKSES BANDARA BERKELANJUTAN (Z = -140 s/d -640) + BUNDARAN LOGISTIK (Z = -220)
+    const hwyLen = 500;
+    const hwyMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, hwyLen), mAsphalt);
+    hwyMesh.rotation.x = -Math.PI / 2;
+    hwyMesh.position.set(-4.0, -0.042, -140 - hwyLen / 2);
+    hwyMesh.receiveShadow = true;
+    env.add(hwyMesh);
+
+    // Jalan Raya Lingkar Barat-Timur Landside (Z = -210, X = -270 s/d +38)
+    const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(310, 16), mAsphalt);
+    crossRoad.rotation.x = -Math.PI / 2;
+    crossRoad.position.set(-116, -0.040, -210);
+    crossRoad.receiveShadow = true;
+    env.add(crossRoad);
+
+    // Jalan Sekunder Zona Kargo & Logistik Sisi Barat (X = -72, Z = -210 s/d +45)
+    const westLoopRoad = new THREE.Mesh(new THREE.PlaneGeometry(14, 260), mAsphalt);
+    westLoopRoad.rotation.x = -Math.PI / 2;
+    westLoopRoad.position.set(-72, -0.040, -80);
+    westLoopRoad.receiveShadow = true;
+    env.add(westLoopRoad);
+
+    // Bundaran Taman Hijau Akses Gerbang Bandara (X = -4, Z = -210)
+    const rbtOuter = new THREE.Mesh(new THREE.CircleGeometry(18, 28), mAsphalt);
+    rbtOuter.rotation.x = -Math.PI / 2;
+    rbtOuter.position.set(-4, -0.036, -210);
+    const rbtIsland = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.2, 0.35, 24), MAT.airfieldGrass);
+    rbtIsland.position.set(-4, 0.14, -210);
+    const rbtMonument = new THREE.Mesh(new THREE.ConeGeometry(2.2, 8.5, 6), mRoofBlue);
+    rbtMonument.position.set(-4, 4.4, -210);
+    env.add(rbtOuter, rbtIsland, rbtMonument);
+
+    // Marka garis tengah putus-putus jalan tol akses selatan
+    for (let z = -148; z >= -625; z -= 14) {
+        if (z < -190 && z > -230) continue;
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 6.0), mYellow);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(-4.0, -0.025, z);
+        env.add(dash);
+    }
+
+    // B. TAXIWAY PARALEL ALPHA, KONEKTOR, & RUNWAY KEDUA (RWY 36R di X = 250)
+    // Taxiway Alpha (X = 148, lebar 18m, Z = -880 s/d +180)
+    const twyAlpha = new THREE.Mesh(new THREE.PlaneGeometry(18, 1060), mAsphalt);
+    twyAlpha.rotation.x = -Math.PI / 2;
+    twyAlpha.position.set(148, -0.038, -350);
+    twyAlpha.receiveShadow = true;
+    const twyAlphaLine = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 1045), mYellow);
+    twyAlphaLine.rotation.x = -Math.PI / 2;
+    twyAlphaLine.position.set(148, -0.024, -350);
+    env.add(twyAlpha, twyAlphaLine);
+
+    // Rapid-exit & cross taxiways menghubungkan RWY 36L (X=74) -> Taxiway Alpha (148) -> RWY 36R (250)
+    [-855, -560, -300, -185, 90].forEach(tz => {
+        const cross = new THREE.Mesh(new THREE.PlaneGeometry(180, 16), mAsphalt);
+        cross.rotation.x = -Math.PI / 2;
+        cross.position.set(162, -0.037, tz);
+        cross.receiveShadow = true;
+        const cl = new THREE.Mesh(new THREE.PlaneGeometry(172, 0.30), mYellow);
+        cl.rotation.x = -Math.PI / 2;
+        cl.position.set(162, -0.022, tz);
+        env.add(cross, cl);
+    });
+
+    // Runway Kedua RWY 36R di Timur (X = 250, lebar 38m, panjang 1120m: Z = -880 s/d +240)
+    const rwy2Len = 1120;
+    const rwy2Z = -320;
+    const rwy2 = new THREE.Mesh(new THREE.PlaneGeometry(38, rwy2Len), mAsphalt);
+    rwy2.rotation.x = -Math.PI / 2;
+    rwy2.position.set(250, -0.035, rwy2Z);
+    rwy2.receiveShadow = true;
+    env.add(rwy2);
+
+    [-22.5, 22.5].forEach(sx => {
+        const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(7, rwy2Len), mShoulder);
+        sh2.rotation.x = -Math.PI / 2;
+        sh2.position.set(250 + sx, -0.038, rwy2Z);
+        env.add(sh2);
+    });
+    [-17.2, 17.2].forEach(rx => {
+        const el2 = new THREE.Mesh(new THREE.PlaneGeometry(0.55, rwy2Len - 14), mWhite);
+        el2.rotation.x = -Math.PI / 2;
+        el2.position.set(250 + rx, -0.02, rwy2Z);
+        env.add(el2);
+    });
+    for (let rz = 220; rz >= -860; rz -= 22) {
+        const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 11), mWhite);
+        d2.rotation.x = -Math.PI / 2;
+        d2.position.set(250, -0.018, rz);
+        env.add(d2);
+    }
+    [225, -868].forEach(thz => {
+        for (let px = -14; px <= 14; px += 3.0) {
+            if (Math.abs(px) < 1.5) continue;
+            const b2 = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 9), mWhite);
+            b2.rotation.x = -Math.PI / 2;
+            b2.position.set(250 + px, -0.016, thz);
+            env.add(b2);
+        }
+    });
+
+    // ALS Approach Lights berurutan di ujung utara RWY 36L (X=74) & RWY 36R (X=250)
+    [74, 250].forEach(rwyX => {
+        for (let idx = 0; idx < 7; idx++) {
+            const az = -895 - idx * 24;
+            const crossbar = new THREE.Mesh(new THREE.BoxGeometry(idx === 2 ? 16 : 6, 0.35, 0.45), mRoofDark);
+            crossbar.position.set(rwyX, 0.2, az);
+            const strobeMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+            const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), strobeMat);
+            strobe.position.set(rwyX, 0.55, az);
+            airportApproachStrobes.push({ mat: strobeMat, idx });
+            env.add(crossbar, strobe);
+        }
+    });
+
+    // Garis panduan kuning Taxilane Apron (Stand 11L, 12R, 14 & East Passenger Concourse)
+    [
+        [105, -67, 0.3, 210],
+        [188, -67, 0.3, 210],
+    ].forEach(([lx, lz, lw, ll]) => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(lw, ll), mYellow);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(lx, -0.022, lz + ll / 2);
+        env.add(line);
+    });
+
+    // Apron Timur & Taxiway Konektor Terminal Penumpang T3 (bebas di timur RWY 36R: X = 282..340, Z = -105..+105)
+    const paxApron = new THREE.Mesh(new THREE.PlaneGeometry(58, 210), mApron);
+    paxApron.rotation.x = -Math.PI / 2;
+    paxApron.position.set(311, -0.042, 0);
+    paxApron.receiveShadow = true;
+    env.add(paxApron);
+    [-82, 78].forEach(tz => {
+        const paxConn = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), mAsphalt);
+        paxConn.rotation.x = -Math.PI / 2;
+        paxConn.position.set(277, -0.037, tz);
+        const paxCl = new THREE.Mesh(new THREE.PlaneGeometry(22, 0.3), mYellow);
+        paxCl.rotation.x = -Math.PI / 2;
+        paxCl.position.set(277, -0.022, tz);
+        env.add(paxConn, paxCl);
+    });
+    const paxDropoffRoad = new THREE.Mesh(new THREE.PlaneGeometry(18, 220), mAsphalt);
+    paxDropoffRoad.rotation.x = -Math.PI / 2;
+    paxDropoffRoad.position.set(392, -0.04, 0);
+    paxDropoffRoad.receiveShadow = true;
+    env.add(paxDropoffRoad);
+
+    // C. TERMINAL PENUMPANG UTAMA + 3 GARBARATA (Sisi Timur RWY 36R: X = 340..380, Z = -82..+82 — 100% BEBAS LANDASAN!)
+    const paxGroup = new THREE.Group();
+    const paxBase = new THREE.Mesh(new THREE.BoxGeometry(40, 13.5, 164), mWallWhite);
+    paxBase.position.set(360, 6.75, 0);
+    paxBase.receiveShadow = true;
+    const paxGlass = new THREE.Mesh(new THREE.BoxGeometry(40.6, 8.5, 165), mGlass);
+    paxGlass.position.set(360, 7.6, 0);
+    // 5 Atap lengkung gelombang khas Terminal 3 Soekarno-Hatta / InJourney membentang sejajar North-South
+    for (let i = 0; i < 5; i++) {
+        const roofWing = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 38, 14, 1, false, 0, Math.PI), mRoofLight);
+        roofWing.rotation.z = Math.PI / 2;
+        roofWing.scale.set(0.32, 1.12, 0.86);
+        roofWing.position.set(360, 13.5, -62 + i * 31);
+        paxGroup.add(roofWing);
+    }
+    const paxBoard = makeMountedSignboard("TERMINAL PENUMPANG INTERNASIONAL T3", "DOMESTIK & INTERNASIONAL • INJOURNEY AIRPORTS", 38, 3.6, "#0F2942", "#BAE9F4");
+    paxBoard.position.set(339.4, 15.8, 0);
+    paxBoard.rotation.y = -Math.PI / 2;
+    paxGroup.add(paxBase, paxGlass, paxBoard);
+
+    // 3 Garbarata (Jetbridge) menghadap Apron Barat (-X) menuju pesawat di Stand Timur
+    [-50, 0, 50].forEach(jz => {
+        const rotunda = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 7.5, 12), mWallSlate);
+        rotunda.position.set(338, 3.75, jz);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(20, 2.8, 2.6), mWallWhite);
+        bridge.position.set(326, 5.1, jz);
+        const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(17, 1.4, 2.7), mGlass);
+        bridgeGlass.position.set(326, 5.3, jz);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.0, 3.2), mRoofDark);
+        head.position.set(315.5, 5.1, jz);
+        paxGroup.add(rotunda, bridge, bridgeGlass, head);
+    });
+    env.add(paxGroup);
+
+    // D. PESAWAT KOMERSIAL STATIS DI STAND TETANGGA (agar Apron terasa ramai & nyata)
+    function createStaticParkedJet(x, z, rotY, fuselageColor = 0xF8FAFC, tailColor = 0x0EA5E9, scale = 0.85) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        g.scale.setScalar(scale);
+
+        const fMat = new THREE.MeshStandardMaterial({ color: fuselageColor, roughness: 0.3, metalness: 0.35 });
+        const tMat = new THREE.MeshStandardMaterial({ color: tailColor, roughness: 0.35, metalness: 0.25 });
+        const wMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.35, metalness: 0.4 });
+        const eMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.65 });
+
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 29, 16), fMat);
+        body.rotation.x = Math.PI / 2;
+        body.position.set(0, 3.6, 0);
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 12), fMat);
+        nose.scale.set(1, 1, 1.8);
+        nose.position.set(0, 3.5, -14.5);
+        const tailCone = new THREE.Mesh(new THREE.ConeGeometry(2.05, 8.5, 14), fMat);
+        tailCone.rotation.x = Math.PI / 2;
+        tailCone.position.set(0, 3.9, 18.2);
+        const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.32, 6.2, 5.2), tMat);
+        vStab.position.set(0, 7.6, 17.5);
+        vStab.rotation.x = -0.38;
+        const hStab = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.25, 2.6), wMat);
+        hStab.position.set(0, 4.4, 18.8);
+        const wings = new THREE.Mesh(new THREE.BoxGeometry(33.5, 0.38, 4.6), wMat);
+        wings.position.set(0, 3.0, 1.0);
+        [-6.2, 6.2].forEach(ex => {
+            const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.88, 3.4, 12), eMat);
+            eng.rotation.x = Math.PI / 2;
+            eng.position.set(ex, 2.1, -1.6);
+            g.add(eng);
+        });
+        g.add(body, nose, tailCone, vStab, hStab, wings);
+        return g;
+    }
+    // Stand 14: Widebody Freighter tetangga di timur Apron Kargo (antara Taxiway Alpha & RWY 36R)
+    env.add(createStaticParkedJet(188, 22, Math.PI, 0xF8FAFC, 0x0284C7, 0.92));
+    // Stand 16A & 16B (Garbarata Passenger Terminal T3): Dua pesawat penumpang parkir menghadap jetbridge timur
+    env.add(createStaticParkedJet(300, -50, -Math.PI / 2, 0xFFFFFF, 0x0F766E, 0.78));
+    env.add(createStaticParkedJet(300, 50, -Math.PI / 2, 0xF8FAFC, 0x1D4ED8, 0.76));
+
+    // E. MENARA PENGAWAS ATC (AIR TRAFFIC CONTROL TOWER) IKONIK DI SELATAN TERMINAL (X = 24, Z = +52, TINGGI 56m)
+    const atc = new THREE.Group();
+    atc.position.set(24, 0, 52);
+    const atcPlinth = new THREE.Mesh(new THREE.BoxGeometry(16, 4.5, 16), mWallSlate);
+    atcPlinth.position.y = 2.25;
+    const atcShaft = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 4.5, 42, 12), mWallWhite);
+    atcShaft.position.y = 25.5;
+    const atcNeck = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 3.4, 4.5, 12), mRoofDark);
+    atcNeck.position.y = 48.0;
+    const atcCab = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 6.4, 5.2, 12), mGlass);
+    atcCab.position.y = 52.6;
+    const atcCap = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 8.2, 2.4, 12), mRoofDark);
+    atcCap.position.y = 56.2;
+    const atcMast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 7.0, 8), mWallSlate);
+    atcMast.position.y = 60.5;
+    airportAtcRadarDish = new THREE.Group();
+    airportAtcRadarDish.position.set(0, 58.6, 0);
+    const dishBar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.1, 0.45), mRoofBlue);
+    airportAtcRadarDish.add(dishBar);
+    const bcnMat = new THREE.MeshBasicMaterial({ color: 0xEF4444 });
+    airportAtcBeaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), bcnMat);
+    airportAtcBeaconMesh.position.y = 64.2;
+    atc.add(atcPlinth, atcShaft, atcNeck, atcCab, atcCap, atcMast, airportAtcRadarDish, airportAtcBeaconMesh);
+    env.add(atc);
+
+    // F. HANGGAR PERAWATAN PESAWAT MRO BESAR (X = -26, Z = +95)
+    const hangar = new THREE.Group();
+    hangar.position.set(-26, 0, 95);
+    const hBody = new THREE.Mesh(new THREE.BoxGeometry(68, 17, 46), mWallWhite);
+    hBody.position.y = 8.5;
+    const hRoof = new THREE.Mesh(new THREE.CylinderGeometry(23.5, 23.5, 68, 16, 1, false, 0, Math.PI), mRoofBlue);
+    hRoof.rotation.z = Math.PI / 2;
+    hRoof.scale.set(0.32, 1, 1);
+    hRoof.position.y = 17.0;
+    const hDoorOpen = new THREE.Mesh(new THREE.BoxGeometry(1.0, 14.2, 34), new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.9 }));
+    hDoorOpen.position.set(34.1, 7.1, 0);
+    const hSign = makeMountedSignboard("GMF MRO HANGAR 04", "MAINTENANCE, REPAIR & OVERHAUL FACILITY", 28, 3.0, "#1E4E79", "#BAE9F4");
+    hSign.position.set(34.2, 16.5, 0);
+    hSign.rotation.y = Math.PI / 2;
+    hangar.add(hBody, hRoof, hDoorOpen, hSign);
+    env.add(hangar);
+    // Apron penghubung hanggar ke apron utama
+    const hApron = new THREE.Mesh(new THREE.PlaneGeometry(55, 56), mApron);
+    hApron.rotation.x = -Math.PI / 2;
+    hApron.position.set(22, -0.042, 95);
+    env.add(hApron);
+
+    // G. STASIUN PEMADAM KEBAKARAN BANDARA (ARFF PKP-PK) DI (X = 24, Z = -112)
+    const arff = new THREE.Group();
+    arff.position.set(24, 0, -112);
+    const arffPad = new THREE.Mesh(new THREE.PlaneGeometry(34, 28), mApron);
+    arffPad.rotation.x = -Math.PI / 2;
+    arffPad.position.y = -0.036;
+    const arffHall = new THREE.Mesh(new THREE.BoxGeometry(18, 7.5, 20), mWallWhite);
+    arffHall.position.set(-5, 3.75, 0);
+    const arffStripe = new THREE.Mesh(new THREE.BoxGeometry(18.3, 1.4, 20.3), mRed);
+    arffStripe.position.set(-5, 6.2, 0);
+    // 2 Truk Pemadam Kebakaran Bandara Merah Siaga
+    [-4.5, 4.5].forEach(fz => {
+        const ft = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.8, 2.7), mRed);
+        ft.position.set(8.5, 1.5, fz);
+        const ftCab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.3, 2.5), mGlass);
+        ftCab.position.set(11.4, 1.8, fz);
+        arff.add(ft, ftCab);
+    });
+    arff.add(arffPad, arffHall, arffStripe);
+    env.add(arff);
+
+    // H. DEPOT BAHAN BAKAR AVTUR PERTAMINA AVIATION (X = 122, Z = -128 — aman di timur jauh RWY 36L, barat Taxiway Alpha)
+    const fuelFarm = new THREE.Group();
+    fuelFarm.position.set(122, 0, -128);
+    const fuelPad = new THREE.Mesh(new THREE.PlaneGeometry(30, 34), mApron);
+    fuelPad.rotation.x = -Math.PI / 2;
+    fuelPad.position.y = -0.036;
+    fuelFarm.add(fuelPad);
+    [[-6, -7], [6, -7], [-6, 7], [6, 7]].forEach(([fx, fz]) => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 8.2, 16), mTankWhite);
+        tank.position.set(fx, 4.1, fz);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(4.46, 4.46, 1.1, 16), mRoofBlue);
+        band.position.set(fx, 6.8, fz);
+        const bandRed = new THREE.Mesh(new THREE.CylinderGeometry(4.46, 4.46, 0.7, 16), mRed);
+        bandRed.position.set(fx, 5.8, fz);
+        fuelFarm.add(tank, band, bandRed);
+    });
+    env.add(fuelFarm);
+
+    // I. KAWASAN PERKANTORAN LOGISTIK, BEA CUKAI & PARKIR TRUK SISI BARAT (X = -95 .. -175)
+    function createLogisticsWarehouse(x, z, w, d, h, title, colorMat) {
+        const lg = new THREE.Group();
+        lg.position.set(x, 0, z);
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(w + 18, d + 18), mApron);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.y = -0.04;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mWallWhite);
+        box.position.y = h / 2;
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.6, d + 0.4), colorMat);
+        band.position.y = h - 1.1;
+        const glassBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 3.2, d * 0.65), mGlass);
+        glassBand.position.y = h * 0.45;
+        const sign = makeMountedSignboard(title, "INTEGRATED LOGISTICS & CUSTOMS ZONE", Math.min(26, w * 0.75), 2.4, "#0F2942", "#BAE9F4");
+        sign.position.set(w / 2 + 0.25, h - 1.2, 0);
+        sign.rotation.y = Math.PI / 2;
+        lg.add(pad, box, band, glassBand, sign);
+        return lg;
+    }
+    env.add(createLogisticsWarehouse(-115, -18, 42, 54, 11.5, "BEA CUKAI & INTEGRATED CARGO WAREHOUSE", mRoofBlue));
+    env.add(createLogisticsWarehouse(-118, -108, 40, 48, 10.5, "EXPRESS COURIER & FREIGHT FORWARDER HUB", new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.4 })));
+
+    // Area Parkir Truk Staging & Mobil Staf di Sisi Barat Jalan Masuk
+    const truckParkPad = new THREE.Mesh(new THREE.PlaneGeometry(46, 48), mAsphalt);
+    truckParkPad.rotation.x = -Math.PI / 2;
+    truckParkPad.position.set(-106, -0.036, -168);
+    env.add(truckParkPad);
+    // 4 Truk Kargo statis parkir rapi menunggu slot TAS
+    for (let i = 0; i < 4; i++) {
+        const px = -120 + i * 9;
+        const pz = -168;
+        const tBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.8, 7.6), mWallWhite);
+        tBox.position.set(px, 1.9, pz);
+        const tCab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.3), mRoofBlue);
+        tCab.position.set(px, 1.5, pz + 5.1);
+        env.add(tBox, tCab);
+    }
+
+    // Area Parkir Mobil Pengunjung & Staf dekat gerbang (X = -38, Z = -165)
+    const carPark = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), mAsphalt);
+    carPark.rotation.x = -Math.PI / 2;
+    carPark.position.set(-38, -0.036, -165);
+    env.add(carPark);
+    const carCols = [0xE2E8F0, 0x334155, 0x0284C7, 0xDC2626, 0x0F172A, 0x94A3B8];
+    for (let r = 0; r < 2; r++) {
+        for (let cIdx = 0; cIdx < 6; cIdx++) {
+            const car = new THREE.Mesh(
+                new THREE.BoxGeometry(1.9, 1.25, 4.1),
+                new THREE.MeshStandardMaterial({ color: carCols[(r * 6 + cIdx) % carCols.length], roughness: 0.4 })
+            );
+            car.position.set(-50 + cIdx * 4.8, 0.72, -173 + r * 14);
+            env.add(car);
+        }
+    }
+
+    // J. WIND SOCK BANDARA (KANTONG ANGIN ORANYE-PUTIH) & RADAR CUACA DI TEPI RUNWAY (X = 44, Z = -195)
+    const wsGroup = new THREE.Group();
+    wsGroup.position.set(44, 0, -195);
+    const wsPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7.5, 8), mWallWhite);
+    wsPole.position.y = 3.75;
+    const wsCone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.5 }));
+    wsCone.rotation.z = -Math.PI / 2;
+    wsCone.position.set(1.5, 7.1, 0);
+    wsGroup.add(wsPole, wsCone);
+    env.add(wsGroup);
+
+    // Marka Angka Runway Besar (36L & 36R) + Hold-Short Lines di cross-taxiways
+    function addRunwayDesignator(rx, rz, text, rotY = 0) {
+        const rc = document.createElement('canvas');
+        rc.width = 256;
+        rc.height = 256;
+        const rctx = rc.getContext('2d');
+        rctx.clearRect(0, 0, 256, 256);
+        rctx.fillStyle = '#F8FAFC';
+        rctx.font = '900 112px Barlow, Arial, sans-serif';
+        rctx.textAlign = 'center';
+        rctx.textBaseline = 'middle';
+        rctx.fillText(text, 128, 128);
+        const rTex = new THREE.CanvasTexture(rc);
+        const rMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(16, 18),
+            new THREE.MeshBasicMaterial({ map: rTex, transparent: true, depthWrite: false })
+        );
+        rMesh.rotation.x = -Math.PI / 2;
+        rMesh.rotation.z = rotY;
+        rMesh.position.set(rx, -0.014, rz);
+        env.add(rMesh);
+    }
+    addRunwayDesignator(74, -95, '36L');
+    addRunwayDesignator(74, -844, '18R', Math.PI);
+    addRunwayDesignator(250, 202, '36R');
+    addRunwayDesignator(250, -844, '18L', Math.PI);
+
+    // Gapura Selamat Datang Jalan Tol Bandara (X = -4, Z = -265)
+    const tollArch = new THREE.Group();
+    tollArch.position.set(-4, 0, -265);
+    [-13.2, 13.2].forEach(px => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9.2, 1.8), mWallWhite);
+        pillar.position.set(px, 4.6, 0);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.9), mRoofBlue);
+        trim.position.set(px, 8.2, 0);
+        tollArch.add(pillar, trim);
+    });
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(28.0, 2.2, 1.8), mRoofDark);
+    gantryBeam.position.set(0, 8.8, 0);
+    const gantryBoard = makeMountedSignboard("SOEKARNO-HATTA CARGO & AIRPORT GATE", "AIRPORT LOGISTICS BOULEVARD • TMS ZONE", 22, 2.2, "#0F2942");
+    gantryBoard.position.set(0, 8.8, -1.0);
+    gantryBoard.rotation.y = Math.PI;
+    const gantryBoardFront = makeMountedSignboard("THANK YOU FOR VISITING AIRPORT CARGO HUB", "OUTBOUND TOLL HIGHWAY", 22, 2.2, "#1E4E79");
+    gantryBoardFront.position.set(0, 8.8, 1.0);
+    tollArch.add(gantryBeam, gantryBoard, gantryBoardFront);
+    env.add(tollArch);
+
+    // K. LANSKAP PEPOPOHONAN TROPIS MULTI-SPESIES REALISTIS (PALEM KIPAS MELENGKUNG, TREMBESI RINDANG BERCABANG, CEMARA & POHON BUNGA)
+    function createCurvedPalmFrondGeometry() {
+        const segs = 7;
+        const len = 4.3;
+        const positions = [];
+        const indices = [];
+        for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            const z = t * len;
+            const yCenter = Math.sin(t * Math.PI * 0.72) * 1.15 - Math.pow(t, 2.2) * 1.55;
+            const halfW = (i === segs) ? 0.02 : (0.14 + Math.sin(Math.pow(t, 0.55) * Math.PI) * 0.92);
+            const wingDroop = halfW * 0.28;
+            positions.push(-halfW, yCenter - wingDroop, z);
+            positions.push(0, yCenter, z);
+            positions.push(halfW, yCenter - wingDroop, z);
+        }
+        for (let i = 0; i < segs; i++) {
+            const r = i * 3;
+            const n = (i + 1) * 3;
+            indices.push(r, n, r + 1, r + 1, n, n + 1);
+            indices.push(r + 1, n + 1, r + 2, r + 2, n + 1, n + 2);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function createOrganicLeafClusterGeometry() {
+        const geo = new THREE.IcosahedronGeometry(1.0, 2);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const z = pos.getZ(i);
+            const ripple = 1.0 + 0.16 * Math.sin(x * 4.2 + y * 3.1) * Math.cos(z * 4.4 - y * 2.1) + 0.08 * Math.cos((x + z) * 6.0);
+            pos.setXYZ(i, x * ripple * 1.24, y * ripple * 0.72, z * ripple * 1.20);
+        }
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function createScallopedPineTierGeometry() {
+        const geo = new THREE.ConeGeometry(1.0, 1.0, 9);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const z = pos.getZ(i);
+            if (y < 0.45) {
+                const ang = Math.atan2(z, x);
+                const rScale = 1.0 + 0.18 * Math.sin(ang * 5.0);
+                pos.setXYZ(i, x * rScale, y - (rScale - 1.0) * 0.12, z * rScale);
+            }
+        }
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function canPlantTree(x, z, pad = 4.0) {
+        if (x > -62 - pad && x < 44 + pad && z > -145 - pad && z < 130 + pad) return false;
+        if (x > 36 - pad && x < 228 + pad && z > -95 - pad && z < 150 + pad) return false;
+        if (x > 46 - pad && x < 102 + pad && z > -1060 && z < 15) return false;
+        if (x > 134 - pad && x < 162 + pad && z > -890 && z < 190) return false;
+        if (x > 218 - pad && x < 282 + pad && z > -1060 && z < 254) return false;
+        if (x > 276 - pad && x < 403 + pad && z > -115 - pad && z < 115 + pad) return false;
+        if (x > -19 - pad && x < 11 + pad && z > -650 && z < -135) return false;
+        const rDist = Math.hypot(x + 4, z + 210);
+        if (rDist > 7.4 && rDist < 22 + pad) return false;
+        if (x > -278 - pad && x < 44 + pad && z > -221 - pad && z < -199 + pad) return false;
+        if (x > -82 - pad && x < -62 + pad && z > -220 && z < 55 + pad) return false;
+        if (x > -152 - pad && x < -80 + pad && z > -196 - pad && z < 22 + pad) return false;
+        if (x > -58 - pad && x < -18 + pad && z > -186 - pad && z < -144 + pad) return false;
+        if (x > 105 - pad && x < 140 + pad && z > -148 - pad && z < -108 + pad) return false;
+        if (x > 5 - pad && x < 43 + pad && z > -128 - pad && z < -96 + pad) return false;
+        if (x > 70 && x < 278) {
+            const crossZ = [-855, -560, -300, -185, 90];
+            for (let k = 0; k < crossZ.length; k++) {
+                if (Math.abs(z - crossZ[k]) < 14 + pad) return false;
+            }
+        }
+        return true;
+    }
+
+    // K.1 — Pohon Palem Tropis Bandara (Batang + Crownshaft + 10 Pelepah Daun Melengkung Berdahan V)
+    const palmSpots = [];
+    for (let pz = -148; pz >= -620; pz -= 15) {
+        if (pz < -184 && pz > -236) continue;
+        if (Math.abs(pz - (-265)) < 8) continue;
+        palmSpots.push([-19.2, pz], [11.2, pz]);
+    }
+    for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        palmSpots.push([-4 + Math.cos(ang) * 5.6, -210 + Math.sin(ang) * 5.6]);
+    }
+    // Boulevard Palem di depan Terminal Penumpang T3 sisi timur
+    for (let pz = -88; pz <= 88; pz += 16) {
+        palmSpots.push([406, pz]);
+    }
+    for (let px = -56; px <= 38; px += 19) {
+        if (px > -24 && px < 16) continue;
+        palmSpots.push([px, -142]);
+    }
+
+    if (palmSpots.length > 0) {
+        const pTrunkGeo = new THREE.CylinderGeometry(0.19, 0.42, 8.6, 8);
+        const pTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x6E4E37), roughness: 0.9 });
+        const pShaftGeo = new THREE.CylinderGeometry(0.28, 0.23, 1.3, 7);
+        const pShaftMat = new THREE.MeshStandardMaterial({ color: linearHex(0x36692A), roughness: 0.78 });
+        const frondGeo = createCurvedPalmFrondGeometry();
+        const frondMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.66, side: THREE.DoubleSide });
+
+        const pTrunks = new THREE.InstancedMesh(pTrunkGeo, pTrunkMat, palmSpots.length);
+        const pShafts = new THREE.InstancedMesh(pShaftGeo, pShaftMat, palmSpots.length);
+        const pFronds = new THREE.InstancedMesh(frondGeo, frondMat, palmSpots.length * 10);
+        const palmGreenOuter = [linearHex(0x1E6B34), linearHex(0x23783C), linearHex(0x185B2C)];
+        const palmGreenInner = [linearHex(0x2C8A46), linearHex(0x35964E)];
+        const pDum = new THREE.Object3D();
+
+        palmSpots.forEach(([px, pz], i) => {
+            const hSc = 0.90 + ((i * 13) % 5) * 0.08;
+            const tiltX = (((i % 3) - 1) * 0.035);
+            const tiltZ = ((((i + 1) % 3) - 1) * 0.035);
+            const topY = 8.4 * hSc;
+
+            pDum.position.set(px, topY / 2, pz);
+            pDum.rotation.set(tiltX, i * 0.85, tiltZ);
+            pDum.scale.set(hSc, hSc, hSc);
+            pDum.updateMatrix();
+            pTrunks.setMatrixAt(i, pDum.matrix);
+
+            pDum.position.set(px + tiltZ * 2.2, topY + 0.3 * hSc, pz - tiltX * 2.2);
+            pDum.rotation.set(tiltX, i * 0.85, tiltZ);
+            pDum.scale.set(hSc, hSc, hSc);
+            pDum.updateMatrix();
+            pShafts.setMatrixAt(i, pDum.matrix);
+
+            // 6 Pelepah Bawah Lebar Melengkung
+            for (let f = 0; f < 6; f++) {
+                const yaw = (f / 6) * Math.PI * 2 + (i * 0.43);
+                pDum.position.set(px, topY + 0.5 * hSc, pz);
+                pDum.rotation.set(0, yaw, 0);
+                pDum.rotateX(0.16);
+                pDum.scale.set(hSc * 1.05, hSc * 1.05, hSc * 1.05);
+                pDum.updateMatrix();
+                pFronds.setMatrixAt(i * 10 + f, pDum.matrix);
+                pFronds.setColorAt(i * 10 + f, palmGreenOuter[(i + f) % palmGreenOuter.length]);
+            }
+            // 4 Pelepah Atas Muda Lebih Tegak
+            for (let f = 0; f < 4; f++) {
+                const yaw = (f / 4) * Math.PI * 2 + 0.4 + (i * 0.43);
+                pDum.position.set(px, topY + 0.85 * hSc, pz);
+                pDum.rotation.set(0, yaw, 0);
+                pDum.rotateX(-0.36);
+                pDum.scale.set(hSc * 0.82, hSc * 0.82, hSc * 0.82);
+                pDum.updateMatrix();
+                pFronds.setMatrixAt(i * 10 + 6 + f, pDum.matrix);
+                pFronds.setColorAt(i * 10 + 6 + f, palmGreenInner[(i + f) % palmGreenInner.length]);
+            }
+        });
+        pTrunks.instanceMatrix.needsUpdate = true;
+        pShafts.instanceMatrix.needsUpdate = true;
+        pFronds.instanceMatrix.needsUpdate = true;
+        if (pFronds.instanceColor) pFronds.instanceColor.needsUpdate = true;
+        env.add(pTrunks, pShafts, pFronds);
+    }
+
+    // K.2 — Pohon Peneduh Rindang Trembesi / Angsana (Batang Bercabang-Y + 5 Rumpun Tajuk Daun Berlapis)
+    const shadeSpots = [];
+    const pineSpots = [];
+    function plantWoodland(x, z, indexHint = 0) {
+        if (!canPlantTree(x, z, 4.2)) return;
+        if (indexHint % 4 === 1) pineSpots.push([x, z]);
+        else shadeSpots.push([x, z]);
+    }
+
+    let seedIdx = 0;
+    // Boulevard Lingkar Barat, sekitar Logistics Park, Cargo Terminal & MRO Hangar
+    for (let tx = -270; tx <= 34; tx += 15) {
+        plantWoodland(tx, -193, seedIdx++);
+        plantWoodland(tx, -229, seedIdx++);
+    }
+    for (let tz = -184; tz <= 125; tz += 15) {
+        plantWoodland(-154, tz, seedIdx++);
+        plantWoodland(-60, tz, seedIdx++);
+    }
+    for (let tx = -148; tx <= 25; tx += 15) {
+        plantWoodland(tx, 138, seedIdx++);
+    }
+
+    // Sabuk Hutan Tropis Rindang Multi-Baris di Perimeter Barat, Selatan, Timur & Utara Jauh
+    for (let tz = -620; tz <= 320; tz += 18) {
+        const j1 = Math.sin(tz * 0.13) * 5.0;
+        const j2 = Math.cos(tz * 0.17) * 5.5;
+        plantWoodland(-205 + j1, tz, seedIdx++);
+        plantWoodland(-228 - j2, tz + 8, seedIdx++);
+        plantWoodland(-256 + j2, tz - 6, seedIdx++);
+        plantWoodland(-288 + j1, tz + 10, seedIdx++);
+
+        plantWoodland(424 + j1, tz, seedIdx++);
+        plantWoodland(448 - j2, tz + 9, seedIdx++);
+        plantWoodland(474 + j2, tz - 5, seedIdx++);
+    }
+    for (let tx = -260; tx <= 450; tx += 18) {
+        const jz = Math.sin(tx * 0.14) * 5.0;
+        plantWoodland(tx, 260 + jz, seedIdx++);
+        plantWoodland(tx + 9, 282 - jz, seedIdx++);
+        plantWoodland(tx - 6, 306 + jz, seedIdx++);
+        plantWoodland(tx + 5, 332 - jz, seedIdx++);
+    }
+    // Gugusan Hutan Taman Hijau Utara (Antara Jalan Tol & RWY 36L) & Zona Timurnya Terminal T3
+    for (let gx = -190; gx <= -28; gx += 22) {
+        for (let gz = -250; gz >= -620; gz -= 24) {
+            const ox = Math.sin(gx * 0.3 + gz * 0.2) * 7.0;
+            const oz = Math.cos(gz * 0.25 - gx * 0.1) * 7.0;
+            plantWoodland(gx + ox, gz + oz, seedIdx++);
+        }
+    }
+    // Taman Kaki Bukit & Taman Kawasan Hotel Barat Daya
+    for (let gx = -510; gx <= -310; gx += 28) {
+        for (let gz = -560; gz <= -320; gz += 28) {
+            const dHotel = (gx > -510 && gx < -325 && gz > -535 && gz < -375);
+            if (dHotel && ((gx + gz) % 56 === 0)) continue;
+            plantWoodland(gx + (gz % 9), gz + (gx % 7), seedIdx++);
+        }
+    }
+
+    const organicLeafGeo = createOrganicLeafClusterGeometry();
+
+    if (shadeSpots.length > 0) {
+        const sTrunkGeo = new THREE.CylinderGeometry(0.36, 0.65, 4.4, 7);
+        const sBranchGeo = new THREE.CylinderGeometry(0.14, 0.28, 3.6, 5);
+        const sBarkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x4E3422), roughness: 0.92 });
+        const sLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.82, metalness: 0.02 });
+
+        const sTrunks = new THREE.InstancedMesh(sTrunkGeo, sBarkMat, shadeSpots.length);
+        const sBranches = new THREE.InstancedMesh(sBranchGeo, sBarkMat, shadeSpots.length * 3);
+        const sCrowns = new THREE.InstancedMesh(organicLeafGeo, sLeafMat, shadeSpots.length * 5);
+        const dummy = new THREE.Object3D();
+
+        const darkLeafPalette = [linearHex(0x134220), linearHex(0x164C25), linearHex(0x19542A)];
+        const midLeafPalette = [linearHex(0x1B5E2E), linearHex(0x216E36), linearHex(0x26793D), linearHex(0x1E6533)];
+        const sunLeafPalette = [linearHex(0x2D8845), linearHex(0x36964F), linearHex(0x3FA356)];
+
+        shadeSpots.forEach(([tx, tz], idx) => {
+            const sc = 0.90 + ((idx * 17) % 7) * 0.10;
+            const rotY = ((idx * 1.41) % (Math.PI * 2));
+
+            // Batang utama
+            dummy.position.set(tx, 2.2 * sc, tz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            sTrunks.setMatrixAt(idx, dummy.matrix);
+
+            // 3 Dahan bercabang Y keluar menopang tajuk payung Trembesi
+            for (let b = 0; b < 3; b++) {
+                const bYaw = rotY + (b / 3) * Math.PI * 2;
+                const bx = tx + Math.sin(bYaw) * 1.05 * sc;
+                const bz = tz + Math.cos(bYaw) * 1.05 * sc;
+                dummy.position.set(bx, 4.1 * sc, bz);
+                dummy.rotation.set(0, bYaw, 0);
+                dummy.rotateX(0.58);
+                dummy.scale.set(sc, sc, sc);
+                dummy.updateMatrix();
+                sBranches.setMatrixAt(idx * 3 + b, dummy.matrix);
+            }
+
+            // Rumpun 0: Inti tajuk bawah lebar rindang (ternaungi lebih gelap)
+            dummy.position.set(tx, 5.1 * sc, tz);
+            dummy.rotation.set(0.05, rotY, -0.05);
+            dummy.scale.set(sc * 3.15, sc * 2.15, sc * 3.10);
+            dummy.updateMatrix();
+            sCrowns.setMatrixAt(idx * 5 + 0, dummy.matrix);
+            sCrowns.setColorAt(idx * 5 + 0, darkLeafPalette[idx % darkLeafPalette.length]);
+
+            // Rumpun 1, 2, 3: Tiga mahkota samping melebar asimetris
+            for (let k = 0; k < 3; k++) {
+                const cYaw = rotY + (k / 3) * Math.PI * 2 + 0.35;
+                const rad = (2.15 + (k % 2) * 0.45) * sc;
+                dummy.position.set(tx + Math.sin(cYaw) * rad, (5.55 + (k % 2) * 0.45) * sc, tz + Math.cos(cYaw) * rad);
+                dummy.rotation.set(0.1 * (k - 1), cYaw, -0.08);
+                dummy.scale.set(sc * 2.45, sc * 1.75, sc * 2.40);
+                dummy.updateMatrix();
+                sCrowns.setMatrixAt(idx * 5 + 1 + k, dummy.matrix);
+                sCrowns.setColorAt(idx * 5 + 1 + k, midLeafPalette[(idx + k) % midLeafPalette.length]);
+            }
+
+            // Rumpun 4: Puncak tajuk tersinari matahari hangat
+            dummy.position.set(tx + Math.sin(rotY) * 0.35 * sc, 6.95 * sc, tz + Math.cos(rotY) * 0.35 * sc);
+            dummy.rotation.set(-0.08, rotY + 1.2, 0.08);
+            dummy.scale.set(sc * 2.25, sc * 1.65, sc * 2.20);
+            dummy.updateMatrix();
+            sCrowns.setMatrixAt(idx * 5 + 4, dummy.matrix);
+            sCrowns.setColorAt(idx * 5 + 4, sunLeafPalette[idx % sunLeafPalette.length]);
+        });
+        sTrunks.instanceMatrix.needsUpdate = true;
+        sBranches.instanceMatrix.needsUpdate = true;
+        sCrowns.instanceMatrix.needsUpdate = true;
+        if (sCrowns.instanceColor) sCrowns.instanceColor.needsUpdate = true;
+        env.add(sTrunks, sBranches, sCrowns);
+    }
+
+    // K.2B — Pohon Cemara / Araucaria Tropis (3 Tingkat Kerucut Berlekuk Hijau Tua)
+    if (pineSpots.length > 0) {
+        const pineTrunkGeo = new THREE.CylinderGeometry(0.24, 0.46, 5.4, 6);
+        const pineTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x452F21), roughness: 0.92 });
+        const pineTierGeo = createScallopedPineTierGeometry();
+        const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.84 });
+
+        const pineTrunks = new THREE.InstancedMesh(pineTrunkGeo, pineTrunkMat, pineSpots.length);
+        const pineTiers = new THREE.InstancedMesh(pineTierGeo, pineLeafMat, pineSpots.length * 3);
+        const pineColors = [linearHex(0x104023), linearHex(0x15522D), linearHex(0x1C6537)];
+        const pDum = new THREE.Object3D();
+
+        pineSpots.forEach(([px, pz], idx) => {
+            const sc = 0.95 + ((idx * 11) % 5) * 0.12;
+            const rotY = idx * 0.95;
+
+            pDum.position.set(px, 2.7 * sc, pz);
+            pDum.rotation.set(0, rotY, 0);
+            pDum.scale.set(sc, sc, sc);
+            pDum.updateMatrix();
+            pineTrunks.setMatrixAt(idx, pDum.matrix);
+
+            [
+                [5.0, 3.25, 4.4, 0],
+                [7.6, 2.55, 4.0, 1],
+                [10.0, 1.75, 3.6, 2],
+            ].forEach(([ty, rad, ht, tIdx]) => {
+                pDum.position.set(px, ty * sc, pz);
+                pDum.rotation.set(0, rotY + tIdx * 0.65, 0);
+                pDum.scale.set(rad * sc, ht * sc, rad * sc);
+                pDum.updateMatrix();
+                pineTiers.setMatrixAt(idx * 3 + tIdx, pDum.matrix);
+                pineTiers.setColorAt(idx * 3 + tIdx, pineColors[(idx + tIdx) % pineColors.length]);
+            });
+        });
+        pineTrunks.instanceMatrix.needsUpdate = true;
+        pineTiers.instanceMatrix.needsUpdate = true;
+        if (pineTiers.instanceColor) pineTiers.instanceColor.needsUpdate = true;
+        env.add(pineTrunks, pineTiers);
+    }
+
+    // K.2C — Pohon Taman Berbunga Tropis (Tabebuia Kuning & Bougainvillea/Flamboyan di Gerbang, Bundaran & Boulevard)
+    const flowerSpots = [
+        [-22, -196, 0xF59E0B], [14, -196, 0xEC4899], [-22, -224, 0xEC4899], [14, -224, 0xF59E0B],
+        [-22, -262, 0xF59E0B], [14, -262, 0xEF4444], [-55, -142, 0xEC4899], [36, -142, 0xF59E0B],
+        [406, -98, 0xF59E0B], [406, -16, 0xEC4899], [406, 40, 0xF59E0B], [406, 98, 0xEF4444],
+        [-90, -142, 0xF59E0B], [-145, -142, 0xEC4899], [-148, 32, 0xF59E0B], [-60, -135, 0xEC4899],
+    ];
+    if (flowerSpots.length > 0) {
+        const fTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.0, 6);
+        const fTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x523726), roughness: 0.9 });
+        const fGreenMat = new THREE.MeshStandardMaterial({ color: linearHex(0x1E6532), roughness: 0.84 });
+        const fBlossomMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.72 });
+
+        const fTrunks = new THREE.InstancedMesh(fTrunkGeo, fTrunkMat, flowerSpots.length);
+        const fLeaves = new THREE.InstancedMesh(organicLeafGeo, fGreenMat, flowerSpots.length);
+        const fBlooms = new THREE.InstancedMesh(organicLeafGeo, fBlossomMat, flowerSpots.length * 2);
+        const fDum = new THREE.Object3D();
+
+        flowerSpots.forEach(([fx, fz, fHex], i) => {
+            const sc = 0.85 + (i % 3) * 0.1;
+            const rotY = i * 1.1;
+
+            fDum.position.set(fx, 2.0 * sc, fz);
+            fDum.rotation.set(0, rotY, 0);
+            fDum.scale.set(sc, sc, sc);
+            fDum.updateMatrix();
+            fTrunks.setMatrixAt(i, fDum.matrix);
+
+            fDum.position.set(fx, 4.3 * sc, fz);
+            fDum.rotation.set(0, rotY, 0);
+            fDum.scale.set(2.3 * sc, 1.5 * sc, 2.3 * sc);
+            fDum.updateMatrix();
+            fLeaves.setMatrixAt(i, fDum.matrix);
+
+            const bloomCol = linearHex(fHex);
+            for (let b = 0; b < 2; b++) {
+                const ang = rotY + b * 2.3;
+                fDum.position.set(fx + Math.cos(ang) * 0.9 * sc, (4.9 + b * 0.45) * sc, fz + Math.sin(ang) * 0.9 * sc);
+                fDum.rotation.set(0.1, ang, -0.1);
+                fDum.scale.set(1.75 * sc, 1.2 * sc, 1.75 * sc);
+                fDum.updateMatrix();
+                fBlooms.setMatrixAt(i * 2 + b, fDum.matrix);
+                fBlooms.setColorAt(i * 2 + b, bloomCol);
+            }
+        });
+        fTrunks.instanceMatrix.needsUpdate = true;
+        fLeaves.instanceMatrix.needsUpdate = true;
+        fBlooms.instanceMatrix.needsUpdate = true;
+        if (fBlooms.instanceColor) fBlooms.instanceColor.needsUpdate = true;
+        env.add(fTrunks, fLeaves, fBlooms);
+    }
+
+    // K.3 — Semak Taman Hias & Pagar Tanaman Hidup Rapat (Bundaran, Median Parkir, T3 & Gerbang)
+    const bushSpots = [];
+    for (let k = 0; k < 20; k++) {
+        const ang = (k / 20) * Math.PI * 2;
+        bushSpots.push([-4 + Math.cos(ang) * 7.6, -210 + Math.sin(ang) * 7.6]);
+    }
+    for (let bx = -54; bx <= -22; bx += 4.2) {
+        bushSpots.push([bx, -145], [bx, -185]);
+    }
+    for (let bz = -142; bz >= -190; bz -= 4.5) {
+        bushSpots.push([-17.8, bz], [9.8, bz]);
+    }
+    for (let bz = -82; bz <= 82; bz += 6.5) {
+        bushSpots.push([402.5, bz]);
+    }
+    if (bushSpots.length > 0) {
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.88 });
+        const bushes = new THREE.InstancedMesh(organicLeafGeo, bMat, bushSpots.length);
+        const bushPalette = [linearHex(0x1B5E30), linearHex(0x23733B), linearHex(0x2B8445)];
+        const bDum = new THREE.Object3D();
+        bushSpots.forEach(([bx, bz], i) => {
+            bDum.position.set(bx, 0.72, bz);
+            bDum.rotation.set(0, i * 0.7, 0);
+            bDum.scale.set(1.35, 0.92, 1.30);
+            bDum.updateMatrix();
+            bushes.setMatrixAt(i, bDum.matrix);
+            bushes.setColorAt(i, bushPalette[i % bushPalette.length]);
+        });
+        bushes.instanceMatrix.needsUpdate = true;
+        if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+        env.add(bushes);
+    }
+
+    // L. PERBUKITAN HIJAU ALAMI BERTINGKAT & KAWASAN BISNIS HOTEL BANDARA (TERKALIBRASI LINEAR GREEN)
+    const hillSpecs = [
+        [-780, -320, 260, 44, 220, 0x1E542E],
+        [-910, 70,   320, 58, 280, 0x1A4B28],
+        [-580, 520,  290, 48, 240, 0x225C33],
+        [780,  260,  310, 54, 260, 0x1D502D],
+        [860, -160,  280, 42, 240, 0x246036],
+        [-840, -140, 210, 32, 190, 0x27683B],
+    ];
+    hillSpecs.forEach(([hx, hz, rx, hy, rz, hcol]) => {
+        const hillGeo = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
+        const hillMat = new THREE.MeshStandardMaterial({ color: linearHex(hcol), roughness: 0.96, metalness: 0.0 });
+        const hill = new THREE.Mesh(hillGeo, hillMat);
+        hill.position.set(hx, -2.0, hz);
+        hill.scale.set(rx, hy, rz);
+        env.add(hill);
+    });
+
+    // Gugusan Kawasan Hotel & Bisnis Bandara dengan Podium, Band Kaca & Atap Terang (X = -340..-490, Z = -385..-520)
+    const skyDistrict = [
+        [-360, -400, 36, 38, 32, 0x475569],
+        [-415, -425, 28, 54, 28, 0x334155],
+        [-340, -465, 42, 26, 36, 0x64748B],
+        [-455, -385, 32, 34, 30, 0x1E4E79],
+        [-490, -470, 38, 44, 34, 0x475569],
+        [-385, -520, 44, 24, 32, 0x334155],
+    ];
+    skyDistrict.forEach(([sx, sz, sw, sh, sd, scol]) => {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(sx, 0, sz);
+        const b = new THREE.Mesh(
+            new THREE.BoxGeometry(sw, sh, sd),
+            new THREE.MeshStandardMaterial({ color: linearHex(scol), roughness: 0.45, metalness: 0.35 })
+        );
+        b.position.y = sh / 2 - 0.1;
+        const winBand = new THREE.Mesh(
+            new THREE.BoxGeometry(sw + 0.4, sh * 0.65, sd + 0.4),
+            new THREE.MeshStandardMaterial({ color: linearHex(0x38BDF8), roughness: 0.2, metalness: 0.65, transparent: true, opacity: 0.65 })
+        );
+        winBand.position.y = sh * 0.52;
+        const crownCap = new THREE.Mesh(
+            new THREE.BoxGeometry(sw * 0.72, 2.2, sd * 0.72),
+            mWallWhite
+        );
+        crownCap.position.y = sh + 1.0;
+        bGroup.add(b, winBand, crownCap);
+        env.add(bGroup);
+    });
+
+    // M. MOBIL PATROLI FOLLOW-ME APRON SISI TIMUR (BERPATROLI HALUS DI TEPI APRON X = 126)
+    const fmGroup = new THREE.Group();
+    const fmBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 4.4), new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.35 }));
+    fmBody.position.y = 0.85;
+    const fmCab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 2.0), mRoofDark);
+    fmCab.position.set(0, 1.75, -0.2);
+    const fmLight = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 0.35), mBlueLight);
+    fmLight.position.set(0, 2.22, -0.2);
+    fmGroup.add(fmBody, fmCab, fmLight);
+    fmGroup.position.set(126, 0, 0);
+    airportFollowMeCar = fmGroup;
+    env.add(fmGroup);
+
+    layoutGroup.add(env);
+}
+buildRealAirportSurroundings();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ARSITEKTUR LENGKAP GEDUNG TERMINAL KARGO (ARCHITECTURAL TERMINAL STRUCTURE)
@@ -7903,89 +8909,55 @@ function createDetailedCargoPlane() {
     planeGearWheels = [];
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER (DENGAN CUTAWAY ATAP PALKA)
+    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER UTUH & AERODINAMIS
     // ─────────────────────────────────────────────────────────────────────────
     const fuseGroup = new THREE.Group();
     plane.add(fuseGroup);
 
-    // 1A. Bagian Depan Penuh (Z = -2.0 sampai Z = 1.5, panjang 3.5m, sebelum area palka)
-    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 3.5, 48);
+    const holdShellMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.25, metalness: 0.22, side: THREE.DoubleSide });
+    // Material kaca/dinding halus tetap didefinisikan aman untuk kompatibilitas referensi UI
+    planeUpperGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xF8FAFC,
+        roughness: 0.25,
+        metalness: 0.22
+    });
+
+    // 1A. Bagian Depan Penuh (Z = -2.0 sampai Z = 5.6, panjang 7.6m, tersambung mulus dengan nose cone)
+    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 7.6, 64);
     fwdMainFuseGeo.rotateX(Math.PI / 2);
     const fwdMainFuselage = new THREE.Mesh(fwdMainFuseGeo, MAT.planeWhite);
-    fwdMainFuselage.position.set(0, 5.2, -0.25);
+    fwdMainFuselage.position.set(0, 5.2, 1.8);
     fwdMainFuselage.castShadow = true;
     fwdMainFuselage.receiveShadow = true;
     fuseGroup.add(fwdMainFuselage);
 
-    // 1B. Bagian Belakang Penuh (Z = 17.5 sampai Z = 32.0, panjang 14.5m, di belakang palka)
-    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 14.5, 48);
+    // 1B. Bagian Tengah Zona Pintu Kargo Port (Z = 5.6 sampai Z = 10.4, panjang 4.8m):
+    // Fuselage silinder penuh 290 derajat (atap atas, starboard & belly 100% utuh!), menyisakan HANYA bukaan Main Deck Cargo Door sisi kiri (theta 1.256*PI .. 1.643*PI)
+    const doorZoneShellGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.8, 56, 1, true, Math.PI * 1.643, Math.PI * 1.613);
+    doorZoneShellGeo.rotateX(Math.PI / 2);
+    const doorZoneShell = new THREE.Mesh(doorZoneShellGeo, holdShellMat);
+    doorZoneShell.position.set(0, 5.2, 8.0);
+    doorZoneShell.castShadow = true;
+    doorZoneShell.receiveShadow = true;
+    fuseGroup.add(doorZoneShell);
+
+    // 1C. Bagian Belakang Penuh (Z = 10.4 sampai Z = 32.0, panjang 21.6m, tersambung mulus ke aft boat-tail)
+    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 21.6, 64);
     aftMainFuseGeo.rotateX(Math.PI / 2);
     const aftMainFuselage = new THREE.Mesh(aftMainFuseGeo, MAT.planeWhite);
-    aftMainFuselage.position.set(0, 5.2, 24.75);
+    aftMainFuselage.position.set(0, 5.2, 21.2);
     aftMainFuselage.castShadow = true;
     aftMainFuselage.receiveShadow = true;
     fuseGroup.add(aftMainFuselage);
 
-    // 2. Area Palka Kargo Interaktif (Z = 1.5 s.d. Z = 17.5, panjang 16.0m):
-    // Sisi Kanan Starboard & Sisi Kiri (sebelum/sesudah pintu port) tetap kokoh, Atap Tengah pakai Kaca Cutaway Transparan!
-    const holdShellMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide });
-    planeUpperGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x38BDF8,
-        roughness: 0.25,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.06,
-        side: THREE.DoubleSide,
-        depthWrite: false
-    });
-
-    // Sisi Kanan Starboard di bawah skylight (theta 0 -> 0.72*PI) sepanjang Z = 1.5..17.5 (panjang 16.0m)
-    const stbdCutGeo = new THREE.CylinderGeometry(3.1, 3.1, 16.0, 24, 1, true, 0, Math.PI * 0.72);
-    stbdCutGeo.rotateX(Math.PI / 2);
-    const stbdShell = new THREE.Mesh(stbdCutGeo, holdShellMat);
-    stbdShell.position.set(0, 5.2, 9.5);
-    stbdShell.castShadow = true;
-    stbdShell.receiveShadow = true;
-    fuseGroup.add(stbdShell);
-
-    // Sisi Bawah Belly sepanjang area palka (theta 1.28*PI -> 2.0*PI untuk segmen tanpa pintu Z = 1.5..5.8 & Z = 10.2..17.5)
-    [
-        { len: 4.3, zc: 3.65 },
-        { len: 7.3, zc: 13.85 }
-    ].forEach(seg => {
-        const portLowerGeo = new THREE.CylinderGeometry(3.1, 3.1, seg.len, 24, 1, true, Math.PI * 1.28, Math.PI * 0.72);
-        portLowerGeo.rotateX(Math.PI / 2);
-        const portMesh = new THREE.Mesh(portLowerGeo, holdShellMat);
-        portMesh.position.set(0, 5.2, seg.zc);
-        portMesh.castShadow = true;
-        portMesh.receiveShadow = true;
-        fuseGroup.add(portMesh);
-    });
-
-    // Lengkungan Bawah Belly di Bawah Pintu Kargo Port (Z = 5.8..10.2, Y < 3.85)
-    const bellyGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.4, 16, 1, true, Math.PI * 1.67, Math.PI * 0.33);
-    bellyGeo.rotateX(Math.PI / 2);
-    const bellyShell = new THREE.Mesh(bellyGeo, holdShellMat);
-    bellyShell.position.set(0, 5.2, 8.0);
-    bellyShell.castShadow = true;
-    bellyShell.receiveShadow = true;
-    fuseGroup.add(bellyShell);
-
-    // Atap Kaca Cutaway Transparan di Puncak Palka (theta 0.72*PI -> 1.28*PI, Z = 1.5..17.5)
-    // Agar dari pandangan atas maupun isometrik isi barang/ULD di dalam pesawat terlihat langsung!
-    const skylightGeo = new THREE.CylinderGeometry(3.105, 3.105, 16.0, 20, 1, true, Math.PI * 0.72, Math.PI * 0.56);
-    skylightGeo.rotateX(Math.PI / 2);
-    const skylightMesh = new THREE.Mesh(skylightGeo, planeUpperGlassMat);
-    skylightMesh.position.set(0, 5.2, 9.5);
-    fuseGroup.add(skylightMesh);
-
-    // Bingkai Rangka Atap Cutaway (Structural Hoop Ribs) agar siluet 777F tetap tegas
-    [1.55, 5.8, 10.2, 13.8, 17.45].forEach(rz => {
-        const hoopGeo = new THREE.TorusGeometry(3.09, 0.065, 8, 28, Math.PI * 0.56);
-        const hoop = new THREE.Mesh(hoopGeo, MAT.metalSilver);
-        hoop.position.set(0, 5.2, rz);
-        hoop.rotation.z = Math.PI * 0.22;
-        fuseGroup.add(hoop);
+    // Garis panel kulit pesawat tipis (Fuselage Skin Frame Rings) agar tampak detail aluminium pesawat asli
+    [1.8, 5.6, 10.4, 15.0, 21.0, 27.5].forEach(rz => {
+        const ringGeo = new THREE.TorusGeometry(3.103, 0.012, 6, 48);
+        const ringMesh = new THREE.Mesh(ringGeo, MAT.metalSilver);
+        ringMesh.position.set(0, 5.2, rz);
+        if (Math.abs(rz - 5.6) > 0.1 && Math.abs(rz - 10.4) > 0.1) {
+            fuseGroup.add(ringMesh);
+        }
     });
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -7998,13 +8970,13 @@ function createDetailedCargoPlane() {
         { z: -8.0,  rx: 2.88, yc: 5.14, ry: 2.92 }, // Sekat kokpit belakang
         { z: -9.8,  rx: 2.65, yc: 5.06, ry: 2.70 }, // Jendela samping kokpit
         { z: -11.2, rx: 2.38, yc: 4.96, ry: 2.45 }, // Kusen atas kaca depan kokpit
-        { z: -12.4, rx: 2.10, yc: 4.84, ry: 2.18 }, // Kusen bawah kaca depan kokpit
-        { z: -13.6, rx: 1.78, yc: 4.70, ry: 1.86 }, // Lereng aerodinamis hidung depan
-        { z: -14.8, rx: 1.42, yc: 4.54, ry: 1.50 }, // Lengkungan hidung depan
-        { z: -15.8, rx: 1.05, yc: 4.40, ry: 1.12 }, // Garis sekat radome (radome partition line)
-        { z: -16.8, rx: 0.68, yc: 4.30, ry: 0.72 }, // Kubah lengkung radome
-        { z: -17.6, rx: 0.32, yc: 4.25, ry: 0.35 }, // Kerucut depan radome
-        { z: -18.1, rx: 0.08, yc: 4.22, ry: 0.09 }, // Tutup apex hidung
+        { z: -12.4, rx: 2.12, yc: 4.86, ry: 2.22 }, // Kusen bawah kaca depan kokpit
+        { z: -13.6, rx: 1.84, yc: 4.74, ry: 1.94 }, // Lereng aerodinamis hidung depan halus
+        { z: -14.8, rx: 1.50, yc: 4.60, ry: 1.58 }, // Lengkungan hidung depan
+        { z: -15.8, rx: 1.15, yc: 4.46, ry: 1.22 }, // Garis sekat radome (radome partition line)
+        { z: -16.8, rx: 0.76, yc: 4.34, ry: 0.80 }, // Kubah lengkung radome
+        { z: -17.6, rx: 0.38, yc: 4.26, ry: 0.40 }, // Kerucut depan radome
+        { z: -18.1, rx: 0.10, yc: 4.22, ry: 0.11 }, // Tutup apex hidung
         { z: -18.3, rx: 0.00, yc: 4.22, ry: 0.00 }  // Titik ujung hidung absolut
     ];
 
@@ -8045,17 +9017,23 @@ function createDetailedCargoPlane() {
         const ind = [];
         const uvs = [];
 
-        for (let i = 0; i < noseStations.length; i++) {
-            const s = noseStations[i];
+        const zSamples = [];
+        for (let z = -2.0; z >= -18.0; z -= 0.4) {
+            zSamples.push(Number(z.toFixed(2)));
+        }
+        zSamples.push(-18.3);
+
+        for (let i = 0; i < zSamples.length; i++) {
+            const zCur = zSamples[i];
+            const s = getNoseProfileAt(zCur);
             for (let j = 0; j < RAD; j++) {
                 const ang = (j / RAD) * Math.PI * 2;
                 const px = Math.cos(ang) * s.rx;
                 const py = s.yc + Math.sin(ang) * s.ry;
-                const pz = s.z;
-                pos.push(px, py, pz);
+                pos.push(px, py, zCur);
 
                 const u = j / RAD;
-                const v = (s.z - (-18.3)) / ((-2.0) - (-18.3));
+                const v = (zCur - (-18.3)) / ((-2.0) - (-18.3));
                 uvs.push(u, v);
             }
 
@@ -8071,7 +9049,7 @@ function createDetailedCargoPlane() {
         }
 
         // Penutup Ujung Apex Hidung di Z = -18.3
-        const tipOff = (noseStations.length - 1) * RAD;
+        const tipOff = (zSamples.length - 1) * RAD;
         for (let j = 1; j < RAD - 1; j++) {
             ind.push(tipOff, tipOff + j + 1, tipOff + j);
         }
@@ -8089,11 +9067,12 @@ function createDetailedCargoPlane() {
 
         // Garis Sambungan Sekat Radome di Z = -15.8 (Radome Partition Bulkhead Ring)
         const radomeSeam = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.06, 1.06, 0.035, 48, 1, true),
+            new THREE.CylinderGeometry(1.162, 1.162, 0.022, 48, 1, true),
             MAT.engineCore
         );
         radomeSeam.rotateX(Math.PI / 2);
-        radomeSeam.position.set(0, 4.40, -15.8);
+        radomeSeam.scale.set(1.0, 1.228 / 1.162, 1.0);
+        radomeSeam.position.set(0, 4.46, -15.8);
         group.add(radomeSeam);
 
         // 4 Pita Penangkal Petir Radome (Lightning Diverter Strips)
@@ -8132,10 +9111,13 @@ function createDetailedCargoPlane() {
     const seamlessNoseGroup = createSeamlessNoseFuselage();
     fuseGroup.add(seamlessNoseGroup);
 
-    // Aerodynamic Belly Fairing (Wing-to-Body Fairing: Z = 11.5 sampai Z = 24.5, bersih dari area pintu kargo Z = 8.0)
-    const bellyFairing = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.25, 13.0), MAT.planeWhite);
-    bellyFairing.position.set(0, 3.75, 18.0);
+    // Aerodynamic Belly Fairing (Wing-to-Body Ellipsoid Fairing aerodinamis halus di Z = 10.5..26.5)
+    const bellyFairingGeo = new THREE.SphereGeometry(1.0, 28, 18);
+    bellyFairingGeo.scale(3.45, 1.35, 8.2);
+    const bellyFairing = new THREE.Mesh(bellyFairingGeo, MAT.planeWhite);
+    bellyFairing.position.set(0, 3.15, 18.2);
     bellyFairing.castShadow = true;
+    bellyFairing.receiveShadow = true;
     fuseGroup.add(bellyFairing);
 
     // AFT FUSELAGE & APU CONE KONTINU AERODINAMIS SEJATI (SEAMLESS LOFTED BOAT-TAIL)
@@ -8242,43 +9224,94 @@ function createDetailedCargoPlane() {
     function createCurvedCockpitAssembly() {
         const group = new THREE.Group();
 
-        // 1. Visor Mask Hitam Anti-Glare Melengkung Sempurna di Bawah Kaca
-        const maskGeo = buildCurvedPatchGeometry(-58, 58, -12.55, -9.60, 16, 6, 0.008);
-        const visorMat = new THREE.MeshStandardMaterial({ color: 0x07111E, roughness: 0.35, metalness: 0.45 });
-        const maskMesh = new THREE.Mesh(maskGeo, visorMat);
-        group.add(maskMesh);
+        // Kanvas transparan beresolusi tinggi (1024x512) untuk 6 kaca kokpit Boeing 777F mulus tanpa kotak masker atau z-fighting
+        const wc = document.createElement('canvas');
+        wc.width = 1024;
+        wc.height = 512;
+        const wctx = wc.getContext('2d');
+        wctx.clearRect(0, 0, 1024, 512);
 
-        // 2. 6 Kaca Kokpit Presisi Mengikuti Lengkungan Hidung (Conforming Curved Panes)
-        const panes = [
-            { thMin: -14.5, thMax: -2.5,  zMin: -12.30, zMax: -11.10, u: 4, v: 4 }, // Kaca Depan Kiri (Center Left)
-            { thMin: 2.5,   thMax: 14.5,  zMin: -12.30, zMax: -11.10, u: 4, v: 4 }, // Kaca Depan Kanan (Center Right)
-            { thMin: -40.0, thMax: -18.5, zMin: -12.00, zMax: -10.30, u: 4, v: 4 }, // Jendela Geser Kiri (Slide Left)
-            { thMin: 18.5,  thMax: 40.0,  zMin: -12.00, zMax: -10.30, u: 4, v: 4 }, // Jendela Geser Kanan (Slide Right)
-            { thMin: -53.0, thMax: -43.0, zMin: -11.35, zMax: -9.90,  u: 3, v: 3 }, // Jendela Alis Kiri (Aft Eyebrow Left)
-            { thMin: 43.0,  thMax: 53.0,  zMin: -11.35, zMax: -9.90,  u: 3, v: 3 }  // Jendela Alis Kanan (Aft Eyebrow Right)
-        ];
+        function drawCockpitPane(pts) {
+            wctx.beginPath();
+            wctx.moveTo(pts[0][0], pts[0][1]);
+            for (let k = 1; k < pts.length; k++) wctx.lineTo(pts[k][0], pts[k][1]);
+            wctx.closePath();
 
-        panes.forEach(p => {
-            const pGeo = buildCurvedPatchGeometry(p.thMin, p.thMax, p.zMin, p.zMax, p.u, p.v, 0.016);
-            const paneMesh = new THREE.Mesh(pGeo, MAT.cockpitGlass);
-            group.add(paneMesh);
+            // Bingkai karet sealant gelap otentik di sekeliling kaca
+            wctx.lineJoin = 'round';
+            wctx.strokeStyle = '#1E293B';
+            wctx.lineWidth = 12;
+            wctx.stroke();
+
+            // Gradasi kaca pesawat gelap mengkilap
+            const grd = wctx.createLinearGradient(pts[0][0], pts[2][1], pts[1][0], pts[0][1]);
+            grd.addColorStop(0.0, '#091526');
+            grd.addColorStop(0.55, '#17375E');
+            grd.addColorStop(1.0, '#0A192F');
+            wctx.fillStyle = grd;
+            wctx.fill();
+
+            // Garis kilau refleksi langit tipis pada permukaan kaca
+            wctx.save();
+            wctx.clip();
+            wctx.fillStyle = 'rgba(186, 233, 244, 0.16)';
+            wctx.beginPath();
+            wctx.moveTo(pts[0][0], pts[0][1] - 40);
+            wctx.lineTo(pts[1][0], pts[1][1] - 75);
+            wctx.lineTo(pts[1][0], pts[1][1] - 25);
+            wctx.lineTo(pts[0][0], pts[0][1] + 5);
+            wctx.closePath();
+            wctx.fill();
+            wctx.restore();
+        }
+
+        [-1, 1].forEach(side => {
+            const cx = 512;
+            // 1. Kaca Depan Utama (Front Windshield)
+            drawCockpitPane([
+                [cx + side * 14, 415],
+                [cx + side * 162, 405],
+                [cx + side * 156, 178],
+                [cx + side * 14, 158]
+            ]);
+            // 2. Kaca Samping Geser (Direct-Vision Quarter Window)
+            drawCockpitPane([
+                [cx + side * 184, 398],
+                [cx + side * 330, 348],
+                [cx + side * 326, 146],
+                [cx + side * 178, 174]
+            ]);
+            // 3. Kaca Belakang Kokpit (Aft Cockpit Window)
+            drawCockpitPane([
+                [cx + side * 350, 338],
+                [cx + side * 476, 286],
+                [cx + side * 484, 162],
+                [cx + side * 346, 142]
+            ]);
         });
 
-        // 3. Sepasang Wiper Kaca Depan yang Menempel Rapi di Kusen Bawah Kaca
+        const winTex = new THREE.CanvasTexture(wc);
+        if ('encoding' in winTex && typeof THREE.sRGBEncoding !== 'undefined') winTex.encoding = THREE.sRGBEncoding;
+        const winGeo = buildCurvedPatchGeometry(-56, 56, -12.55, -9.65, 36, 12, 0.032);
+        const winMat = new THREE.MeshStandardMaterial({
+            map: winTex,
+            transparent: true,
+            alphaTest: 0.25,
+            roughness: 0.16,
+            metalness: 0.42
+        });
+        const winMesh = new THREE.Mesh(winGeo, winMat);
+        group.add(winMesh);
+
+        // Sepasang Wiper Kaca Depan yang Menempel Rapi di Kusen Bawah Kaca
         [-1, 1].forEach(side => {
-            const pStart = getPointOnNose(side * 13, -12.32, 0.024);
-            const pEnd = getPointOnNose(side * 3, -12.28, 0.024);
+            const pStart = getPointOnNose(side * 12, -12.18, 0.046);
+            const pEnd = getPointOnNose(side * 3, -12.14, 0.046);
             const wiperPts = [new THREE.Vector3(pStart.x, pStart.y, pStart.z), new THREE.Vector3(pEnd.x, pEnd.y, pEnd.z)];
             const wiperGeo = new THREE.BufferGeometry().setFromPoints(wiperPts);
-            const wiperLine = new THREE.Line(wiperGeo, new THREE.LineBasicMaterial({ color: 0x1E293B, linewidth: 3 }));
+            const wiperLine = new THREE.Line(wiperGeo, new THREE.LineBasicMaterial({ color: 0x0F172A, linewidth: 2 }));
             group.add(wiperLine);
         });
-
-        // 4. Panel Pelindung Silau Matahari Kokpit Dalam (Glare Shield Silhouette)
-        const shieldPt = getPointOnNose(0, -11.6, -0.05);
-        const glareShield = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 1.2), MAT.engineCore);
-        glareShield.position.set(0, shieldPt.y - 0.2, -11.6);
-        group.add(glareShield);
 
         return group;
     }
@@ -8302,39 +9335,44 @@ function createDetailedCargoPlane() {
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. LIVERY & DEKORASI INJOURNEY CARGO (STRIPES & TYPOGRAPHY)
+    // 3. LIVERY & DEKORASI INJOURNEY CARGO (LENGKUNG MENGIKUTI BODI SILINDER 777F)
     // ─────────────────────────────────────────────────────────────────────────
-    // Garis Cheatline InJourney Teal & Navy di Kedua Sisi Fuselage
-    // Sisi Kanan / Starboard: Garis memanjang utuh dari hidung ke awal taper ekor (Z = -2 sampai Z = 32)
-    const tealBandStbd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 34), MAT.injourneyTeal);
-    tealBandStbd.position.set(3.12, 4.6, 15);
-    const navyBandStbd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 34), MAT.planeNavy);
-    navyBandStbd.position.set(3.12, 4.18, 15);
-    fuseGroup.add(tealBandStbd, navyBandStbd);
+    function addCurvedCheatlineArc(zCenter, len, thetaStart, thetaLen, mat, radius = 3.112) {
+        const arcGeo = new THREE.CylinderGeometry(radius, radius, len, 40, 1, true, thetaStart, thetaLen);
+        arcGeo.rotateX(Math.PI / 2);
+        const arcMesh = new THREE.Mesh(arcGeo, mat);
+        arcMesh.position.set(0, 5.2, zCenter);
+        fuseGroup.add(arcMesh);
+    }
+    // Sisi Kanan / Starboard: Livery melingkar mulus mengikuti kontur silinder pesawat (Z = -2..32)
+    addCurvedCheatlineArc(15.0, 34.0, Math.PI * 0.422, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(15.0, 34.0, Math.PI * 0.390, Math.PI * 0.026, MAT.planeNavy);
 
-    // Sisi Kiri / Port: Garis terputus di area pintu kargo (Z = 5.8 sampai 10.2) agar pintu kargo terbuka bersih
-    // Garis Depan (Forward Cheatline: Z = -2 sampai Z = 5.8)
-    const tealBandPortFwd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 7.8), MAT.injourneyTeal);
-    tealBandPortFwd.position.set(-3.12, 4.6, 1.9);
-    const navyBandPortFwd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 7.8), MAT.planeNavy);
-    navyBandPortFwd.position.set(-3.12, 4.18, 1.9);
+    // Sisi Kiri / Port: Livery melingkar depan pintu (Z = -2..5.6) & belakang pintu (Z = 10.4..32)
+    addCurvedCheatlineArc(1.8, 7.6, Math.PI * 1.522, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(1.8, 7.6, Math.PI * 1.584, Math.PI * 0.026, MAT.planeNavy);
+    addCurvedCheatlineArc(21.2, 21.6, Math.PI * 1.522, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(21.2, 21.6, Math.PI * 1.584, Math.PI * 0.026, MAT.planeNavy);
 
-    // Garis Belakang (Aft Cheatline: Z = 10.2 sampai Z = 32.0)
-    const tealBandPortAft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 21.8), MAT.injourneyTeal);
-    tealBandPortAft.position.set(-3.12, 4.6, 21.1);
-    const navyBandPortAft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 21.8), MAT.planeNavy);
-    navyBandPortAft.position.set(-3.12, 4.18, 21.1);
-    fuseGroup.add(tealBandPortFwd, navyBandPortFwd, tealBandPortAft, navyBandPortAft);
+    // Detail Avionik Atap Fuselage (VHF Blade Antennas & SatCom Dome di Punggung Pesawat)
+    const satcomFairing = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), MAT.planeWhite);
+    satcomFairing.scale.set(1.0, 0.52, 2.8);
+    satcomFairing.position.set(0, 8.28, 3.2);
+    const vhfAntFwd = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.32), MAT.planeWhite);
+    vhfAntFwd.position.set(0, 8.48, -3.5);
+    const vhfAntAft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.28), MAT.planeWhite);
+    vhfAntAft.position.set(0, 8.46, 20.5);
+    fuseGroup.add(satcomFairing, vhfAntFwd, vhfAntAft);
 
-    // Bendera Merah Putih Indonesia di Kedua Sisi
-    [-3.12, 3.12].forEach(lx => {
+    // Bendera Merah Putih Indonesia menempel melengkung di Kedua Sisi
+    [-3.112, 3.112].forEach(lx => {
         const isLeft = (lx < 0);
-        const flagRed = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xDC2626 }));
+        const flagRed = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.38), new THREE.MeshBasicMaterial({ color: 0xDC2626 }));
         flagRed.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        flagRed.position.set(lx + (isLeft ? -0.03 : 0.03), 6.4, -2.2);
-        const flagWhite = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        flagRed.position.set(lx + (isLeft ? -0.01 : 0.01), 6.2, -1.8);
+        const flagWhite = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.38), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
         flagWhite.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        flagWhite.position.set(lx + (isLeft ? -0.03 : 0.03), 6.0, -2.2);
+        flagWhite.position.set(lx + (isLeft ? -0.01 : 0.01), 5.82, -1.8);
         fuseGroup.add(flagRed, flagWhite);
     });
 
@@ -8373,12 +9411,11 @@ function createDetailedCargoPlane() {
     [-1, 1].forEach(side => {
         const isLeft = (side < 0);
         const regMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.6, 0.9),
-            new THREE.MeshBasicMaterial({ map: aftRegTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(3.8, 0.95),
+            new THREE.MeshBasicMaterial({ map: aftRegTex, transparent: true, opacity: 0.94, side: THREE.DoubleSide })
         );
-        regMesh.position.set(side * 2.82, 5.85, 34.2);
+        regMesh.position.set(side * 3.125, 5.45, 28.0);
         regMesh.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        regMesh.rotation.x = 0.0667; // Mengikuti sudut elevasi bodi aft fuselage
         fuseGroup.add(regMesh);
     });
 
@@ -8392,7 +9429,7 @@ function createDetailedCargoPlane() {
     // A. LANTAI ROL UTAMA PALKA (MAIN FREIGHT DECK ROLLER FLOOR - SEJAJAR PRESISI Y = 3.85)
     // Permukaan atas lantai tepat di Y = 3.85m, terhubung mulus tanpa celah ke jembatan High-Loader
     const deckFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 0.12, 17.5),
+        new THREE.BoxGeometry(5.2, 0.12, 17.5),
         new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.4 })
     );
     deckFloor.position.set(0, 3.79, 9.5);
@@ -8401,14 +9438,14 @@ function createDetailedCargoPlane() {
 
     // Matriks Rol Caster Ball Omnidirectional di Ambang Pintu Masuk Kargo (Ball Transfer Unit Mat)
     const ballMat = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 0.13, 4.35),
+        new THREE.BoxGeometry(2.5, 0.13, 4.4),
         new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 })
     );
-    ballMat.position.set(-1.45, 3.80, 8.0);
+    ballMat.position.set(-1.42, 3.80, 8.0);
     cargoHold.add(ballMat);
 
     // Puluhan Bola Caster Baja Berkilau di Lantai Pintu Masuk
-    for (let bx = -2.55; bx <= -0.35; bx += 0.44) {
+    for (let bx = -2.45; bx <= -0.35; bx += 0.44) {
         for (let bz = 6.1; bz <= 9.9; bz += 0.44) {
             const bBall = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), MAT.metalSilver);
             bBall.position.set(bx, 3.875, bz);
@@ -8430,47 +9467,36 @@ function createDetailedCargoPlane() {
         }
     });
 
-    // B. DINDING & BULKHEAD INTERIOR PALKA (ILLUMINATED INTERIOR CABIN)
-    // Dinding Kanan Starboard Dalam (White Composite Acoustic Wall Lining)
+    // B. DINDING & BULKHEAD INTERIOR PALKA (RAPI DI DALAM SILINDER FUSELAGE R < 3.0m)
     const stbdWall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 2.92, 17.4),
+        new THREE.BoxGeometry(0.10, 2.55, 17.4),
         new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.7 })
     );
-    stbdWall.position.set(2.76, 5.31, 9.5);
+    stbdWall.position.set(2.42, 5.15, 9.5);
     cargoHold.add(stbdWall);
 
     // Ribs / Formers Vertikal Titanium di Dinding Dalam
     for (let rz = 1.6; rz <= 17.4; rz += 1.8) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.92, 0.08), MAT.metalDark);
-        rib.position.set(2.70, 5.31, rz);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.55, 0.08), MAT.metalDark);
+        rib.position.set(2.36, 5.15, rz);
         cargoHold.add(rib);
     }
 
     // Bulkhead Depan dengan Jaring Pengaman 9G (Forward Bulkhead Z = 0.8)
     const fwdBulkhead = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 2.92, 0.12),
+        new THREE.BoxGeometry(4.6, 2.55, 0.12),
         new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.8 })
     );
-    fwdBulkhead.position.set(0, 5.31, 0.8);
+    fwdBulkhead.position.set(0, 5.15, 0.8);
     cargoHold.add(fwdBulkhead);
 
     // Bulkhead Belakang Palka (Aft Bulkhead Z = 18.2)
     const aftBulkhead = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 2.92, 0.12),
+        new THREE.BoxGeometry(4.6, 2.55, 0.12),
         new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.8 })
     );
-    aftBulkhead.position.set(0, 5.31, 18.2);
+    aftBulkhead.position.set(0, 5.15, 18.2);
     cargoHold.add(aftBulkhead);
-
-    // Trim Tepi Kiri-Kanan Plafon (Bagian Tengah 4.8m Dibiarkan Terbuka Transparan untuk Pandangan Atas ke Palka!)
-    [-2.52, 2.52].forEach(tx => {
-        const trimRail = new THREE.Mesh(
-            new THREE.BoxGeometry(0.45, 0.08, 17.4),
-            new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.6 })
-        );
-        trimRail.position.set(tx, 6.78, 9.5);
-        cargoHold.add(trimRail);
-    });
 
     // Lampu Penerangan Interior Palka Terang Benderang (Super Bright Interior Cargo Lighting)
     const holdLightCenter = new THREE.PointLight(0xFFFFFF, 3.5, 14.0);
@@ -8549,118 +9575,85 @@ function createDetailedCargoPlane() {
         });
     });
 
-    // C. KUSEN & AMBANG PINTU KARGO AEROSPACE (DOOR SURROUND & THRESHOLD SILL)
-    // Ambang Bawah Pintu (Threshold Plate Baja Stainless Steel dengan Bevel & Bumper)
+    // C. KUSEN MELENGKUNG & AMBANG PINTU KARGO AEROSPACE (SEAMLESS FUSELAGE DOOR FRAME)
     const doorThreshold = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.10, 4.45),
+        new THREE.BoxGeometry(0.32, 0.10, 4.82),
         new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.3, metalness: 0.8 })
     );
-    doorThreshold.position.set(-2.85, 3.85, 8.0);
+    doorThreshold.position.set(-2.76, 3.85, 8.0);
     cargoHold.add(doorThreshold);
 
-    // Garis Zebra Hazard Kuning Ambang Pintu
-    const hazardSill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 4.40), MAT.yellowSafety);
-    hazardSill.position.set(-2.75, 3.91, 8.0);
+    const hazardSill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 4.72), MAT.yellowSafety);
+    hazardSill.position.set(-2.70, 3.91, 8.0);
     cargoHold.add(hazardSill);
 
-    // Tiang Kusen Depan (Forward Door Jamb Z = 5.8)
-    const jambFwd = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.92, 0.16), MAT.metalSilver);
-    jambFwd.position.set(-2.82, 5.31, 5.8);
-    const jambFwdSeal = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.90, 0.06), new THREE.MeshStandardMaterial({ color: 0x0F172A }));
-    jambFwdSeal.position.set(-2.90, 5.31, 5.8);
-    cargoHold.add(jambFwd, jambFwdSeal);
-
-    // Tiang Kusen Belakang (Aft Door Jamb Z = 10.2)
-    const jambAft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.92, 0.16), MAT.metalSilver);
-    jambAft.position.set(-2.82, 5.31, 10.2);
-    const jambAftSeal = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.90, 0.06), new THREE.MeshStandardMaterial({ color: 0x0F172A }));
-    jambAftSeal.position.set(-2.90, 5.31, 10.2);
-    cargoHold.add(jambAft, jambAftSeal);
-
-    // Balok Header Atas Ambang Pintu (Upper Door Header Y = 6.75)
-    const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 4.45), MAT.metalDark);
-    headerBeam.position.set(-2.82, 6.75, 8.0);
-    cargoHold.add(headerBeam);
-
-    // Lubang Soket Kunci Pin Pengaman (14 Latch Sockets di Kusen Pintu)
-    [-1.6, -0.8, 0, 0.8, 1.6].forEach(sz => {
-        const sockFwd = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), MAT.metalDark);
-        sockFwd.position.set(-2.72, 4.2 + (sz + 1.6) * 0.7, 5.8);
-        sockFwd.rotateZ(Math.PI / 2);
-        const sockAft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), MAT.metalDark);
-        sockAft.position.set(-2.72, 4.2 + (sz + 1.6) * 0.7, 10.2);
-        sockAft.rotateZ(Math.PI / 2);
-        cargoHold.add(sockFwd, sockAft);
+    // Bingkai melengkung kusen pintu depan & belakang menyatu rapi dengan kulit silinder (Z = 5.62 & 10.38)
+    [5.62, 10.38].forEach(jz => {
+        const jambArc = new THREE.Mesh(
+            new THREE.TorusGeometry(3.095, 0.055, 8, 20, Math.PI * 0.387),
+            MAT.metalSilver
+        );
+        jambArc.position.set(0, 5.2, jz);
+        jambArc.rotation.z = Math.PI * 0.756;
+        cargoHold.add(jambArc);
     });
+    const upperHeaderTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, 4.80), MAT.metalDark);
+    upperHeaderTrim.position.set(-2.22, 7.33, 8.0);
+    cargoHold.add(upperHeaderTrim);
 
-    // D. DAUN PINTU KARGO RAKSASA MEMBUKA KE ATAS & KE LUAR (OUTWARD-SWUNG MAIN DECK CARGO DOOR)
-    // Engsel Terletak di Puncak Pintu (X = -2.82, Y = 6.75, Z = 8.0)
+    // D. PINTU KARGO MELENGKUNG ASLI BOEING 777F (CONTOURED MAIN DECK CARGO DOOR - TUTUP RAPAT MENYATU DENGAN BODI!)
+    // Engsel di bahu atas kiri silinder: X = -2.23, Y = 7.35, Z = 8.0
     const doorHingeGroup = new THREE.Group();
-    doorHingeGroup.position.set(-2.82, 6.75, 8.0);
+    doorHingeGroup.position.set(-2.23, 7.35, 8.0);
 
-    // Daun Pintu (Tergantung dari engsel ke bawah sepanjang 2.90m)
-    const hatchPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 2.88, 4.38),
-        new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15 })
-    );
-    hatchPanel.position.set(0, -1.44, 0);
+    // Kulit luar pintu melengkung persis radius 3.105m (theta 1.256*PI .. 1.643*PI)
+    const doorOuterGeo = new THREE.CylinderGeometry(3.105, 3.105, 4.76, 28, 1, true, Math.PI * 1.256, Math.PI * 0.387);
+    doorOuterGeo.rotateX(Math.PI / 2);
+    doorOuterGeo.translate(2.23, -2.15, 0);
+    const hatchPanel = new THREE.Mesh(doorOuterGeo, holdShellMat);
     hatchPanel.castShadow = true;
     doorHingeGroup.add(hatchPanel);
 
-    // Garis Livery InJourney Teal Melintasi Daun Pintu
-    const hatchStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.52, 4.38), MAT.injourneyTeal);
-    hatchStripe.position.set(0, -2.15, 0);
-    doorHingeGroup.add(hatchStripe);
+    // Lapisan struktur dalam pintu warna perak aluminium (memberi ketebalan nyata saat dibuka ke atas)
+    const doorInnerGeo = new THREE.CylinderGeometry(3.02, 3.02, 4.74, 24, 1, true, Math.PI * 1.256, Math.PI * 0.387);
+    doorInnerGeo.rotateX(Math.PI / 2);
+    doorInnerGeo.translate(2.23, -2.15, 0);
+    const doorInner = new THREE.Mesh(doorInnerGeo, new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }));
+    doorHingeGroup.add(doorInner);
 
-    // Garis Navy Livery Bawah di Daun Pintu
-    const hatchNavy = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.20, 4.38), MAT.planeNavy);
-    hatchNavy.position.set(0, -2.52, 0);
-    doorHingeGroup.add(hatchNavy);
+    // Livery Teal & Navy melengkung menyatu sempurna dengan garis fuselage saat pintu ditutup!
+    const doorTealGeo = new THREE.CylinderGeometry(3.116, 3.116, 4.76, 24, 1, true, Math.PI * 1.522, Math.PI * 0.056);
+    doorTealGeo.rotateX(Math.PI / 2);
+    doorTealGeo.translate(2.23, -2.15, 0);
+    doorHingeGroup.add(new THREE.Mesh(doorTealGeo, MAT.injourneyTeal));
 
-    // Rangka Grid Penguat Struktural Dalam (Internal Waffle Stiffeners Aluminium)
-    for (let hy = -0.5; hy >= -2.6; hy -= 0.65) {
-        const ribH = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 4.30), MAT.metalSilver);
-        ribH.position.set(0.08, hy, 0);
-        doorHingeGroup.add(ribH);
-    }
-    for (let hz = -1.8; hz <= 1.8; hz += 0.9) {
-        const ribV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), MAT.metalSilver);
-        ribV.position.set(0.08, -1.44, hz);
-        doorHingeGroup.add(ribV);
-    }
+    const doorNavyGeo = new THREE.CylinderGeometry(3.116, 3.116, 4.76, 24, 1, true, Math.PI * 1.584, Math.PI * 0.026);
+    doorNavyGeo.rotateX(Math.PI / 2);
+    doorNavyGeo.translate(2.23, -2.15, 0);
+    doorHingeGroup.add(new THREE.Mesh(doorNavyGeo, MAT.planeNavy));
 
-    // Garis Peringatan Hazard Merah/Putih di Bibir Bawah Daun Pintu
-    const doorEdgeWarning = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 4.38), new THREE.MeshStandardMaterial({ color: 0xEF4444 }));
-    doorEdgeWarning.position.set(0, -2.84, 0);
-    doorHingeGroup.add(doorEdgeWarning);
+    // Garis peringatan & lampu beacon pintu di bibir bawah pintu (-0.56, -3.50 relative to hinge)
+    const doorEdgeWarning = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 4.74), new THREE.MeshStandardMaterial({ color: 0xEF4444 }));
+    doorEdgeWarning.position.set(-0.54, -3.48, 0);
+    const doorBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshBasicMaterial({ color: 0xF59E0B }));
+    doorBeacon.position.set(-0.56, -3.49, 2.25);
+    doorHingeGroup.add(doorEdgeWarning, doorBeacon);
 
-    // Lampu Strobe Amber Peringatan Pintu Terbuka
-    const doorBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0xF59E0B }));
-    doorBeacon.position.set(0, -2.85, 2.1);
-    doorHingeGroup.add(doorBeacon);
-
-    // BUKA PINTU KE ATAS & KE LUAR SEBESAR -76 DERAJAT (-Math.PI * 0.42)
-    // Menghadap ke luar apron menaungi jembatan High-Loader bagai kanopi pelindung!
+    // Buka ke atas & ke luar sebesar -76 derajat (-Math.PI * 0.42) saat loading, tutup rapat (0) saat terbang
     doorHingeGroup.rotation.z = -Math.PI * 0.42;
     cargoHold.add(doorHingeGroup);
     planeCargoDoorHatch = doorHingeGroup;
 
-    // E. 2 SILINDER HIDROLIK RAKSASA PENAHAN PINTU (DUAL TELESCOPIC DOOR ACTUATORS)
-    [-1.75, 1.75].forEach(az => {
-        const hydBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 12), MAT.metalDark);
-        hydBase.position.set(-2.82, 5.2, 8.0 + az);
-        hydBase.rotation.z = -Math.PI * 0.28;
-
-        const hydPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 12), MAT.metalSilver);
-        hydPiston.position.set(-3.45, 6.2, 8.0 + az);
-        hydPiston.rotation.z = -Math.PI * 0.28;
-
-        cargoHold.add(hydBase, hydPiston);
+    // E. 2 AKTUATOR HIDROLIK PENGGERAK PINTU (TERPASANG RAPI DI ENGSEL ATAS KUSEN)
+    [-2.15, 2.15].forEach(az => {
+        const hydRod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.35, 10), MAT.metalSilver);
+        hydRod.position.set(-2.35, 7.10, 8.0 + az);
+        hydRod.rotation.z = -Math.PI * 0.25;
+        cargoHold.add(hydRod);
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 5. SAYAP SWEPT-WING AERODINAMIS MULUS (CLEAN AERO AIRFOIL DENGAN SHARKLETS)
-    // Pangkal sayap (Wing Root) berawal di Z = 12.8, bersih 2.65m di belakang pintu kargo (Z = 8.0)
+    // 5. SAYAP SWEPT-WING AERODINAMIS BOEING 777F + RAKED WINGTIPS SEJATI
     // ─────────────────────────────────────────────────────────────────────────
     let strobeWingL = null;
     let strobeWingR = null;
@@ -8669,52 +9662,89 @@ function createDetailedCargoPlane() {
         const wingGroup = new THREE.Group();
         const side = isLeft ? -1 : 1;
 
-        const SPAN_STATIONS = 12;
+        // 15 stasiun rentang: stasiun 0..11 sayap utama (X=2.85..26.0m), 12..15 raked wingtip khas Boeing 777F (X=26.0..30.2m)
+        const TOTAL_STATIONS = 15;
         const positions = [];
         const indices = [];
+        const slatPos = [];
+        const slatInd = [];
 
-        for (let i = 0; i <= SPAN_STATIONS; i++) {
-            const t = i / SPAN_STATIONS;
-            const x = side * (3.15 + t * 24.5);
-            const z_le = 12.8 + t * 14.2;
-            const chord = 8.8 * (1.0 - 0.72 * t);
-            const z_te = z_le + chord;
-            const y_c = 4.20 + t * 1.85;
-            const th = 0.75 * (1.0 - 0.68 * t);
+        const pts = [
+            { s: 0.00, yf:  0.00 }, // 0: Leading Edge
+            { s: 0.06, yf:  0.34 }, // 1: Upper LE
+            { s: 0.26, yf:  0.54 }, // 2: Upper Crest
+            { s: 0.62, yf:  0.32 }, // 3: Upper Aft
+            { s: 1.00, yf: -0.02 }, // 4: Trailing Edge
+            { s: 0.62, yf: -0.26 }, // 5: Lower Aft
+            { s: 0.26, yf: -0.44 }, // 6: Lower Crest
+            { s: 0.06, yf: -0.30 }  // 7: Lower LE
+        ];
 
-            positions.push(
-                x, y_c, z_le,                             // 0
-                x, y_c + th * 0.52, z_le + chord * 0.28,  // 1
-                x, y_c + th * 0.45, z_le + chord * 0.70,  // 2
-                x, y_c, z_te,                             // 3
-                x, y_c - th * 0.42, z_le + chord * 0.70,  // 4
-                x, y_c - th * 0.48, z_le + chord * 0.28   // 5
+        function getWingStation(i) {
+            if (i <= 11) {
+                const t = i / 11;
+                const xAbs = 2.85 + t * 23.15;
+                const z_le = 12.2 + t * 11.8;
+                const chord = 9.4 * (1.0 - 0.69 * t);
+                const y_c = 4.18 + t * 1.75 + Math.pow(t, 2.2) * 0.45;
+                const th = 0.82 * (1.0 - 0.68 * t);
+                return { x: side * xAbs, z_le, chord, y_c, th };
+            }
+            const r = (i - 11) / 4; // Raked wingtip 777F tersapu ke belakang & menekuk lembut ke atas
+            const xAbs = 26.0 + r * 4.2;
+            const z_le = 24.0 + r * 5.6;
+            const chord = 2.91 * (1.0 - 0.80 * r);
+            const y_c = 6.38 + r * 0.72;
+            const th = 0.26 * (1.0 - 0.72 * r);
+            return { x: side * xAbs, z_le, chord, y_c, th };
+        }
+
+        for (let i = 0; i <= TOTAL_STATIONS; i++) {
+            const st = getWingStation(i);
+            for (let k = 0; k < 8; k++) {
+                positions.push(st.x, st.y_c + st.th * pts[k].yf, st.z_le + st.chord * pts[k].s);
+            }
+            slatPos.push(
+                st.x, st.y_c + st.th * pts[7].yf - 0.006, st.z_le + st.chord * pts[7].s,
+                st.x, st.y_c, st.z_le - 0.03,
+                st.x, st.y_c + st.th * pts[1].yf + 0.006, st.z_le + st.chord * pts[1].s
             );
 
             if (i > 0) {
-                const cOff = i * 6;
-                const pOff = (i - 1) * 6;
-
-                for (let k = 0; k < 6; k++) {
-                    const nextK = (k + 1) % 6;
-                    const p1 = pOff + k;
-                    const p2 = pOff + nextK;
-                    const c1 = cOff + k;
-                    const c2 = cOff + nextK;
-
-                    indices.push(p1, p2, c2);
-                    indices.push(p1, c2, c1);
+                const cOff = i * 8;
+                const pOff = (i - 1) * 8;
+                for (let k = 0; k < 8; k++) {
+                    const nextK = (k + 1) % 8;
+                    if (!isLeft) {
+                        indices.push(pOff + k, pOff + nextK, cOff + nextK);
+                        indices.push(pOff + k, cOff + nextK, cOff + k);
+                    } else {
+                        indices.push(pOff + k, cOff + nextK, pOff + nextK);
+                        indices.push(pOff + k, cOff + k, cOff + nextK);
+                    }
+                }
+                const cS = i * 3;
+                const pS = (i - 1) * 3;
+                for (let k = 0; k < 2; k++) {
+                    if (!isLeft) {
+                        slatInd.push(pS + k, cS + k, cS + k + 1);
+                        slatInd.push(pS + k, cS + k + 1, pS + k + 1);
+                    } else {
+                        slatInd.push(pS + k, cS + k + 1, cS + k);
+                        slatInd.push(pS + k, pS + k + 1, cS + k + 1);
+                    }
                 }
             }
         }
 
-        const tipOff = SPAN_STATIONS * 6;
-        indices.push(0, 1, 2); indices.push(0, 2, 3); indices.push(0, 3, 4); indices.push(0, 4, 5);
-        indices.push(tipOff, tipOff + 2, tipOff + 1); indices.push(tipOff, tipOff + 3, tipOff + 2);
-        indices.push(tipOff, tipOff + 4, tipOff + 3); indices.push(tipOff, tipOff + 5, tipOff + 4);
+        const tipOff = TOTAL_STATIONS * 8;
+        for (let k = 1; k < 7; k++) {
+            if (!isLeft) indices.push(tipOff, tipOff + k, tipOff + k + 1);
+            else indices.push(tipOff, tipOff + k + 1, tipOff + k);
+        }
 
         const wingGeo = new THREE.BufferGeometry();
-        wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+        wingGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
         wingGeo.setIndex(indices);
         wingGeo.computeVertexNormals();
 
@@ -8723,70 +9753,38 @@ function createDetailedCargoPlane() {
         wingMesh.receiveShadow = true;
         wingGroup.add(wingMesh);
 
-        // Leading Edge Slat (Bilah Tepi Depan Logam Mengkilap)
         const slatGeo = new THREE.BufferGeometry();
-        const slatPos = [];
-        const slatInd = [];
-        for (let i = 0; i <= SPAN_STATIONS; i++) {
-            const t = i / SPAN_STATIONS;
-            const x = side * (3.15 + t * 24.5);
-            const z_le = 12.8 + t * 14.2;
-            const y_c = 4.20 + t * 1.85;
-            const th = 0.75 * (1.0 - 0.68 * t);
-            slatPos.push(
-                x, y_c, z_le - 0.05,
-                x, y_c + th * 0.35, z_le + 0.55
-            );
-            if (i > 0) {
-                const c = i * 2;
-                const p = (i - 1) * 2;
-                slatInd.push(p, p + 1, c + 1);
-                slatInd.push(p, c + 1, c);
-            }
-        }
-        slatGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(slatPos), 3));
+        slatGeo.setAttribute('position', new THREE.Float32BufferAttribute(slatPos, 3));
         slatGeo.setIndex(slatInd);
         slatGeo.computeVertexNormals();
-        const slatMesh = new THREE.Mesh(slatGeo, MAT.metalSilver);
-        wingGroup.add(slatMesh);
+        wingGroup.add(new THREE.Mesh(slatGeo, MAT.chromeIntake));
 
-        // 3 Flap Track Fairings ("Canoe" Pods Aerodinamis di Bawah Sayap)
-        [0.24, 0.52, 0.78].forEach(ft => {
-            const fx = side * (3.15 + ft * 24.5);
-            const fz = (12.8 + ft * 14.2) + (8.8 * (1.0 - 0.72 * ft)) * 0.95;
-            const fy = (4.20 + ft * 1.85) - 0.35;
+        // 4 Flap Track Fairings ("Canoe" Pods Aerodinamis Proporsional di Bawah Sayap Utama)
+        [0.24, 0.48, 0.72, 0.90].forEach(ft => {
+            const fx = side * (2.85 + ft * 23.15);
+            const zLeAt = 12.2 + ft * 11.8;
+            const chordAt = 9.4 * (1.0 - 0.69 * ft);
+            const fy = (4.18 + ft * 1.75 + Math.pow(ft, 2.2) * 0.45) - 0.30;
+            const fz = zLeAt + chordAt * 0.80;
 
             const canoeGroup = new THREE.Group();
             canoeGroup.position.set(fx, fy, fz);
-
-            const cBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 4.2, 16), MAT.metalSilver);
+            const cBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 2.1, 14), MAT.planeWhite);
             cBody.rotateX(Math.PI / 2);
-            const cSpike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.2, 16), MAT.metalDark);
-            cSpike.rotateX(-Math.PI / 2);
-            cSpike.position.z = 2.7;
-
+            const cSpike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.65, 14), MAT.metalSilver);
+            cSpike.rotateX(Math.PI / 2);
+            cSpike.position.z = 1.38;
             canoeGroup.add(cBody, cSpike);
             wingGroup.add(canoeGroup);
         });
 
-        // Sharklet / Raked Wingtip Aerodinamis di Ujung Sayap (InJourney Teal)
-        const tipX = side * (3.15 + 24.5);
-        const tipZ = 12.8 + 14.2 + 1.2;
-        const tipY = 4.20 + 1.85;
-
-        const sharklet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 1.8), MAT.injourneyTeal);
-        sharklet.position.set(tipX + side * 0.25, tipY + 1.15, tipZ + 0.8);
-        sharklet.rotation.z = side * 0.22;
-        sharklet.rotation.x = -0.35;
-        sharklet.castShadow = true;
-        wingGroup.add(sharklet);
-
-        // Lampu Navigasi Sayap (Kiri = Merah, Kanan = Hijau) & Strobe Putih
+        // Lampu Navigasi di Raked Wingtip (Kiri = Merah, Kanan = Hijau) & Strobe Putih
+        const tipSt = getWingStation(TOTAL_STATIONS);
         const navCol = isLeft ? 0xEF4444 : 0x10B981;
-        const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshBasicMaterial({ color: navCol }));
-        navLight.position.set(tipX + side * 0.35, tipY + 0.6, tipZ);
-        const strobeLight = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
-        strobeLight.position.set(tipX + side * 0.35, tipY + 2.2, tipZ + 1.4);
+        const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: navCol }));
+        navLight.position.set(tipSt.x, tipSt.y_c, tipSt.z_le + 0.15);
+        const strobeLight = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        strobeLight.position.set(tipSt.x, tipSt.y_c + 0.05, tipSt.z_le + tipSt.chord);
         wingGroup.add(navLight, strobeLight);
 
         if (isLeft) {
@@ -8802,48 +9800,68 @@ function createDetailedCargoPlane() {
     plane.add(createSmoothAirfoilWing(false));
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 6. MESIN JET TURBOFAN GE90 HIGH-BYPASS DENGAN 3D ROTOR FAN BLADES
+    // 6. MESIN JET TURBOFAN GE90-110B AERODINAMIS + PYLON TERSEMBUNYI RAPI DI BAWAH SAYAP
     // ─────────────────────────────────────────────────────────────────────────
     function createHighBypassEngine(isLeft) {
         const eng = new THREE.Group();
         const side = isLeft ? -1 : 1;
-        eng.position.set(side * 9.8, 2.85, 16.8);
+        eng.position.set(side * 9.8, 2.55, 14.8);
 
-        // Pylon Aerodinamis Penyangga Mesin ke Bawah Sayap
-        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.6, 5.0), MAT.metalSilver);
-        pylon.position.set(0, 1.3, 0.4);
-        pylon.rotation.x = 0.08;
+        // Pylon Aerodinamis Tersapu Halus STRICTLY di Bawah Permukaan Sayap (tidak pernah menembus ke atas sayap!)
+        const pShape = new THREE.Shape();
+        pShape.moveTo(-0.85, 1.40);
+        pShape.lineTo(1.25, 1.92);
+        pShape.lineTo(2.15, 2.02);
+        pShape.lineTo(4.35, 1.92);
+        pShape.lineTo(4.85, 1.32);
+        pShape.lineTo(2.15, 1.15);
+        pShape.closePath();
+        const pylonGeo = new THREE.ExtrudeGeometry(pShape, {
+            depth: 0.40,
+            bevelEnabled: true,
+            bevelThickness: 0.08,
+            bevelSize: 0.06,
+            bevelSegments: 2
+        });
+        pylonGeo.translate(0, 0, -0.20);
+        pylonGeo.rotateY(-Math.PI / 2); // X shape -> +Z, Y shape -> +Y, depth along X!
+        const pylon = new THREE.Mesh(pylonGeo, MAT.metalSilver);
         eng.add(pylon);
 
-        // Cowling Nacelle Utama Mesin
-        const nacelleGeo = new THREE.CylinderGeometry(1.65, 1.55, 6.4, 32);
+        // Cowling Nacelle Melengkung Alami (LatheGeometry halus khas GE90)
+        const cowlPts = [
+            new THREE.Vector2(1.46, -2.55),
+            new THREE.Vector2(1.52, -3.12),
+            new THREE.Vector2(1.62, -3.28),
+            new THREE.Vector2(1.72, -3.05),
+            new THREE.Vector2(1.76, -1.65),
+            new THREE.Vector2(1.75, -0.15),
+            new THREE.Vector2(1.68,  1.35),
+            new THREE.Vector2(1.48,  2.40),
+            new THREE.Vector2(1.34,  2.72)
+        ];
+        const nacelleGeo = new THREE.LatheGeometry(cowlPts, 40);
         nacelleGeo.rotateX(Math.PI / 2);
         const nacelle = new THREE.Mesh(nacelleGeo, MAT.planeWhite);
         nacelle.castShadow = true;
         eng.add(nacelle);
 
-        // Aksen Livery InJourney Teal di Cowling Mesin
-        const nacelleBand = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, 0.8, 32), MAT.injourneyTeal);
-        nacelleBand.rotateX(Math.PI / 2);
-        nacelleBand.position.set(0, 0, 0.2);
-        eng.add(nacelleBand);
-
         // Bibir Saluran Masuk Logam Mengkilap (Chrome Inlet Lip)
-        const inletLip = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 20, 36), MAT.chromeIntake);
-        inletLip.position.set(0, 0, -3.2);
+        const inletLip = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.13, 18, 40), MAT.chromeIntake);
+        inletLip.position.set(0, 0, -3.22);
         eng.add(inletLip);
 
         // Terowongan Intake Gelap Bagian Dalam
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.6, 32), MAT.engineCore);
+        const duct = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.48, 1.8, 32), MAT.engineCore);
         duct.rotateX(Math.PI / 2);
-        duct.position.set(0, 0, -2.4);
+        duct.position.set(0, 0, -2.25);
         eng.add(duct);
 
-        // Rotor Kipas 3D & Spinner Cone Dinamis (Berputar Otomatis di Loop Animasi)
+        // Rotor Kipas 3D GE90 & Spinner Spiral
         const fanDisk = new THREE.Group();
-        fanDisk.position.set(0, 0, -2.1);
+        fanDisk.position.set(0, 0, -2.15);
 
-        const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 20), MAT.engineCore);
+        const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.15, 20), MAT.engineCore);
         spinner.rotateX(-Math.PI / 2);
         fanDisk.add(spinner);
 
@@ -8851,26 +9869,26 @@ function createDetailedCargoPlane() {
         spiralRing.position.set(0, 0, -0.4);
         fanDisk.add(spiralRing);
 
-        const bladeGeo = new THREE.BoxGeometry(0.12, 0.85, 0.04);
-        for (let b = 0; b < 18; b++) {
-            const angle = (b / 18) * Math.PI * 2;
+        const bladeGeo = new THREE.BoxGeometry(0.13, 0.92, 0.04);
+        for (let b = 0; b < 20; b++) {
+            const angle = (b / 20) * Math.PI * 2;
             const blade = new THREE.Mesh(bladeGeo, MAT.metalSilver);
-            blade.position.set(Math.cos(angle) * 0.9, Math.sin(angle) * 0.9, -0.25);
-            blade.rotation.z = angle + 0.45;
+            blade.position.set(Math.cos(angle) * 0.92, Math.sin(angle) * 0.92, -0.25);
+            blade.rotation.z = angle + 0.48;
             fanDisk.add(blade);
         }
         eng.add(fanDisk);
         planeFanBlades.push(fanDisk);
 
-        // Saluran Pembuangan Knalpot Inti (Exhaust Core Nozzle & Center Spike)
-        const exhaustCore = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 1.4, 32), MAT.engineCore);
+        // Nozzle Exhaust Inti & Cone Ekor Mesin
+        const exhaustCore = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.18, 1.5, 32), MAT.engineCore);
         exhaustCore.rotateX(Math.PI / 2);
-        exhaustCore.position.set(0, 0, 3.5);
+        exhaustCore.position.set(0, 0, 3.15);
         eng.add(exhaustCore);
 
-        const exhaustSpike = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.4, 20), MAT.metalSilver);
+        const exhaustSpike = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 20), MAT.metalSilver);
         exhaustSpike.rotateX(Math.PI / 2);
-        exhaustSpike.position.set(0, 0, 4.6);
+        exhaustSpike.position.set(0, 0, 4.35);
         eng.add(exhaustSpike);
 
         return eng;
@@ -9188,8 +10206,8 @@ function createDetailedCargoPlane() {
     // ─────────────────────────────────────────────────────────────────────────
     // 9. LAMPU NAVIGASI & BEACON KEDIRGANTARAAN (AVIATION LIGHTS)
     // ─────────────────────────────────────────────────────────────────────────
-    const bcnTop = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
-    bcnTop.position.set(0, 8.4, 8.0);
+    const bcnTop = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
+    bcnTop.position.set(0, 8.36, 8.0);
     const bcnBtm = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
     bcnBtm.position.set(0, 2.2, 10.0);
     plane.add(bcnTop, bcnBtm);
@@ -9231,9 +10249,8 @@ function createDetailedCargoPlane() {
 
     // Interaktivitas
     bindInteractive(fwdMainFuselage, 'loading');
+    bindInteractive(doorZoneShell, 'loading');
     bindInteractive(aftMainFuselage, 'loading');
-    bindInteractive(stbdShell, 'loading');
-    bindInteractive(skylightMesh, 'loading');
     bindInteractive(hatchPanel, 'loading');
     if (typeof seamlessNoseMesh !== 'undefined' && seamlessNoseMesh) {
         bindInteractive(seamlessNoseMesh, 'loading');
@@ -11799,7 +12816,7 @@ function setCameraView(mode) {
     } else if (mode === 'scale') {
         smoothCam(20, 12, -6, 35, 2, 8);
     } else if (mode === 'plane') {
-        smoothCam(54, 21, -7, 74, 4.5, 9);
+        smoothCam(41, 17.5, -24, 74, 5.2, 14);
     } else if (mode === 'flight') {
         isCamTransitioning = false;
     } else if (mode === 'toc') {
@@ -12953,6 +13970,27 @@ function animate() {
         planeAviationLights.strobeWingL.material.color.setHex(strobeColor);
         planeAviationLights.strobeWingR.material.color.setHex(strobeColor);
         if (planeAviationLights.strobeTail) planeAviationLights.strobeTail.material.color.setHex(strobeColor);
+    }
+
+    // Animasi Radar ATC, Beacon Menara, Rabbit Approach Strobes & Mobil Patroli Apron
+    if (airportAtcRadarDish) {
+        airportAtcRadarDish.rotation.y += dt * 1.4;
+    }
+    if (airportAtcBeaconMesh) {
+        const atcOn = Math.sin(elapsedSec * 4.2) > 0.1;
+        airportAtcBeaconMesh.material.color.setHex(atcOn ? 0xFF2222 : 0x550000);
+    }
+    if (airportApproachStrobes.length) {
+        const activeStep = Math.floor((elapsedSec * 10) % 7);
+        airportApproachStrobes.forEach(s => {
+            s.mat.color.setHex((s.idx === activeStep) ? 0xFFFFFF : 0x38BDF8);
+        });
+    }
+    if (airportFollowMeCar) {
+        const fmZ = Math.sin(elapsedSec * 0.28) * 52.0;
+        const fmDir = Math.cos(elapsedSec * 0.28) >= 0 ? 0 : Math.PI;
+        airportFollowMeCar.position.set(126, 0, fmZ);
+        airportFollowMeCar.rotation.y = fmDir;
     }
 
     // Kibaran Bendera Realistis di Gerbang Utama (Wind Flutter Animation - Dual Sided)

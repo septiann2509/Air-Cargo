@@ -12,6 +12,9 @@ if ($method !== 'POST') {
 
 try {
     $db = getDb();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        unset($_SESSION['_ac_schema_cache']);
+    }
 
     ensureCargoPayloadColumn($db);
     ensureAircraftHoldSchema($db);

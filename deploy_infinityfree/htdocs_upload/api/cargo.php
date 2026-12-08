@@ -127,6 +127,9 @@ try {
     if ($action === 'live_queue') {
         ensureAvsecDecisionTable($db);
         ensureLoadmasterDecisionTable($db);
+        if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
         $priorityCargoId = trim((string)($_GET['cargo_id'] ?? ''));
         $rawTrackIds = trim((string)($_GET['track_ids'] ?? ''));
 
@@ -189,6 +192,11 @@ try {
             $selectedFlightDest = null;
             $shipperAddress = null;
             $consigneeAddress = null;
+            $rejectedAtStage = null;
+            $rejectionReason = null;
+            $rejectionReceiptNo = null;
+            $rejectionNote = null;
+            $rejectedAtTime = null;
             if (!empty($row['cargo_payload'])) {
                 $dec = json_decode($row['cargo_payload'], true);
                 if (is_array($dec)) {
@@ -209,6 +217,11 @@ try {
                     $selectedFlightDest = $sm['selected_flight_destination'] ?? ($ci['destination'] ?? null);
                     $shipperAddress = $sm['shipper_address'] ?? ($ci['shipper_address'] ?? null);
                     $consigneeAddress = $sm['consignee_address'] ?? ($ci['consignee_address'] ?? null);
+                    $rejectedAtStage = $sm['rejected_at_stage'] ?? null;
+                    $rejectionReason = $sm['rejection_reason'] ?? null;
+                    $rejectionReceiptNo = $sm['rejection_receipt_no'] ?? null;
+                    $rejectionNote = $sm['rejection_note'] ?? null;
+                    $rejectedAtTime = $sm['rejected_at_time'] ?? null;
                 }
             }
             $evalWt = $row['actual_weight_kg'] !== null
@@ -222,7 +235,7 @@ try {
 
             $resolvedXray = $row['xray_result']
                 ?: (($row['status'] === 'SUSPECT') ? 'SUSPECT' : (($agentObj['decision'] ?? null) ?: $preAlertXray));
-            $loadmasterObj = ((int)$row['current_stage'] >= 6 || in_array((string)$row['status'], ['WEIGHED', 'ALLOCATED', 'LOADED'], true))
+            $loadmasterObj = ((int)$row['current_stage'] >= 6 || in_array((string)$row['status'], ['WEIGHED', 'ALLOCATED', 'LOADED'], true) || ($row['status'] === 'RETURNED_TO_TRUCK' && (int)$row['current_stage'] >= 5))
                 ? getLatestLoadmasterDecision($db, (string)$row['id'])
                 : null;
 
@@ -248,6 +261,11 @@ try {
                 'payment_notification' => $heaInfo['payment_notification'],
                 'current_stage' => (int)$row['current_stage'],
                 'status' => $row['status'],
+                'rejected_at_stage' => $rejectedAtStage ?? (($row['status'] === 'RETURNED_TO_TRUCK') ? (int)$row['current_stage'] : null),
+                'rejection_reason' => $rejectionReason,
+                'rejection_receipt_no' => $rejectionReceiptNo,
+                'rejection_note' => $rejectionNote,
+                'rejected_at_time' => $rejectedAtTime,
                 'truck_arrival_id' => $row['truck_arrival_id'],
                 'truck_plate' => $row['truck_plate'] ?: 'B 9482 KXA',
                 'driver_name' => $row['driver_name'] ?: 'Suryadi Pratama',
@@ -455,6 +473,11 @@ try {
         }
         $cargo['shipper_address'] = $masterPayload['cargo_identity']['shipper_address'] ?? null;
         $cargo['consignee_address'] = $masterPayload['cargo_identity']['consignee_address'] ?? null;
+        $cargo['rejected_at_stage'] = $masterPayload['system_metadata']['rejected_at_stage'] ?? (($cargo['status'] === 'RETURNED_TO_TRUCK') ? (int)$cargo['current_stage'] : null);
+        $cargo['rejection_reason'] = $masterPayload['system_metadata']['rejection_reason'] ?? null;
+        $cargo['rejection_receipt_no'] = $masterPayload['system_metadata']['rejection_receipt_no'] ?? null;
+        $cargo['rejection_note'] = $masterPayload['system_metadata']['rejection_note'] ?? null;
+        $cargo['rejected_at_time'] = $masterPayload['system_metadata']['rejected_at_time'] ?? null;
         $cargoVolCbm = extractCargoVolumeCbm($cargo) ?? ($masterPayload['cargo_identity']['volume_cbm'] ?? null);
         $evalWtDetail = isset($cargo['actual_weight_kg']) && $cargo['actual_weight_kg'] !== null
             ? (float)$cargo['actual_weight_kg']

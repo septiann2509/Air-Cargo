@@ -21,7 +21,7 @@ function isLocalLangGraphAlive(): bool {
         $checked = false;
         return false;
     }
-    $fp = @fsockopen('127.0.0.1', 8787, $errno, $errstr, 0.08);
+    $fp = @fsockopen('127.0.0.1', 8787, $errno, $errstr, 0.025);
     if (is_resource($fp)) {
         @fclose($fp);
         $checked = true;
@@ -59,8 +59,8 @@ function loadAvsecGeminiConfig(bool $forceReload = false): array {
     $apiKey = trim((string)(getenv('GEMINI_API_KEY') ?: ($_ENV['GEMINI_API_KEY'] ?? ($envVars['GEMINI_API_KEY'] ?? ''))));
     if ($apiKey === 'ISI_API_KEY_ANDA') $apiKey = '';
     $model = trim((string)(getenv('GEMINI_MODEL') ?: ($_ENV['GEMINI_MODEL'] ?? ($envVars['GEMINI_MODEL'] ?? 'gemini-3.5-flash-lite')))) ?: 'gemini-3.5-flash-lite';
-    $timeoutMs = (int)(getenv('GEMINI_TIMEOUT_MS') ?: ($_ENV['GEMINI_TIMEOUT_MS'] ?? ($envVars['GEMINI_TIMEOUT_MS'] ?? 9000)));
-    if ($timeoutMs < 2000) $timeoutMs = 9000;
+    $timeoutMs = (int)(getenv('GEMINI_TIMEOUT_MS') ?: ($_ENV['GEMINI_TIMEOUT_MS'] ?? ($envVars['GEMINI_TIMEOUT_MS'] ?? 4500)));
+    if ($timeoutMs < 1500) $timeoutMs = 4500;
 
     $masked = '';
     if ($apiKey !== '') {
@@ -132,6 +132,9 @@ function saveAvsecGeminiEnv(string $apiKey, string $model = 'gemini-3.5-flash-li
  * Helper bersama memanggil Google AI Studio (Gemini JSON API) untuk AVSEC, Loadmaster, & Tes Koneksi.
  */
 function callGeminiJsonApi(string $prompt, ?string $overrideApiKey = null, ?string $overrideModel = null): array {
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+        @session_write_close();
+    }
     $cfg = loadAvsecGeminiConfig();
     $apiKey = $overrideApiKey !== null ? trim($overrideApiKey) : $cfg['api_key'];
     $model = $overrideModel !== null && trim($overrideModel) !== '' ? trim($overrideModel) : $cfg['model'];
@@ -151,11 +154,12 @@ function callGeminiJsonApi(string $prompt, ?string $overrideApiKey = null, ?stri
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'x-goog-api-key: ' . $apiKey],
-            CURLOPT_POSTFIELDS     => $payload,
-            CURLOPT_TIMEOUT_MS     => $cfg['timeout_ms'],
+            CURLOPT_POST              => true,
+            CURLOPT_RETURNTRANSFER    => true,
+            CURLOPT_HTTPHEADER        => ['Content-Type: application/json', 'x-goog-api-key: ' . $apiKey],
+            CURLOPT_POSTFIELDS        => $payload,
+            CURLOPT_CONNECTTIMEOUT_MS => 2500,
+            CURLOPT_TIMEOUT_MS        => $cfg['timeout_ms'],
         ]);
         $raw = curl_exec($ch);
         $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -699,10 +703,13 @@ function avsecFallbackInspect(array $cargo, string $scenario = 'CLEARED', bool $
 
 /** Buat tabel jejak audit keputusan agen bila belum ada. */
 function ensureAvsecDecisionTable(PDO $db): void {
-    // DDL memicu implicit commit di MySQL: panggil SEBELUM beginTransaction(); hanya dijalankan sekali per request.
+    // DDL memicu implicit commit di MySQL: panggil SEBELUM beginTransaction(); cukup diverifikasi sekali per sesi.
     static $done = false;
     if ($done) return;
     $done = true;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_ac_schema_cache']['avsec'])) {
+        return;
+    }
     $db->exec("
         CREATE TABLE IF NOT EXISTS `avsec_agent_decisions` (
             `id` VARCHAR(50) PRIMARY KEY,
@@ -719,6 +726,9 @@ function ensureAvsecDecisionTable(PDO $db): void {
             INDEX (`cargo_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+        $_SESSION['_ac_schema_cache']['avsec'] = true;
+    }
 }
 
 function saveAvsecDecision(PDO $db, string $cargoId, array $r): void {

@@ -497,10 +497,13 @@ function loadmasterFallbackEvaluate(array $cargo, float $actualWeight, array $ul
 
 /** Buat tabel jejak audit keputusan Loadmaster AI Agent bila belum ada. */
 function ensureLoadmasterDecisionTable(PDO $db): void {
-    // DDL memicu implicit commit di MySQL: panggil SEBELUM beginTransaction(); hanya dijalankan sekali per request.
+    // DDL memicu implicit commit di MySQL: panggil SEBELUM beginTransaction(); cukup diverifikasi sekali per sesi.
     static $done = false;
     if ($done) return;
     $done = true;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_ac_schema_cache']['loadmaster'])) {
+        return;
+    }
     $db->exec("
         CREATE TABLE IF NOT EXISTS `loadmaster_agent_decisions` (
             `id` VARCHAR(50) PRIMARY KEY,
@@ -521,6 +524,9 @@ function ensureLoadmasterDecisionTable(PDO $db): void {
             INDEX (`cargo_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+        $_SESSION['_ac_schema_cache']['loadmaster'] = true;
+    }
 }
 
 function saveLoadmasterDecision(PDO $db, string $cargoId, int $stage, array $r): void {

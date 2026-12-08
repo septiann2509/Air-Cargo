@@ -216,6 +216,9 @@ function ensureReturnedToTruckEnumSchema(PDO $db): void {
     static $checked = false;
     if ($checked) return;
     $checked = true;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_ac_schema_cache']['retur_enum'])) {
+        return;
+    }
     try {
         $colCargo = $db->query("SHOW COLUMNS FROM cargo_shipments LIKE 'status'")->fetch();
         $typeCargo = $colCargo['Type'] ?? '';
@@ -226,6 +229,9 @@ function ensureReturnedToTruckEnumSchema(PDO $db): void {
         $typeSec = $colSec['Type'] ?? '';
         if ($typeSec !== '' && stripos($typeSec, 'RETURNED_TO_TRUCK') === false) {
             $db->exec("ALTER TABLE security_checks MODIFY COLUMN xray_result ENUM('CLEARED','SUSPECT','RETURNED_TO_TRUCK') NOT NULL DEFAULT 'CLEARED'");
+        }
+        if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_ac_schema_cache']['retur_enum'] = true;
         }
     } catch (Throwable $e) {
         // Biarkan lanjut bila hak DDL dibatasi; schema.sql sudah mendukung nilai lengkap.
@@ -350,6 +356,7 @@ function executeStage($db, $cargoId, $stage, $avsecDecision = 'CLEARED', $option
         ];
     }
 
+    ensureCargoPayloadColumn($db); // Pastikan kolom ada sebelum transaksi dimulai
     if ((int)$stage >= 4) {
         ensureReturnedToTruckEnumSchema($db); // DDL sebelum transaksi dimulai
     }

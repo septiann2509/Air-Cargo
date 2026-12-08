@@ -12,12 +12,19 @@ require_once __DIR__ . '/loadmaster_agent.php';
 function ensureCargoPayloadColumn($db) {
     static $checked = false;
     if ($checked) return;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_ac_schema_cache']['cargo_payload'])) {
+        $checked = true;
+        return;
+    }
     try {
         $stmt = $db->query("SHOW COLUMNS FROM `cargo_shipments` LIKE 'cargo_payload'");
         if (!$stmt->fetch()) {
             $db->exec("ALTER TABLE `cargo_shipments` ADD COLUMN `cargo_payload` LONGTEXT NULL AFTER `status`");
         }
         $checked = true;
+        if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_ac_schema_cache']['cargo_payload'] = true;
+        }
     } catch (Exception $e) {
         // Fallback jika alter table gagal
         error_log("Failed to ensure cargo_payload column: " . $e->getMessage());
@@ -870,6 +877,10 @@ function syncCargoPayload($db, $cargoId, $preAlertXray = null, $extraMeta = []) 
 function ensureAircraftHoldSchema(PDO $db): void {
     static $checked = false;
     if ($checked) return;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['_ac_schema_cache']['aircraft_hold'])) {
+        $checked = true;
+        return;
+    }
     $db->exec("
         CREATE TABLE IF NOT EXISTS aircraft_hold_slots (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -889,6 +900,9 @@ function ensureAircraftHoldSchema(PDO $db): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
     $checked = true;
+    if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+        $_SESSION['_ac_schema_cache']['aircraft_hold'] = true;
+    }
 }
 
 /**

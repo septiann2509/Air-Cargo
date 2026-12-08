@@ -675,12 +675,12 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span id="live-queue-summary" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-sky-400/30">0 Aktif</span>
-                    <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Lipat / Buka Panel">
-                        <i id="live-queue-chevron" class="fa-solid fa-chevron-up"></i>
+                    <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Minimalkan / Perbesar Panel Antrean">
+                        <i id="live-queue-chevron" class="fa-solid fa-chevron-down"></i>
                     </button>
                 </div>
             </div>
-            <div id="live-queue-body" class="p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
+            <div id="live-queue-body" class="hidden p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
                 <!-- LIVE SYNC MODE SWITCH (FOLLOW STAGE vs AUTOPILOT) -->
                 <div id="live-sync-mode-bar" class="rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm">
                     <div class="min-w-0">
@@ -763,7 +763,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- AI AGENT PANEL (AVSEC & LOADMASTER: Perceive → Think → Act) -->
-        <div id="ai-agent-panel" class="hidden absolute top-[122px] left-4 z-20 w-[345px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white" style="scrollbar-width: thin;">
+        <div id="ai-agent-panel" class="hidden absolute top-[122px] left-4 z-20 w-[260px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white" style="scrollbar-width: thin;">
             <div id="ai-agent-header" class="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-violet-900/70 to-slate-900/60 sticky top-0 z-10">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="ai-agent-icon" class="w-6 h-6 rounded-lg bg-violet-500/25 border border-violet-300/40 flex items-center justify-center text-violet-200 text-xs"><i class="fa-solid fa-robot"></i></span>
@@ -774,10 +774,13 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="flex items-center gap-1.5 flex-shrink-0">
                     <span id="ai-engine-badge" class="px-1.5 py-0.5 rounded text-[8px] font-extrabold bg-violet-500/25 text-violet-100 border border-violet-300/30">LangGraph</span>
+                    <button type="button" id="ai-agent-min-btn" onclick="toggleAiAgentMinimize()" class="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors" title="Perbesar panel AI">
+                        <i id="ai-agent-min-icon" class="fa-solid fa-chevron-down"></i>
+                    </button>
                     <button onclick="document.getElementById('ai-agent-panel').classList.add('hidden')" class="text-slate-400 hover:text-white text-sm leading-none cursor-pointer" title="Tutup panel">&times;</button>
                 </div>
             </div>
-            <div class="p-3 space-y-2 text-[10px]">
+            <div id="ai-agent-body" class="hidden p-3 space-y-2 text-[10px]">
                 <div id="ai-step-perceive" class="flex gap-2">
                     <span class="ai-dot w-2 h-2 rounded-full mt-1 flex-shrink-0 bg-slate-600"></span>
                     <div class="min-w-0"><div class="font-extrabold text-sky-300 tracking-wide">1 · PERCEIVE <span id="ai-label-perceive" class="font-medium text-white/50">— baca manifes &amp; X-Ray</span></div><div class="ai-detail text-white/75 leading-snug mt-0.5">-</div></div>
@@ -796,30 +799,101 @@ include __DIR__ . '/includes/header.php';
 
         <!-- FLOATING KARANTINA 3B DECISION BANNER (MUNCUL SAAT ADA KARGO SUSPECT) -->
         <div id="quarantine-decision-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[540px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-rose-500/80 shadow-[0_12px_40px_rgba(225,29,72,0.45)] p-3.5 text-white">
-            <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-2.5 min-w-0">
-                    <span class="w-8 h-8 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-300 flex items-center justify-center flex-shrink-0 animate-pulse">
-                        <i class="fa-solid fa-shield-exclamation text-sm"></i>
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-300 flex items-center justify-center flex-shrink-0 animate-pulse">
+                        <i class="fa-solid fa-shield-exclamation text-xs"></i>
                     </span>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-[10px] font-black uppercase tracking-wider text-rose-300">KARANTINA 3B · KEPUTUSAN AVSEC</span>
-                            <span id="qdb-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/30 text-rose-100 border border-rose-400/40">SUSPECT</span>
-                        </div>
-                        <div id="qdb-title" class="text-xs font-extrabold text-white truncate mt-0.5">Kargo ditahan — tidak layak muat sebelum pemeriksaan</div>
-                        <div id="qdb-sub" class="text-[10px] text-rose-200/80 truncate">Pilih kembalikan barang ke truk pengirim atau rilis sekunder jika aman.</div>
+                    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-rose-300">KARANTINA 3B · KEPUTUSAN AVSEC</span>
+                        <span id="qdb-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/30 text-rose-100 border border-rose-400/40">SUSPECT</span>
                     </div>
                 </div>
+                <button type="button" id="qdb-btn-minimize" onclick="toggleBottomBannerMinimize('quarantine')" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center text-[10px] cursor-pointer flex-shrink-0 transition-colors" title="Minimalkan panel">
+                    <i id="qdb-min-icon" class="fa-solid fa-chevron-down"></i>
+                </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">
-                <button type="button" id="qdb-btn-return" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-900/40 transition-all cursor-pointer flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-truck-arrow-right"></i>
-                    <span>Tolak &amp; Kembalikan Barang</span>
+            <div id="qdb-body" class="mt-1.5">
+                <div id="qdb-title" class="text-xs font-extrabold text-white truncate">Kargo ditahan — tidak layak muat sebelum pemeriksaan</div>
+                <div id="qdb-sub" class="text-[10px] text-rose-200/80 truncate">Pilih kembalikan barang ke truk pengirim atau rilis sekunder jika aman.</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5">
+                    <button type="button" id="qdb-btn-return" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-900/40 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-truck-arrow-right"></i>
+                        <span>Tolak &amp; Kembalikan Barang</span>
+                    </button>
+                    <button type="button" id="qdb-btn-release" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/30 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span>Rilis Sekunder (CLEARED)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FLOATING OVERLOAD / TAHAP 5-6 DECISION BANNER (MUNCUL SAAT KARGO KELEBIHAN MUATAN / TIDAK LAYAK DI SMART SCALE / ULD) -->
+        <div id="overload-decision-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[560px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-amber-500/85 shadow-[0_12px_40px_rgba(245,158,11,0.45)] p-3.5 text-white">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-xl bg-amber-500/25 border border-amber-400/60 text-amber-300 flex items-center justify-center flex-shrink-0 animate-pulse">
+                        <i class="fa-solid fa-weight-scale text-xs"></i>
+                    </span>
+                    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">TAHAP 6 · OVERLOAD ULD / TIDAK LAYAK MUAT</span>
+                        <span id="odb-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/30 text-rose-100 border border-rose-400/40">OVERLOAD</span>
+                    </div>
+                </div>
+                <button type="button" id="odb-btn-minimize" onclick="toggleBottomBannerMinimize('overload')" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center text-[10px] cursor-pointer flex-shrink-0 transition-colors" title="Minimalkan panel">
+                    <i id="odb-min-icon" class="fa-solid fa-chevron-down"></i>
                 </button>
-                <button type="button" id="qdb-btn-release" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/30 transition-all cursor-pointer flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>Rilis Sekunder (CLEARED)</span>
-                </button>
+            </div>
+            <div id="odb-body" class="mt-1.5">
+                <div id="odb-title" class="text-xs font-extrabold text-white truncate">Kargo melebihi kapasitas ULD — tidak layak dimuat</div>
+                <div id="odb-sub" class="text-[10px] text-amber-100/85 truncate">Klik tombol untuk memobilisasi pengembalian melalui Ruang Karantina 3B → Truk Bay 04.</div>
+                <div class="mt-2.5">
+                    <button type="button" id="odb-btn-return" class="w-full px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-extrabold text-xs shadow-lg shadow-rose-900/40 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-truck-arrow-right"></i>
+                        <span>Tolak Overload (Thp 6) &amp; Kembalikan via Karantina 3B → Truk Bay 04</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FLOATING REPLAY KARGO GAGAL BANNER (KHUSUS RETURNED_TO_TRUCK REPLAY) -->
+        <div id="replay-return-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[590px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-orange-500/85 shadow-[0_12px_40px_rgba(234,88,12,0.45)] p-3.5 text-white">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-xl bg-orange-500/25 border border-orange-400/60 text-orange-300 flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-film text-xs"></i>
+                    </span>
+                    <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-orange-300 truncate">SIMULASI LIVE KHUSUS KARGO GAGAL</span>
+                        <span id="rrb-badge" class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-orange-500/30 text-orange-100 border border-orange-400/50">REPLAY TAHAP 4</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button type="button" id="rrb-btn-minimize" onclick="toggleBottomBannerMinimize('replay')" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors" title="Minimalkan panel">
+                        <i id="rrb-min-icon" class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <button type="button" id="rrb-btn-close" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center text-xs cursor-pointer flex-shrink-0" title="Tutup banner">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="rrb-body" class="mt-1.5">
+                <div id="rrb-title" class="text-xs font-extrabold text-white truncate">-</div>
+                <div id="rrb-sub" class="text-[10px] text-orange-100/85 truncate">-</div>
+                <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                    <button type="button" id="rrb-btn-jump" class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-orange-950/50 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-forward-fast"></i>
+                        <span>Lompat ke Adegan Retur Bay 04</span>
+                    </button>
+                    <button type="button" id="rrb-btn-restart" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left text-amber-300"></i>
+                        <span>Putar Ulang dari Awal</span>
+                    </button>
+                    <button type="button" onclick="window.close()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-white/10 transition-all cursor-pointer" title="Kembali ke Simulasi 7-Tahap">
+                        <span>Tutup Tab</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -1540,6 +1614,54 @@ function toggleLiveQueueCollapse() {
     if (chev) chev.className = isHidden ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
 }
 
+let aiAgentMinimized = true;
+function toggleAiAgentMinimize() {
+    aiAgentMinimized = !aiAgentMinimized;
+    const panel = document.getElementById('ai-agent-panel');
+    const body = document.getElementById('ai-agent-body');
+    const icon = document.getElementById('ai-agent-min-icon');
+    const btn = document.getElementById('ai-agent-min-btn');
+    if (body) body.classList.toggle('hidden', aiAgentMinimized);
+    if (panel) {
+        panel.classList.toggle('w-[345px]', !aiAgentMinimized);
+        panel.classList.toggle('w-[260px]', aiAgentMinimized);
+    }
+    if (icon) icon.className = aiAgentMinimized ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+    if (btn) btn.title = aiAgentMinimized ? 'Perbesar panel AI' : 'Minimalkan panel AI';
+}
+
+const BOTTOM_BANNER_CFG = {
+    replay:     { bannerId: 'replay-return-banner',       bodyId: 'rrb-body', iconId: 'rrb-min-icon', btnId: 'rrb-btn-minimize', fullWidthClass: 'w-[590px]', minimized: false },
+    quarantine: { bannerId: 'quarantine-decision-banner', bodyId: 'qdb-body', iconId: 'qdb-min-icon', btnId: 'qdb-btn-minimize', fullWidthClass: 'w-[540px]', minimized: false },
+    overload:   { bannerId: 'overload-decision-banner',   bodyId: 'odb-body', iconId: 'odb-min-icon', btnId: 'odb-btn-minimize', fullWidthClass: 'w-[560px]', minimized: false }
+};
+
+function toggleBottomBannerMinimize(key) {
+    const cfg = BOTTOM_BANNER_CFG[key];
+    if (!cfg) return;
+    cfg.minimized = !cfg.minimized;
+    const banner = document.getElementById(cfg.bannerId);
+    const body = document.getElementById(cfg.bodyId);
+    const icon = document.getElementById(cfg.iconId);
+    const btn = document.getElementById(cfg.btnId);
+    if (body) body.classList.toggle('hidden', cfg.minimized);
+    if (banner) {
+        banner.classList.toggle(cfg.fullWidthClass, !cfg.minimized);
+        banner.classList.toggle('p-3.5', !cfg.minimized);
+        banner.classList.toggle('bottom-24', !cfg.minimized);
+        banner.classList.toggle('!w-auto', cfg.minimized);
+        banner.classList.toggle('!px-3.5', cfg.minimized);
+        banner.classList.toggle('!py-2', cfg.minimized);
+        banner.classList.toggle('!bottom-16', cfg.minimized);
+    }
+    if (icon) icon.className = cfg.minimized ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+    if (btn) btn.title = cfg.minimized ? 'Perbesar panel' : 'Minimalkan panel';
+}
+
+function toggleReplayBannerMinimize() {
+    toggleBottomBannerMinimize('replay');
+}
+
 function addSimLog(msg, isAlert = false) {
     const time = new Date().toTimeString().split(' ')[0];
     const html = `<span class="text-sky-400/80">[${time}]</span> ${msg}`;
@@ -1659,20 +1781,20 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0B1528);
-scene.fog = new THREE.FogExp2(0x0B1528, 0.0010);
+scene.background = new THREE.Color(0x9FD3EC);
+scene.fog = new THREE.FogExp2(0xBAE6FD, 0.00018);
 
-const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 1600);
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 3200);
 camera.position.set(-38, 32, -45);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.screenSpacePanning = true; // Izinkan pan bebas 2D (kiri, kanan, atas, bawah) ke segala arah
-controls.maxPolarAngle = Math.PI * 0.495; // Memungkinkan rotasi vertikal penuh dari atas hingga sejajar tanah
+controls.maxPolarAngle = Math.PI * 0.492; // Memungkinkan rotasi vertikal penuh dari atas hingga mendekati horizon
 controls.minPolarAngle = 0.01; // Memungkinkan pandangan vertikal 90 derajat lurus ke bawah (bird-eye)
 controls.minDistance = 2.0; // Zoom dekat untuk inspeksi kargo dan sensor
-controls.maxDistance = 900; // Zoom jauh untuk melihat kawasan bandara & lintasan lepas landas secara utuh
+controls.maxDistance = 680; // Zoom jauh untuk melihat seluruh kawasan bandara secara utuh tanpa menembus kubah langit
 controls.rotateSpeed = 0.85; // Kecepatan putar mouse yang presisi dan halus
 controls.panSpeed = 0.95; // Kecepatan geser/pan mouse yang responsif
 controls.zoomSpeed = 1.15; // Kecepatan zoom mouse wheel yang nyaman
@@ -2217,27 +2339,33 @@ function createTailFinTexture() {
 }
 
 function createAviationSkyDome() {
-    const skyGeo = new THREE.SphereGeometry(320, 32, 16);
+    const skyGeo = new THREE.SphereGeometry(1480, 36, 20);
     const c = document.createElement('canvas');
-    c.width = 512;
+    c.width = 1024;
     c.height = 512;
     const ctx = c.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0.0, '#0B1C33');
-    grad.addColorStop(0.35, '#123854');
-    grad.addColorStop(0.65, '#1E4E6E');
-    grad.addColorStop(0.85, '#BAE9F4');
-    grad.addColorStop(1.0, '#0B1528');
+    grad.addColorStop(0.0, '#133C6B');
+    grad.addColorStop(0.28, '#2B6EA3');
+    grad.addColorStop(0.46, '#7CC5E6');
+    grad.addColorStop(0.51, '#C5E9F8');
+    grad.addColorStop(0.60, '#9AD0EA');
+    grad.addColorStop(1.0, '#4F889F');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 1024, 512);
 
-    for (let i = 0; i < 90; i++) {
-        const sx = Math.random() * 512;
-        const sy = Math.random() * 260;
-        const r = Math.random() * 1.4;
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.35 + Math.random() * 0.65) + ')';
+    // Awan tipis di langit siang hari yang natural (tanpa memotong horizon tanah)
+    for (let i = 0; i < 42; i++) {
+        const cx = Math.random() * 1024;
+        const cy = 95 + Math.random() * 135;
+        const rx = 28 + Math.random() * 64;
+        const ry = 7 + Math.random() * 14;
+        const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
+        cg.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+        cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = cg;
         ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -2247,7 +2375,41 @@ function createAviationSkyDome() {
     return skyMesh;
 }
 
+function linearHex(hex) {
+    const c = new THREE.Color(hex);
+    if (typeof c.convertSRGBToLinear === 'function') c.convertSRGBToLinear();
+    return c;
+}
+
+function createAirfieldGrassTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#2E6A38';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Strip rumput terpangkas ala lapangan udara bandara (kontras natural)
+    for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(62, 126, 70, 0.36)' : 'rgba(26, 68, 36, 0.34)';
+        ctx.fillRect(i * 32, 0, 32, 512);
+    }
+    for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillStyle = (i % 3 === 0) ? 'rgba(78, 146, 82, 0.28)' : 'rgba(18, 48, 26, 0.28)';
+        ctx.fillRect(x, y, 3, 3);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(44, 44);
+    if ('encoding' in tex && typeof THREE.sRGBEncoding !== 'undefined') tex.encoding = THREE.sRGBEncoding;
+    return tex;
+}
+
 scene.add(createAviationSkyDome());
+const airfieldGrassTex = createAirfieldGrassTexture();
 
 const epoxyTex = createEpoxyGridTexture();
 const tarmacTex = createTarmacAsphaltTexture();
@@ -2263,7 +2425,7 @@ const MAT = {
     floorTerminal: new THREE.MeshStandardMaterial({ map: epoxyTex, color: 0xF8FAFC, roughness: 0.22, metalness: 0.18 }),
     floorTarmac: new THREE.MeshStandardMaterial({ map: tarmacTex, color: 0x334155, roughness: 0.85, metalness: 0.15 }),
     floorQuarantine: new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.45, metalness: 0.2 }),
-    airfieldGrass: new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.95, metalness: 0.05 }),
+    airfieldGrass: new THREE.MeshStandardMaterial({ map: airfieldGrassTex, color: linearHex(0x8CC489), roughness: 0.94, metalness: 0.02 }),
     asphaltRoad: new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x283344, roughness: 0.82, metalness: 0.12 }),
     concreteCurb: new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.7, metalness: 0.15 }),
     sidewalkPaver: new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.8, metalness: 0.1 }),
@@ -2583,62 +2745,82 @@ function createAsphaltArrowMesh(x, z, rotY = 0) {
     return mesh;
 }
 
-// 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 380m x 320m)
-// 1. Hamparan Rumput Hijau Lapangan Terbang Bandara (Airfield Grass Turf 450m x 450m)
-// Membentang luas melingkupi seluruh fasilitas terminal & jalan tanpa ada celah hampa
-const grassGeo = new THREE.PlaneGeometry(760, 960);
+// 1. Hamparan Rumput Hijau Kawasan Bandara Luas (2800m x 2800m tanpa tepi terpotong lingkaran langit)
+const grassGeo = new THREE.PlaneGeometry(2800, 2800);
 const grassMesh = new THREE.Mesh(grassGeo, MAT.airfieldGrass);
 grassMesh.rotation.x = -Math.PI / 2;
-grassMesh.position.set(45, -0.08, -220);
+grassMesh.position.set(70, -0.09, -150);
 grassMesh.receiveShadow = true;
 layoutGroup.add(grassMesh);
 
-// 2. Pad Beton Apron Sisi Udara (Airside Commercial Concrete Apron)
-// Dimulai dari sisi timur gedung terminal (X = 38 ke timur hingga X = 145, Z = -67 ke +83)
-const apronGeo = new THREE.PlaneGeometry(105, 150);
+// 2. Pad Beton Apron Komersial Luas (Stand 11L, 12R Utama, Stand 14 & Terminal Selatan)
+const apronGeo = new THREE.PlaneGeometry(205, 240);
 const apronMesh = new THREE.Mesh(apronGeo, MAT.floorTarmac);
 apronMesh.rotation.x = -Math.PI / 2;
-apronMesh.position.set(90.5, -0.04, 8);
+apronMesh.position.set(140.5, -0.045, 28);
 apronMesh.receiveShadow = true;
 layoutGroup.add(apronMesh);
 
-// 2B. Landasan Pacu & Taxiway Departure RWY 36L di Utara Stand 12R (X = 74, Z = -67 s/d -620)
+// 2B. Landasan Pacu Utama Departure RWY 36L (X = 74, Z = -67 s/d -880 agar lepas landas panjang realistis)
 (function buildDepartureRunway() {
     const rwyGroup = new THREE.Group();
+    const rwyLen = 813;
+    const rwyCenterZ = -67.0 - rwyLen / 2;
     const rwyBase = new THREE.Mesh(
-        new THREE.PlaneGeometry(34, 553),
-        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.85, metalness: 0.1 })
+        new THREE.PlaneGeometry(36, rwyLen),
+        new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x1E293B, roughness: 0.86, metalness: 0.1 })
     );
     rwyBase.rotation.x = -Math.PI / 2;
-    rwyBase.position.set(74.0, -0.035, -343.5);
+    rwyBase.position.set(74.0, -0.035, rwyCenterZ);
     rwyBase.receiveShadow = true;
     rwyGroup.add(rwyBase);
 
-    // Marka Garis Tengah Putus-putus & Sisi Kiri-Kanan Runway
-    [-15.5, 15.5].forEach(rx => {
-        const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 540), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
+    // Bahu aspal tepi kiri-kanan runway (Runway Shoulders)
+    [-21.5, 21.5].forEach(sx => {
+        const shoulder = new THREE.Mesh(
+            new THREE.PlaneGeometry(7, rwyLen),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
+        );
+        shoulder.rotation.x = -Math.PI / 2;
+        shoulder.position.set(74.0 + sx, -0.038, rwyCenterZ);
+        shoulder.receiveShadow = true;
+        rwyGroup.add(shoulder);
+    });
+
+    // Marka Garis Tepi Putih & Centerline Runway
+    [-16.5, 16.5].forEach(rx => {
+        const edgeLine = new THREE.Mesh(new THREE.PlaneGeometry(0.55, rwyLen - 12), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
         edgeLine.rotation.x = -Math.PI / 2;
-        edgeLine.position.set(74.0 + rx, -0.02, -340.0);
+        edgeLine.position.set(74.0 + rx, -0.02, rwyCenterZ);
         rwyGroup.add(edgeLine);
     });
-    for (let rz = -76; rz >= -600; rz -= 18) {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 9.0), new THREE.MeshBasicMaterial({ color: 0xFACC15 }));
+    for (let rz = -88; rz >= -855; rz -= 22) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 11.0), new THREE.MeshBasicMaterial({ color: 0xF8FAFC }));
         dash.rotation.x = -Math.PI / 2;
         dash.position.set(74.0, -0.018, rz);
         rwyGroup.add(dash);
     }
-    // Piano keys ambang landasan (Z = -72)
-    for (let px = -12; px <= 12; px += 3.0) {
-        if (Math.abs(px) < 1.5) continue;
-        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 7.5), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
-        bar.rotation.x = -Math.PI / 2;
-        bar.position.set(74.0 + px, -0.016, -73.0);
-        rwyGroup.add(bar);
-    }
-    // Lampu Tepi Runway Biru/Amber
-    for (let lz = -75; lz >= -585; lz -= 30) {
-        [58.0, 90.0].forEach(lx => {
-            const rLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: lz > -220 ? 0x38BDF8 : 0xFBBF24 }));
+    // Piano keys ambang landasan Selatan (-73) & Utara (-872)
+    [-73.0, -872.0].forEach(thz => {
+        for (let px = -13.5; px <= 13.5; px += 3.0) {
+            if (Math.abs(px) < 1.5) continue;
+            const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 9.0), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+            bar.rotation.x = -Math.PI / 2;
+            bar.position.set(74.0 + px, -0.016, thz);
+            rwyGroup.add(bar);
+        }
+    });
+    // Aiming point blocks (Z = -135)
+    [-7.5, 7.5].forEach(ax => {
+        const aim = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 16.0), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        aim.rotation.x = -Math.PI / 2;
+        aim.position.set(74.0 + ax, -0.016, -135.0);
+        rwyGroup.add(aim);
+    });
+    // Lampu Tepi Runway
+    for (let lz = -75; lz >= -870; lz -= 35) {
+        [56.5, 91.5].forEach(lx => {
+            const rLight = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: lz > -250 ? 0x38BDF8 : 0xFBBF24 }));
             rLight.position.set(lx, 0.25, lz);
             rwyGroup.add(rLight);
         });
@@ -3803,6 +3985,952 @@ function createPerimeterSecurityFence() {
     return fenceGroup;
 }
 layoutGroup.add(createPerimeterSecurityFence());
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3B. LINGKUNGAN BANDARA INTERNASIONAL NYATA (DUAL RUNWAY, TAXIWAY, ATC, TERMINAL PENUMPANG, HANGGAR MRO, LOGISTICS PARK & PEPOPOHONAN)
+// Seluruh bangunan ditempatkan aman di luar koridor jalur truk (-46..42, -140..32) dan koridor terbang Boeing 777F (X=52..96, Z=0..-1050)
+// ─────────────────────────────────────────────────────────────────────────────
+let airportAtcRadarDish = null;
+let airportAtcBeaconMesh = null;
+let airportFollowMeCar = null;
+const airportApproachStrobes = [];
+
+function buildRealAirportSurroundings() {
+    const env = new THREE.Group();
+
+    const mAsphalt = new THREE.MeshStandardMaterial({ map: fineAsphaltTex, color: 0x1E293B, roughness: 0.88, metalness: 0.08 });
+    const mApron = new THREE.MeshStandardMaterial({ map: tarmacTex, color: 0x475569, roughness: 0.84, metalness: 0.12 });
+    const mShoulder = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 });
+    const mYellow = new THREE.MeshBasicMaterial({ color: 0xFACC15 });
+    const mWhite = new THREE.MeshBasicMaterial({ color: 0xF8FAFC });
+    const mBlueLight = new THREE.MeshBasicMaterial({ color: 0x38BDF8 });
+    const mRoofLight = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.45, metalness: 0.25 });
+    const mRoofBlue = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.35, metalness: 0.28 });
+    const mRoofDark = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.55, metalness: 0.4 });
+    const mGlass = new THREE.MeshStandardMaterial({ color: 0x7DD3FC, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.78 });
+    const mWallWhite = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.55, metalness: 0.15 });
+    const mWallSlate = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65, metalness: 0.25 });
+    const mTankWhite = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.3 });
+    const mRed = new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.4, metalness: 0.2 });
+
+    // A. JARINGAN JALAN TOL AKSES BANDARA BERKELANJUTAN (Z = -140 s/d -640) + BUNDARAN LOGISTIK (Z = -220)
+    const hwyLen = 500;
+    const hwyMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, hwyLen), mAsphalt);
+    hwyMesh.rotation.x = -Math.PI / 2;
+    hwyMesh.position.set(-4.0, -0.042, -140 - hwyLen / 2);
+    hwyMesh.receiveShadow = true;
+    env.add(hwyMesh);
+
+    // Jalan Raya Lingkar Barat-Timur Landside (Z = -210, X = -270 s/d +38)
+    const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(310, 16), mAsphalt);
+    crossRoad.rotation.x = -Math.PI / 2;
+    crossRoad.position.set(-116, -0.040, -210);
+    crossRoad.receiveShadow = true;
+    env.add(crossRoad);
+
+    // Jalan Sekunder Zona Kargo & Logistik Sisi Barat (X = -72, Z = -210 s/d +45)
+    const westLoopRoad = new THREE.Mesh(new THREE.PlaneGeometry(14, 260), mAsphalt);
+    westLoopRoad.rotation.x = -Math.PI / 2;
+    westLoopRoad.position.set(-72, -0.040, -80);
+    westLoopRoad.receiveShadow = true;
+    env.add(westLoopRoad);
+
+    // Bundaran Taman Hijau Akses Gerbang Bandara (X = -4, Z = -210)
+    const rbtOuter = new THREE.Mesh(new THREE.CircleGeometry(18, 28), mAsphalt);
+    rbtOuter.rotation.x = -Math.PI / 2;
+    rbtOuter.position.set(-4, -0.036, -210);
+    const rbtIsland = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.2, 0.35, 24), MAT.airfieldGrass);
+    rbtIsland.position.set(-4, 0.14, -210);
+    const rbtMonument = new THREE.Mesh(new THREE.ConeGeometry(2.2, 8.5, 6), mRoofBlue);
+    rbtMonument.position.set(-4, 4.4, -210);
+    env.add(rbtOuter, rbtIsland, rbtMonument);
+
+    // Marka garis tengah putus-putus jalan tol akses selatan
+    for (let z = -148; z >= -625; z -= 14) {
+        if (z < -190 && z > -230) continue;
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 6.0), mYellow);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(-4.0, -0.025, z);
+        env.add(dash);
+    }
+
+    // B. TAXIWAY PARALEL ALPHA, KONEKTOR, & RUNWAY KEDUA (RWY 36R di X = 250)
+    // Taxiway Alpha (X = 148, lebar 18m, Z = -880 s/d +180)
+    const twyAlpha = new THREE.Mesh(new THREE.PlaneGeometry(18, 1060), mAsphalt);
+    twyAlpha.rotation.x = -Math.PI / 2;
+    twyAlpha.position.set(148, -0.038, -350);
+    twyAlpha.receiveShadow = true;
+    const twyAlphaLine = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 1045), mYellow);
+    twyAlphaLine.rotation.x = -Math.PI / 2;
+    twyAlphaLine.position.set(148, -0.024, -350);
+    env.add(twyAlpha, twyAlphaLine);
+
+    // Rapid-exit & cross taxiways menghubungkan RWY 36L (X=74) -> Taxiway Alpha (148) -> RWY 36R (250)
+    [-855, -560, -300, -185, 90].forEach(tz => {
+        const cross = new THREE.Mesh(new THREE.PlaneGeometry(180, 16), mAsphalt);
+        cross.rotation.x = -Math.PI / 2;
+        cross.position.set(162, -0.037, tz);
+        cross.receiveShadow = true;
+        const cl = new THREE.Mesh(new THREE.PlaneGeometry(172, 0.30), mYellow);
+        cl.rotation.x = -Math.PI / 2;
+        cl.position.set(162, -0.022, tz);
+        env.add(cross, cl);
+    });
+
+    // Runway Kedua RWY 36R di Timur (X = 250, lebar 38m, panjang 1120m: Z = -880 s/d +240)
+    const rwy2Len = 1120;
+    const rwy2Z = -320;
+    const rwy2 = new THREE.Mesh(new THREE.PlaneGeometry(38, rwy2Len), mAsphalt);
+    rwy2.rotation.x = -Math.PI / 2;
+    rwy2.position.set(250, -0.035, rwy2Z);
+    rwy2.receiveShadow = true;
+    env.add(rwy2);
+
+    [-22.5, 22.5].forEach(sx => {
+        const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(7, rwy2Len), mShoulder);
+        sh2.rotation.x = -Math.PI / 2;
+        sh2.position.set(250 + sx, -0.038, rwy2Z);
+        env.add(sh2);
+    });
+    [-17.2, 17.2].forEach(rx => {
+        const el2 = new THREE.Mesh(new THREE.PlaneGeometry(0.55, rwy2Len - 14), mWhite);
+        el2.rotation.x = -Math.PI / 2;
+        el2.position.set(250 + rx, -0.02, rwy2Z);
+        env.add(el2);
+    });
+    for (let rz = 220; rz >= -860; rz -= 22) {
+        const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 11), mWhite);
+        d2.rotation.x = -Math.PI / 2;
+        d2.position.set(250, -0.018, rz);
+        env.add(d2);
+    }
+    [225, -868].forEach(thz => {
+        for (let px = -14; px <= 14; px += 3.0) {
+            if (Math.abs(px) < 1.5) continue;
+            const b2 = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 9), mWhite);
+            b2.rotation.x = -Math.PI / 2;
+            b2.position.set(250 + px, -0.016, thz);
+            env.add(b2);
+        }
+    });
+
+    // ALS Approach Lights berurutan di ujung utara RWY 36L (X=74) & RWY 36R (X=250)
+    [74, 250].forEach(rwyX => {
+        for (let idx = 0; idx < 7; idx++) {
+            const az = -895 - idx * 24;
+            const crossbar = new THREE.Mesh(new THREE.BoxGeometry(idx === 2 ? 16 : 6, 0.35, 0.45), mRoofDark);
+            crossbar.position.set(rwyX, 0.2, az);
+            const strobeMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+            const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), strobeMat);
+            strobe.position.set(rwyX, 0.55, az);
+            airportApproachStrobes.push({ mat: strobeMat, idx });
+            env.add(crossbar, strobe);
+        }
+    });
+
+    // Garis panduan kuning Taxilane Apron (Stand 11L, 12R, 14 & East Passenger Concourse)
+    [
+        [105, -67, 0.3, 210],
+        [188, -67, 0.3, 210],
+    ].forEach(([lx, lz, lw, ll]) => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(lw, ll), mYellow);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(lx, -0.022, lz + ll / 2);
+        env.add(line);
+    });
+
+    // Apron Timur & Taxiway Konektor Terminal Penumpang T3 (bebas di timur RWY 36R: X = 282..340, Z = -105..+105)
+    const paxApron = new THREE.Mesh(new THREE.PlaneGeometry(58, 210), mApron);
+    paxApron.rotation.x = -Math.PI / 2;
+    paxApron.position.set(311, -0.042, 0);
+    paxApron.receiveShadow = true;
+    env.add(paxApron);
+    [-82, 78].forEach(tz => {
+        const paxConn = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), mAsphalt);
+        paxConn.rotation.x = -Math.PI / 2;
+        paxConn.position.set(277, -0.037, tz);
+        const paxCl = new THREE.Mesh(new THREE.PlaneGeometry(22, 0.3), mYellow);
+        paxCl.rotation.x = -Math.PI / 2;
+        paxCl.position.set(277, -0.022, tz);
+        env.add(paxConn, paxCl);
+    });
+    const paxDropoffRoad = new THREE.Mesh(new THREE.PlaneGeometry(18, 220), mAsphalt);
+    paxDropoffRoad.rotation.x = -Math.PI / 2;
+    paxDropoffRoad.position.set(392, -0.04, 0);
+    paxDropoffRoad.receiveShadow = true;
+    env.add(paxDropoffRoad);
+
+    // C. TERMINAL PENUMPANG UTAMA + 3 GARBARATA (Sisi Timur RWY 36R: X = 340..380, Z = -82..+82 — 100% BEBAS LANDASAN!)
+    const paxGroup = new THREE.Group();
+    const paxBase = new THREE.Mesh(new THREE.BoxGeometry(40, 13.5, 164), mWallWhite);
+    paxBase.position.set(360, 6.75, 0);
+    paxBase.receiveShadow = true;
+    const paxGlass = new THREE.Mesh(new THREE.BoxGeometry(40.6, 8.5, 165), mGlass);
+    paxGlass.position.set(360, 7.6, 0);
+    // 5 Atap lengkung gelombang khas Terminal 3 Soekarno-Hatta / InJourney membentang sejajar North-South
+    for (let i = 0; i < 5; i++) {
+        const roofWing = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 38, 14, 1, false, 0, Math.PI), mRoofLight);
+        roofWing.rotation.z = Math.PI / 2;
+        roofWing.scale.set(0.32, 1.12, 0.86);
+        roofWing.position.set(360, 13.5, -62 + i * 31);
+        paxGroup.add(roofWing);
+    }
+    const paxBoard = makeMountedSignboard("TERMINAL PENUMPANG INTERNASIONAL T3", "DOMESTIK & INTERNASIONAL • INJOURNEY AIRPORTS", 38, 3.6, "#0F2942", "#BAE9F4");
+    paxBoard.position.set(339.4, 15.8, 0);
+    paxBoard.rotation.y = -Math.PI / 2;
+    paxGroup.add(paxBase, paxGlass, paxBoard);
+
+    // 3 Garbarata (Jetbridge) menghadap Apron Barat (-X) menuju pesawat di Stand Timur
+    [-50, 0, 50].forEach(jz => {
+        const rotunda = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 7.5, 12), mWallSlate);
+        rotunda.position.set(338, 3.75, jz);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(20, 2.8, 2.6), mWallWhite);
+        bridge.position.set(326, 5.1, jz);
+        const bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(17, 1.4, 2.7), mGlass);
+        bridgeGlass.position.set(326, 5.3, jz);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.0, 3.2), mRoofDark);
+        head.position.set(315.5, 5.1, jz);
+        paxGroup.add(rotunda, bridge, bridgeGlass, head);
+    });
+    env.add(paxGroup);
+
+    // D. PESAWAT KOMERSIAL STATIS DI STAND TETANGGA (agar Apron terasa ramai & nyata)
+    function createStaticParkedJet(x, z, rotY, fuselageColor = 0xF8FAFC, tailColor = 0x0EA5E9, scale = 0.85) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        g.scale.setScalar(scale);
+
+        const fMat = new THREE.MeshStandardMaterial({ color: fuselageColor, roughness: 0.3, metalness: 0.35 });
+        const tMat = new THREE.MeshStandardMaterial({ color: tailColor, roughness: 0.35, metalness: 0.25 });
+        const wMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.35, metalness: 0.4 });
+        const eMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.65 });
+
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 29, 16), fMat);
+        body.rotation.x = Math.PI / 2;
+        body.position.set(0, 3.6, 0);
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 12), fMat);
+        nose.scale.set(1, 1, 1.8);
+        nose.position.set(0, 3.5, -14.5);
+        const tailCone = new THREE.Mesh(new THREE.ConeGeometry(2.05, 8.5, 14), fMat);
+        tailCone.rotation.x = Math.PI / 2;
+        tailCone.position.set(0, 3.9, 18.2);
+        const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.32, 6.2, 5.2), tMat);
+        vStab.position.set(0, 7.6, 17.5);
+        vStab.rotation.x = -0.38;
+        const hStab = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.25, 2.6), wMat);
+        hStab.position.set(0, 4.4, 18.8);
+        const wings = new THREE.Mesh(new THREE.BoxGeometry(33.5, 0.38, 4.6), wMat);
+        wings.position.set(0, 3.0, 1.0);
+        [-6.2, 6.2].forEach(ex => {
+            const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.88, 3.4, 12), eMat);
+            eng.rotation.x = Math.PI / 2;
+            eng.position.set(ex, 2.1, -1.6);
+            g.add(eng);
+        });
+        g.add(body, nose, tailCone, vStab, hStab, wings);
+        return g;
+    }
+    // Stand 14: Widebody Freighter tetangga di timur Apron Kargo (antara Taxiway Alpha & RWY 36R)
+    env.add(createStaticParkedJet(188, 22, Math.PI, 0xF8FAFC, 0x0284C7, 0.92));
+    // Stand 16A & 16B (Garbarata Passenger Terminal T3): Dua pesawat penumpang parkir menghadap jetbridge timur
+    env.add(createStaticParkedJet(300, -50, -Math.PI / 2, 0xFFFFFF, 0x0F766E, 0.78));
+    env.add(createStaticParkedJet(300, 50, -Math.PI / 2, 0xF8FAFC, 0x1D4ED8, 0.76));
+
+    // E. MENARA PENGAWAS ATC (AIR TRAFFIC CONTROL TOWER) IKONIK DI SELATAN TERMINAL (X = 24, Z = +52, TINGGI 56m)
+    const atc = new THREE.Group();
+    atc.position.set(24, 0, 52);
+    const atcPlinth = new THREE.Mesh(new THREE.BoxGeometry(16, 4.5, 16), mWallSlate);
+    atcPlinth.position.y = 2.25;
+    const atcShaft = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 4.5, 42, 12), mWallWhite);
+    atcShaft.position.y = 25.5;
+    const atcNeck = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 3.4, 4.5, 12), mRoofDark);
+    atcNeck.position.y = 48.0;
+    const atcCab = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 6.4, 5.2, 12), mGlass);
+    atcCab.position.y = 52.6;
+    const atcCap = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 8.2, 2.4, 12), mRoofDark);
+    atcCap.position.y = 56.2;
+    const atcMast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 7.0, 8), mWallSlate);
+    atcMast.position.y = 60.5;
+    airportAtcRadarDish = new THREE.Group();
+    airportAtcRadarDish.position.set(0, 58.6, 0);
+    const dishBar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.1, 0.45), mRoofBlue);
+    airportAtcRadarDish.add(dishBar);
+    const bcnMat = new THREE.MeshBasicMaterial({ color: 0xEF4444 });
+    airportAtcBeaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), bcnMat);
+    airportAtcBeaconMesh.position.y = 64.2;
+    atc.add(atcPlinth, atcShaft, atcNeck, atcCab, atcCap, atcMast, airportAtcRadarDish, airportAtcBeaconMesh);
+    env.add(atc);
+
+    // F. HANGGAR PERAWATAN PESAWAT MRO BESAR (X = -26, Z = +95)
+    const hangar = new THREE.Group();
+    hangar.position.set(-26, 0, 95);
+    const hBody = new THREE.Mesh(new THREE.BoxGeometry(68, 17, 46), mWallWhite);
+    hBody.position.y = 8.5;
+    const hRoof = new THREE.Mesh(new THREE.CylinderGeometry(23.5, 23.5, 68, 16, 1, false, 0, Math.PI), mRoofBlue);
+    hRoof.rotation.z = Math.PI / 2;
+    hRoof.scale.set(0.32, 1, 1);
+    hRoof.position.y = 17.0;
+    const hDoorOpen = new THREE.Mesh(new THREE.BoxGeometry(1.0, 14.2, 34), new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.9 }));
+    hDoorOpen.position.set(34.1, 7.1, 0);
+    const hSign = makeMountedSignboard("GMF MRO HANGAR 04", "MAINTENANCE, REPAIR & OVERHAUL FACILITY", 28, 3.0, "#1E4E79", "#BAE9F4");
+    hSign.position.set(34.2, 16.5, 0);
+    hSign.rotation.y = Math.PI / 2;
+    hangar.add(hBody, hRoof, hDoorOpen, hSign);
+    env.add(hangar);
+    // Apron penghubung hanggar ke apron utama
+    const hApron = new THREE.Mesh(new THREE.PlaneGeometry(55, 56), mApron);
+    hApron.rotation.x = -Math.PI / 2;
+    hApron.position.set(22, -0.042, 95);
+    env.add(hApron);
+
+    // G. STASIUN PEMADAM KEBAKARAN BANDARA (ARFF PKP-PK) DI (X = 24, Z = -112)
+    const arff = new THREE.Group();
+    arff.position.set(24, 0, -112);
+    const arffPad = new THREE.Mesh(new THREE.PlaneGeometry(34, 28), mApron);
+    arffPad.rotation.x = -Math.PI / 2;
+    arffPad.position.y = -0.036;
+    const arffHall = new THREE.Mesh(new THREE.BoxGeometry(18, 7.5, 20), mWallWhite);
+    arffHall.position.set(-5, 3.75, 0);
+    const arffStripe = new THREE.Mesh(new THREE.BoxGeometry(18.3, 1.4, 20.3), mRed);
+    arffStripe.position.set(-5, 6.2, 0);
+    // 2 Truk Pemadam Kebakaran Bandara Merah Siaga
+    [-4.5, 4.5].forEach(fz => {
+        const ft = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.8, 2.7), mRed);
+        ft.position.set(8.5, 1.5, fz);
+        const ftCab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.3, 2.5), mGlass);
+        ftCab.position.set(11.4, 1.8, fz);
+        arff.add(ft, ftCab);
+    });
+    arff.add(arffPad, arffHall, arffStripe);
+    env.add(arff);
+
+    // H. DEPOT BAHAN BAKAR AVTUR PERTAMINA AVIATION (X = 122, Z = -128 — aman di timur jauh RWY 36L, barat Taxiway Alpha)
+    const fuelFarm = new THREE.Group();
+    fuelFarm.position.set(122, 0, -128);
+    const fuelPad = new THREE.Mesh(new THREE.PlaneGeometry(30, 34), mApron);
+    fuelPad.rotation.x = -Math.PI / 2;
+    fuelPad.position.y = -0.036;
+    fuelFarm.add(fuelPad);
+    [[-6, -7], [6, -7], [-6, 7], [6, 7]].forEach(([fx, fz]) => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 8.2, 16), mTankWhite);
+        tank.position.set(fx, 4.1, fz);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(4.46, 4.46, 1.1, 16), mRoofBlue);
+        band.position.set(fx, 6.8, fz);
+        const bandRed = new THREE.Mesh(new THREE.CylinderGeometry(4.46, 4.46, 0.7, 16), mRed);
+        bandRed.position.set(fx, 5.8, fz);
+        fuelFarm.add(tank, band, bandRed);
+    });
+    env.add(fuelFarm);
+
+    // I. KAWASAN PERKANTORAN LOGISTIK, BEA CUKAI & PARKIR TRUK SISI BARAT (X = -95 .. -175)
+    function createLogisticsWarehouse(x, z, w, d, h, title, colorMat) {
+        const lg = new THREE.Group();
+        lg.position.set(x, 0, z);
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(w + 18, d + 18), mApron);
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.y = -0.04;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mWallWhite);
+        box.position.y = h / 2;
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.6, d + 0.4), colorMat);
+        band.position.y = h - 1.1;
+        const glassBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 3.2, d * 0.65), mGlass);
+        glassBand.position.y = h * 0.45;
+        const sign = makeMountedSignboard(title, "INTEGRATED LOGISTICS & CUSTOMS ZONE", Math.min(26, w * 0.75), 2.4, "#0F2942", "#BAE9F4");
+        sign.position.set(w / 2 + 0.25, h - 1.2, 0);
+        sign.rotation.y = Math.PI / 2;
+        lg.add(pad, box, band, glassBand, sign);
+        return lg;
+    }
+    env.add(createLogisticsWarehouse(-115, -18, 42, 54, 11.5, "BEA CUKAI & INTEGRATED CARGO WAREHOUSE", mRoofBlue));
+    env.add(createLogisticsWarehouse(-118, -108, 40, 48, 10.5, "EXPRESS COURIER & FREIGHT FORWARDER HUB", new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.4 })));
+
+    // Area Parkir Truk Staging & Mobil Staf di Sisi Barat Jalan Masuk
+    const truckParkPad = new THREE.Mesh(new THREE.PlaneGeometry(46, 48), mAsphalt);
+    truckParkPad.rotation.x = -Math.PI / 2;
+    truckParkPad.position.set(-106, -0.036, -168);
+    env.add(truckParkPad);
+    // 4 Truk Kargo statis parkir rapi menunggu slot TAS
+    for (let i = 0; i < 4; i++) {
+        const px = -120 + i * 9;
+        const pz = -168;
+        const tBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.8, 7.6), mWallWhite);
+        tBox.position.set(px, 1.9, pz);
+        const tCab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.3), mRoofBlue);
+        tCab.position.set(px, 1.5, pz + 5.1);
+        env.add(tBox, tCab);
+    }
+
+    // Area Parkir Mobil Pengunjung & Staf dekat gerbang (X = -38, Z = -165)
+    const carPark = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), mAsphalt);
+    carPark.rotation.x = -Math.PI / 2;
+    carPark.position.set(-38, -0.036, -165);
+    env.add(carPark);
+    const carCols = [0xE2E8F0, 0x334155, 0x0284C7, 0xDC2626, 0x0F172A, 0x94A3B8];
+    for (let r = 0; r < 2; r++) {
+        for (let cIdx = 0; cIdx < 6; cIdx++) {
+            const car = new THREE.Mesh(
+                new THREE.BoxGeometry(1.9, 1.25, 4.1),
+                new THREE.MeshStandardMaterial({ color: carCols[(r * 6 + cIdx) % carCols.length], roughness: 0.4 })
+            );
+            car.position.set(-50 + cIdx * 4.8, 0.72, -173 + r * 14);
+            env.add(car);
+        }
+    }
+
+    // J. WIND SOCK BANDARA (KANTONG ANGIN ORANYE-PUTIH) & RADAR CUACA DI TEPI RUNWAY (X = 44, Z = -195)
+    const wsGroup = new THREE.Group();
+    wsGroup.position.set(44, 0, -195);
+    const wsPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7.5, 8), mWallWhite);
+    wsPole.position.y = 3.75;
+    const wsCone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.8, 10), new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.5 }));
+    wsCone.rotation.z = -Math.PI / 2;
+    wsCone.position.set(1.5, 7.1, 0);
+    wsGroup.add(wsPole, wsCone);
+    env.add(wsGroup);
+
+    // Marka Angka Runway Besar (36L & 36R) + Hold-Short Lines di cross-taxiways
+    function addRunwayDesignator(rx, rz, text, rotY = 0) {
+        const rc = document.createElement('canvas');
+        rc.width = 256;
+        rc.height = 256;
+        const rctx = rc.getContext('2d');
+        rctx.clearRect(0, 0, 256, 256);
+        rctx.fillStyle = '#F8FAFC';
+        rctx.font = '900 112px Barlow, Arial, sans-serif';
+        rctx.textAlign = 'center';
+        rctx.textBaseline = 'middle';
+        rctx.fillText(text, 128, 128);
+        const rTex = new THREE.CanvasTexture(rc);
+        const rMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(16, 18),
+            new THREE.MeshBasicMaterial({ map: rTex, transparent: true, depthWrite: false })
+        );
+        rMesh.rotation.x = -Math.PI / 2;
+        rMesh.rotation.z = rotY;
+        rMesh.position.set(rx, -0.014, rz);
+        env.add(rMesh);
+    }
+    addRunwayDesignator(74, -95, '36L');
+    addRunwayDesignator(74, -844, '18R', Math.PI);
+    addRunwayDesignator(250, 202, '36R');
+    addRunwayDesignator(250, -844, '18L', Math.PI);
+
+    // Gapura Selamat Datang Jalan Tol Bandara (X = -4, Z = -265)
+    const tollArch = new THREE.Group();
+    tollArch.position.set(-4, 0, -265);
+    [-13.2, 13.2].forEach(px => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 9.2, 1.8), mWallWhite);
+        pillar.position.set(px, 4.6, 0);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.9), mRoofBlue);
+        trim.position.set(px, 8.2, 0);
+        tollArch.add(pillar, trim);
+    });
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(28.0, 2.2, 1.8), mRoofDark);
+    gantryBeam.position.set(0, 8.8, 0);
+    const gantryBoard = makeMountedSignboard("SOEKARNO-HATTA CARGO & AIRPORT GATE", "AIRPORT LOGISTICS BOULEVARD • TMS ZONE", 22, 2.2, "#0F2942");
+    gantryBoard.position.set(0, 8.8, -1.0);
+    gantryBoard.rotation.y = Math.PI;
+    const gantryBoardFront = makeMountedSignboard("THANK YOU FOR VISITING AIRPORT CARGO HUB", "OUTBOUND TOLL HIGHWAY", 22, 2.2, "#1E4E79");
+    gantryBoardFront.position.set(0, 8.8, 1.0);
+    tollArch.add(gantryBeam, gantryBoard, gantryBoardFront);
+    env.add(tollArch);
+
+    // K. LANSKAP PEPOPOHONAN TROPIS MULTI-SPESIES REALISTIS (PALEM KIPAS MELENGKUNG, TREMBESI RINDANG BERCABANG, CEMARA & POHON BUNGA)
+    function createCurvedPalmFrondGeometry() {
+        const segs = 7;
+        const len = 4.3;
+        const positions = [];
+        const indices = [];
+        for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            const z = t * len;
+            const yCenter = Math.sin(t * Math.PI * 0.72) * 1.15 - Math.pow(t, 2.2) * 1.55;
+            const halfW = (i === segs) ? 0.02 : (0.14 + Math.sin(Math.pow(t, 0.55) * Math.PI) * 0.92);
+            const wingDroop = halfW * 0.28;
+            positions.push(-halfW, yCenter - wingDroop, z);
+            positions.push(0, yCenter, z);
+            positions.push(halfW, yCenter - wingDroop, z);
+        }
+        for (let i = 0; i < segs; i++) {
+            const r = i * 3;
+            const n = (i + 1) * 3;
+            indices.push(r, n, r + 1, r + 1, n, n + 1);
+            indices.push(r + 1, n + 1, r + 2, r + 2, n + 1, n + 2);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function createOrganicLeafClusterGeometry() {
+        const geo = new THREE.IcosahedronGeometry(1.0, 2);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const z = pos.getZ(i);
+            const ripple = 1.0 + 0.16 * Math.sin(x * 4.2 + y * 3.1) * Math.cos(z * 4.4 - y * 2.1) + 0.08 * Math.cos((x + z) * 6.0);
+            pos.setXYZ(i, x * ripple * 1.24, y * ripple * 0.72, z * ripple * 1.20);
+        }
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function createScallopedPineTierGeometry() {
+        const geo = new THREE.ConeGeometry(1.0, 1.0, 9);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const z = pos.getZ(i);
+            if (y < 0.45) {
+                const ang = Math.atan2(z, x);
+                const rScale = 1.0 + 0.18 * Math.sin(ang * 5.0);
+                pos.setXYZ(i, x * rScale, y - (rScale - 1.0) * 0.12, z * rScale);
+            }
+        }
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    function canPlantTree(x, z, pad = 4.0) {
+        if (x > -62 - pad && x < 44 + pad && z > -145 - pad && z < 130 + pad) return false;
+        if (x > 36 - pad && x < 228 + pad && z > -95 - pad && z < 150 + pad) return false;
+        if (x > 46 - pad && x < 102 + pad && z > -1060 && z < 15) return false;
+        if (x > 134 - pad && x < 162 + pad && z > -890 && z < 190) return false;
+        if (x > 218 - pad && x < 282 + pad && z > -1060 && z < 254) return false;
+        if (x > 276 - pad && x < 403 + pad && z > -115 - pad && z < 115 + pad) return false;
+        if (x > -19 - pad && x < 11 + pad && z > -650 && z < -135) return false;
+        const rDist = Math.hypot(x + 4, z + 210);
+        if (rDist > 7.4 && rDist < 22 + pad) return false;
+        if (x > -278 - pad && x < 44 + pad && z > -221 - pad && z < -199 + pad) return false;
+        if (x > -82 - pad && x < -62 + pad && z > -220 && z < 55 + pad) return false;
+        if (x > -152 - pad && x < -80 + pad && z > -196 - pad && z < 22 + pad) return false;
+        if (x > -58 - pad && x < -18 + pad && z > -186 - pad && z < -144 + pad) return false;
+        if (x > 105 - pad && x < 140 + pad && z > -148 - pad && z < -108 + pad) return false;
+        if (x > 5 - pad && x < 43 + pad && z > -128 - pad && z < -96 + pad) return false;
+        if (x > 70 && x < 278) {
+            const crossZ = [-855, -560, -300, -185, 90];
+            for (let k = 0; k < crossZ.length; k++) {
+                if (Math.abs(z - crossZ[k]) < 14 + pad) return false;
+            }
+        }
+        return true;
+    }
+
+    // K.1 — Pohon Palem Tropis Bandara (Batang + Crownshaft + 10 Pelepah Daun Melengkung Berdahan V)
+    const palmSpots = [];
+    for (let pz = -148; pz >= -620; pz -= 15) {
+        if (pz < -184 && pz > -236) continue;
+        if (Math.abs(pz - (-265)) < 8) continue;
+        palmSpots.push([-19.2, pz], [11.2, pz]);
+    }
+    for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        palmSpots.push([-4 + Math.cos(ang) * 5.6, -210 + Math.sin(ang) * 5.6]);
+    }
+    // Boulevard Palem di depan Terminal Penumpang T3 sisi timur
+    for (let pz = -88; pz <= 88; pz += 16) {
+        palmSpots.push([406, pz]);
+    }
+    for (let px = -56; px <= 38; px += 19) {
+        if (px > -24 && px < 16) continue;
+        palmSpots.push([px, -142]);
+    }
+
+    if (palmSpots.length > 0) {
+        const pTrunkGeo = new THREE.CylinderGeometry(0.19, 0.42, 8.6, 8);
+        const pTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x6E4E37), roughness: 0.9 });
+        const pShaftGeo = new THREE.CylinderGeometry(0.28, 0.23, 1.3, 7);
+        const pShaftMat = new THREE.MeshStandardMaterial({ color: linearHex(0x36692A), roughness: 0.78 });
+        const frondGeo = createCurvedPalmFrondGeometry();
+        const frondMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.66, side: THREE.DoubleSide });
+
+        const pTrunks = new THREE.InstancedMesh(pTrunkGeo, pTrunkMat, palmSpots.length);
+        const pShafts = new THREE.InstancedMesh(pShaftGeo, pShaftMat, palmSpots.length);
+        const pFronds = new THREE.InstancedMesh(frondGeo, frondMat, palmSpots.length * 10);
+        const palmGreenOuter = [linearHex(0x1E6B34), linearHex(0x23783C), linearHex(0x185B2C)];
+        const palmGreenInner = [linearHex(0x2C8A46), linearHex(0x35964E)];
+        const pDum = new THREE.Object3D();
+
+        palmSpots.forEach(([px, pz], i) => {
+            const hSc = 0.90 + ((i * 13) % 5) * 0.08;
+            const tiltX = (((i % 3) - 1) * 0.035);
+            const tiltZ = ((((i + 1) % 3) - 1) * 0.035);
+            const topY = 8.4 * hSc;
+
+            pDum.position.set(px, topY / 2, pz);
+            pDum.rotation.set(tiltX, i * 0.85, tiltZ);
+            pDum.scale.set(hSc, hSc, hSc);
+            pDum.updateMatrix();
+            pTrunks.setMatrixAt(i, pDum.matrix);
+
+            pDum.position.set(px + tiltZ * 2.2, topY + 0.3 * hSc, pz - tiltX * 2.2);
+            pDum.rotation.set(tiltX, i * 0.85, tiltZ);
+            pDum.scale.set(hSc, hSc, hSc);
+            pDum.updateMatrix();
+            pShafts.setMatrixAt(i, pDum.matrix);
+
+            // 6 Pelepah Bawah Lebar Melengkung
+            for (let f = 0; f < 6; f++) {
+                const yaw = (f / 6) * Math.PI * 2 + (i * 0.43);
+                pDum.position.set(px, topY + 0.5 * hSc, pz);
+                pDum.rotation.set(0, yaw, 0);
+                pDum.rotateX(0.16);
+                pDum.scale.set(hSc * 1.05, hSc * 1.05, hSc * 1.05);
+                pDum.updateMatrix();
+                pFronds.setMatrixAt(i * 10 + f, pDum.matrix);
+                pFronds.setColorAt(i * 10 + f, palmGreenOuter[(i + f) % palmGreenOuter.length]);
+            }
+            // 4 Pelepah Atas Muda Lebih Tegak
+            for (let f = 0; f < 4; f++) {
+                const yaw = (f / 4) * Math.PI * 2 + 0.4 + (i * 0.43);
+                pDum.position.set(px, topY + 0.85 * hSc, pz);
+                pDum.rotation.set(0, yaw, 0);
+                pDum.rotateX(-0.36);
+                pDum.scale.set(hSc * 0.82, hSc * 0.82, hSc * 0.82);
+                pDum.updateMatrix();
+                pFronds.setMatrixAt(i * 10 + 6 + f, pDum.matrix);
+                pFronds.setColorAt(i * 10 + 6 + f, palmGreenInner[(i + f) % palmGreenInner.length]);
+            }
+        });
+        pTrunks.instanceMatrix.needsUpdate = true;
+        pShafts.instanceMatrix.needsUpdate = true;
+        pFronds.instanceMatrix.needsUpdate = true;
+        if (pFronds.instanceColor) pFronds.instanceColor.needsUpdate = true;
+        env.add(pTrunks, pShafts, pFronds);
+    }
+
+    // K.2 — Pohon Peneduh Rindang Trembesi / Angsana (Batang Bercabang-Y + 5 Rumpun Tajuk Daun Berlapis)
+    const shadeSpots = [];
+    const pineSpots = [];
+    function plantWoodland(x, z, indexHint = 0) {
+        if (!canPlantTree(x, z, 4.2)) return;
+        if (indexHint % 4 === 1) pineSpots.push([x, z]);
+        else shadeSpots.push([x, z]);
+    }
+
+    let seedIdx = 0;
+    // Boulevard Lingkar Barat, sekitar Logistics Park, Cargo Terminal & MRO Hangar
+    for (let tx = -270; tx <= 34; tx += 15) {
+        plantWoodland(tx, -193, seedIdx++);
+        plantWoodland(tx, -229, seedIdx++);
+    }
+    for (let tz = -184; tz <= 125; tz += 15) {
+        plantWoodland(-154, tz, seedIdx++);
+        plantWoodland(-60, tz, seedIdx++);
+    }
+    for (let tx = -148; tx <= 25; tx += 15) {
+        plantWoodland(tx, 138, seedIdx++);
+    }
+
+    // Sabuk Hutan Tropis Rindang Multi-Baris di Perimeter Barat, Selatan, Timur & Utara Jauh
+    for (let tz = -620; tz <= 320; tz += 18) {
+        const j1 = Math.sin(tz * 0.13) * 5.0;
+        const j2 = Math.cos(tz * 0.17) * 5.5;
+        plantWoodland(-205 + j1, tz, seedIdx++);
+        plantWoodland(-228 - j2, tz + 8, seedIdx++);
+        plantWoodland(-256 + j2, tz - 6, seedIdx++);
+        plantWoodland(-288 + j1, tz + 10, seedIdx++);
+
+        plantWoodland(424 + j1, tz, seedIdx++);
+        plantWoodland(448 - j2, tz + 9, seedIdx++);
+        plantWoodland(474 + j2, tz - 5, seedIdx++);
+    }
+    for (let tx = -260; tx <= 450; tx += 18) {
+        const jz = Math.sin(tx * 0.14) * 5.0;
+        plantWoodland(tx, 260 + jz, seedIdx++);
+        plantWoodland(tx + 9, 282 - jz, seedIdx++);
+        plantWoodland(tx - 6, 306 + jz, seedIdx++);
+        plantWoodland(tx + 5, 332 - jz, seedIdx++);
+    }
+    // Gugusan Hutan Taman Hijau Utara (Antara Jalan Tol & RWY 36L) & Zona Timurnya Terminal T3
+    for (let gx = -190; gx <= -28; gx += 22) {
+        for (let gz = -250; gz >= -620; gz -= 24) {
+            const ox = Math.sin(gx * 0.3 + gz * 0.2) * 7.0;
+            const oz = Math.cos(gz * 0.25 - gx * 0.1) * 7.0;
+            plantWoodland(gx + ox, gz + oz, seedIdx++);
+        }
+    }
+    // Taman Kaki Bukit & Taman Kawasan Hotel Barat Daya
+    for (let gx = -510; gx <= -310; gx += 28) {
+        for (let gz = -560; gz <= -320; gz += 28) {
+            const dHotel = (gx > -510 && gx < -325 && gz > -535 && gz < -375);
+            if (dHotel && ((gx + gz) % 56 === 0)) continue;
+            plantWoodland(gx + (gz % 9), gz + (gx % 7), seedIdx++);
+        }
+    }
+
+    const organicLeafGeo = createOrganicLeafClusterGeometry();
+
+    if (shadeSpots.length > 0) {
+        const sTrunkGeo = new THREE.CylinderGeometry(0.36, 0.65, 4.4, 7);
+        const sBranchGeo = new THREE.CylinderGeometry(0.14, 0.28, 3.6, 5);
+        const sBarkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x4E3422), roughness: 0.92 });
+        const sLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.82, metalness: 0.02 });
+
+        const sTrunks = new THREE.InstancedMesh(sTrunkGeo, sBarkMat, shadeSpots.length);
+        const sBranches = new THREE.InstancedMesh(sBranchGeo, sBarkMat, shadeSpots.length * 3);
+        const sCrowns = new THREE.InstancedMesh(organicLeafGeo, sLeafMat, shadeSpots.length * 5);
+        const dummy = new THREE.Object3D();
+
+        const darkLeafPalette = [linearHex(0x134220), linearHex(0x164C25), linearHex(0x19542A)];
+        const midLeafPalette = [linearHex(0x1B5E2E), linearHex(0x216E36), linearHex(0x26793D), linearHex(0x1E6533)];
+        const sunLeafPalette = [linearHex(0x2D8845), linearHex(0x36964F), linearHex(0x3FA356)];
+
+        shadeSpots.forEach(([tx, tz], idx) => {
+            const sc = 0.90 + ((idx * 17) % 7) * 0.10;
+            const rotY = ((idx * 1.41) % (Math.PI * 2));
+
+            // Batang utama
+            dummy.position.set(tx, 2.2 * sc, tz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            sTrunks.setMatrixAt(idx, dummy.matrix);
+
+            // 3 Dahan bercabang Y keluar menopang tajuk payung Trembesi
+            for (let b = 0; b < 3; b++) {
+                const bYaw = rotY + (b / 3) * Math.PI * 2;
+                const bx = tx + Math.sin(bYaw) * 1.05 * sc;
+                const bz = tz + Math.cos(bYaw) * 1.05 * sc;
+                dummy.position.set(bx, 4.1 * sc, bz);
+                dummy.rotation.set(0, bYaw, 0);
+                dummy.rotateX(0.58);
+                dummy.scale.set(sc, sc, sc);
+                dummy.updateMatrix();
+                sBranches.setMatrixAt(idx * 3 + b, dummy.matrix);
+            }
+
+            // Rumpun 0: Inti tajuk bawah lebar rindang (ternaungi lebih gelap)
+            dummy.position.set(tx, 5.1 * sc, tz);
+            dummy.rotation.set(0.05, rotY, -0.05);
+            dummy.scale.set(sc * 3.15, sc * 2.15, sc * 3.10);
+            dummy.updateMatrix();
+            sCrowns.setMatrixAt(idx * 5 + 0, dummy.matrix);
+            sCrowns.setColorAt(idx * 5 + 0, darkLeafPalette[idx % darkLeafPalette.length]);
+
+            // Rumpun 1, 2, 3: Tiga mahkota samping melebar asimetris
+            for (let k = 0; k < 3; k++) {
+                const cYaw = rotY + (k / 3) * Math.PI * 2 + 0.35;
+                const rad = (2.15 + (k % 2) * 0.45) * sc;
+                dummy.position.set(tx + Math.sin(cYaw) * rad, (5.55 + (k % 2) * 0.45) * sc, tz + Math.cos(cYaw) * rad);
+                dummy.rotation.set(0.1 * (k - 1), cYaw, -0.08);
+                dummy.scale.set(sc * 2.45, sc * 1.75, sc * 2.40);
+                dummy.updateMatrix();
+                sCrowns.setMatrixAt(idx * 5 + 1 + k, dummy.matrix);
+                sCrowns.setColorAt(idx * 5 + 1 + k, midLeafPalette[(idx + k) % midLeafPalette.length]);
+            }
+
+            // Rumpun 4: Puncak tajuk tersinari matahari hangat
+            dummy.position.set(tx + Math.sin(rotY) * 0.35 * sc, 6.95 * sc, tz + Math.cos(rotY) * 0.35 * sc);
+            dummy.rotation.set(-0.08, rotY + 1.2, 0.08);
+            dummy.scale.set(sc * 2.25, sc * 1.65, sc * 2.20);
+            dummy.updateMatrix();
+            sCrowns.setMatrixAt(idx * 5 + 4, dummy.matrix);
+            sCrowns.setColorAt(idx * 5 + 4, sunLeafPalette[idx % sunLeafPalette.length]);
+        });
+        sTrunks.instanceMatrix.needsUpdate = true;
+        sBranches.instanceMatrix.needsUpdate = true;
+        sCrowns.instanceMatrix.needsUpdate = true;
+        if (sCrowns.instanceColor) sCrowns.instanceColor.needsUpdate = true;
+        env.add(sTrunks, sBranches, sCrowns);
+    }
+
+    // K.2B — Pohon Cemara / Araucaria Tropis (3 Tingkat Kerucut Berlekuk Hijau Tua)
+    if (pineSpots.length > 0) {
+        const pineTrunkGeo = new THREE.CylinderGeometry(0.24, 0.46, 5.4, 6);
+        const pineTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x452F21), roughness: 0.92 });
+        const pineTierGeo = createScallopedPineTierGeometry();
+        const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.84 });
+
+        const pineTrunks = new THREE.InstancedMesh(pineTrunkGeo, pineTrunkMat, pineSpots.length);
+        const pineTiers = new THREE.InstancedMesh(pineTierGeo, pineLeafMat, pineSpots.length * 3);
+        const pineColors = [linearHex(0x104023), linearHex(0x15522D), linearHex(0x1C6537)];
+        const pDum = new THREE.Object3D();
+
+        pineSpots.forEach(([px, pz], idx) => {
+            const sc = 0.95 + ((idx * 11) % 5) * 0.12;
+            const rotY = idx * 0.95;
+
+            pDum.position.set(px, 2.7 * sc, pz);
+            pDum.rotation.set(0, rotY, 0);
+            pDum.scale.set(sc, sc, sc);
+            pDum.updateMatrix();
+            pineTrunks.setMatrixAt(idx, pDum.matrix);
+
+            [
+                [5.0, 3.25, 4.4, 0],
+                [7.6, 2.55, 4.0, 1],
+                [10.0, 1.75, 3.6, 2],
+            ].forEach(([ty, rad, ht, tIdx]) => {
+                pDum.position.set(px, ty * sc, pz);
+                pDum.rotation.set(0, rotY + tIdx * 0.65, 0);
+                pDum.scale.set(rad * sc, ht * sc, rad * sc);
+                pDum.updateMatrix();
+                pineTiers.setMatrixAt(idx * 3 + tIdx, pDum.matrix);
+                pineTiers.setColorAt(idx * 3 + tIdx, pineColors[(idx + tIdx) % pineColors.length]);
+            });
+        });
+        pineTrunks.instanceMatrix.needsUpdate = true;
+        pineTiers.instanceMatrix.needsUpdate = true;
+        if (pineTiers.instanceColor) pineTiers.instanceColor.needsUpdate = true;
+        env.add(pineTrunks, pineTiers);
+    }
+
+    // K.2C — Pohon Taman Berbunga Tropis (Tabebuia Kuning & Bougainvillea/Flamboyan di Gerbang, Bundaran & Boulevard)
+    const flowerSpots = [
+        [-22, -196, 0xF59E0B], [14, -196, 0xEC4899], [-22, -224, 0xEC4899], [14, -224, 0xF59E0B],
+        [-22, -262, 0xF59E0B], [14, -262, 0xEF4444], [-55, -142, 0xEC4899], [36, -142, 0xF59E0B],
+        [406, -98, 0xF59E0B], [406, -16, 0xEC4899], [406, 40, 0xF59E0B], [406, 98, 0xEF4444],
+        [-90, -142, 0xF59E0B], [-145, -142, 0xEC4899], [-148, 32, 0xF59E0B], [-60, -135, 0xEC4899],
+    ];
+    if (flowerSpots.length > 0) {
+        const fTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.0, 6);
+        const fTrunkMat = new THREE.MeshStandardMaterial({ color: linearHex(0x523726), roughness: 0.9 });
+        const fGreenMat = new THREE.MeshStandardMaterial({ color: linearHex(0x1E6532), roughness: 0.84 });
+        const fBlossomMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.72 });
+
+        const fTrunks = new THREE.InstancedMesh(fTrunkGeo, fTrunkMat, flowerSpots.length);
+        const fLeaves = new THREE.InstancedMesh(organicLeafGeo, fGreenMat, flowerSpots.length);
+        const fBlooms = new THREE.InstancedMesh(organicLeafGeo, fBlossomMat, flowerSpots.length * 2);
+        const fDum = new THREE.Object3D();
+
+        flowerSpots.forEach(([fx, fz, fHex], i) => {
+            const sc = 0.85 + (i % 3) * 0.1;
+            const rotY = i * 1.1;
+
+            fDum.position.set(fx, 2.0 * sc, fz);
+            fDum.rotation.set(0, rotY, 0);
+            fDum.scale.set(sc, sc, sc);
+            fDum.updateMatrix();
+            fTrunks.setMatrixAt(i, fDum.matrix);
+
+            fDum.position.set(fx, 4.3 * sc, fz);
+            fDum.rotation.set(0, rotY, 0);
+            fDum.scale.set(2.3 * sc, 1.5 * sc, 2.3 * sc);
+            fDum.updateMatrix();
+            fLeaves.setMatrixAt(i, fDum.matrix);
+
+            const bloomCol = linearHex(fHex);
+            for (let b = 0; b < 2; b++) {
+                const ang = rotY + b * 2.3;
+                fDum.position.set(fx + Math.cos(ang) * 0.9 * sc, (4.9 + b * 0.45) * sc, fz + Math.sin(ang) * 0.9 * sc);
+                fDum.rotation.set(0.1, ang, -0.1);
+                fDum.scale.set(1.75 * sc, 1.2 * sc, 1.75 * sc);
+                fDum.updateMatrix();
+                fBlooms.setMatrixAt(i * 2 + b, fDum.matrix);
+                fBlooms.setColorAt(i * 2 + b, bloomCol);
+            }
+        });
+        fTrunks.instanceMatrix.needsUpdate = true;
+        fLeaves.instanceMatrix.needsUpdate = true;
+        fBlooms.instanceMatrix.needsUpdate = true;
+        if (fBlooms.instanceColor) fBlooms.instanceColor.needsUpdate = true;
+        env.add(fTrunks, fLeaves, fBlooms);
+    }
+
+    // K.3 — Semak Taman Hias & Pagar Tanaman Hidup Rapat (Bundaran, Median Parkir, T3 & Gerbang)
+    const bushSpots = [];
+    for (let k = 0; k < 20; k++) {
+        const ang = (k / 20) * Math.PI * 2;
+        bushSpots.push([-4 + Math.cos(ang) * 7.6, -210 + Math.sin(ang) * 7.6]);
+    }
+    for (let bx = -54; bx <= -22; bx += 4.2) {
+        bushSpots.push([bx, -145], [bx, -185]);
+    }
+    for (let bz = -142; bz >= -190; bz -= 4.5) {
+        bushSpots.push([-17.8, bz], [9.8, bz]);
+    }
+    for (let bz = -82; bz <= 82; bz += 6.5) {
+        bushSpots.push([402.5, bz]);
+    }
+    if (bushSpots.length > 0) {
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.88 });
+        const bushes = new THREE.InstancedMesh(organicLeafGeo, bMat, bushSpots.length);
+        const bushPalette = [linearHex(0x1B5E30), linearHex(0x23733B), linearHex(0x2B8445)];
+        const bDum = new THREE.Object3D();
+        bushSpots.forEach(([bx, bz], i) => {
+            bDum.position.set(bx, 0.72, bz);
+            bDum.rotation.set(0, i * 0.7, 0);
+            bDum.scale.set(1.35, 0.92, 1.30);
+            bDum.updateMatrix();
+            bushes.setMatrixAt(i, bDum.matrix);
+            bushes.setColorAt(i, bushPalette[i % bushPalette.length]);
+        });
+        bushes.instanceMatrix.needsUpdate = true;
+        if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+        env.add(bushes);
+    }
+
+    // L. PERBUKITAN HIJAU ALAMI BERTINGKAT & KAWASAN BISNIS HOTEL BANDARA (TERKALIBRASI LINEAR GREEN)
+    const hillSpecs = [
+        [-780, -320, 260, 44, 220, 0x1E542E],
+        [-910, 70,   320, 58, 280, 0x1A4B28],
+        [-580, 520,  290, 48, 240, 0x225C33],
+        [780,  260,  310, 54, 260, 0x1D502D],
+        [860, -160,  280, 42, 240, 0x246036],
+        [-840, -140, 210, 32, 190, 0x27683B],
+    ];
+    hillSpecs.forEach(([hx, hz, rx, hy, rz, hcol]) => {
+        const hillGeo = new THREE.SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
+        const hillMat = new THREE.MeshStandardMaterial({ color: linearHex(hcol), roughness: 0.96, metalness: 0.0 });
+        const hill = new THREE.Mesh(hillGeo, hillMat);
+        hill.position.set(hx, -2.0, hz);
+        hill.scale.set(rx, hy, rz);
+        env.add(hill);
+    });
+
+    // Gugusan Kawasan Hotel & Bisnis Bandara dengan Podium, Band Kaca & Atap Terang (X = -340..-490, Z = -385..-520)
+    const skyDistrict = [
+        [-360, -400, 36, 38, 32, 0x475569],
+        [-415, -425, 28, 54, 28, 0x334155],
+        [-340, -465, 42, 26, 36, 0x64748B],
+        [-455, -385, 32, 34, 30, 0x1E4E79],
+        [-490, -470, 38, 44, 34, 0x475569],
+        [-385, -520, 44, 24, 32, 0x334155],
+    ];
+    skyDistrict.forEach(([sx, sz, sw, sh, sd, scol]) => {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(sx, 0, sz);
+        const b = new THREE.Mesh(
+            new THREE.BoxGeometry(sw, sh, sd),
+            new THREE.MeshStandardMaterial({ color: linearHex(scol), roughness: 0.45, metalness: 0.35 })
+        );
+        b.position.y = sh / 2 - 0.1;
+        const winBand = new THREE.Mesh(
+            new THREE.BoxGeometry(sw + 0.4, sh * 0.65, sd + 0.4),
+            new THREE.MeshStandardMaterial({ color: linearHex(0x38BDF8), roughness: 0.2, metalness: 0.65, transparent: true, opacity: 0.65 })
+        );
+        winBand.position.y = sh * 0.52;
+        const crownCap = new THREE.Mesh(
+            new THREE.BoxGeometry(sw * 0.72, 2.2, sd * 0.72),
+            mWallWhite
+        );
+        crownCap.position.y = sh + 1.0;
+        bGroup.add(b, winBand, crownCap);
+        env.add(bGroup);
+    });
+
+    // M. MOBIL PATROLI FOLLOW-ME APRON SISI TIMUR (BERPATROLI HALUS DI TEPI APRON X = 126)
+    const fmGroup = new THREE.Group();
+    const fmBody = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.35, 4.4), new THREE.MeshStandardMaterial({ color: 0xFACC15, roughness: 0.35 }));
+    fmBody.position.y = 0.85;
+    const fmCab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 2.0), mRoofDark);
+    fmCab.position.set(0, 1.75, -0.2);
+    const fmLight = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 0.35), mBlueLight);
+    fmLight.position.set(0, 2.22, -0.2);
+    fmGroup.add(fmBody, fmCab, fmLight);
+    fmGroup.position.set(126, 0, 0);
+    airportFollowMeCar = fmGroup;
+    env.add(fmGroup);
+
+    layoutGroup.add(env);
+}
+buildRealAirportSurroundings();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ARSITEKTUR LENGKAP GEDUNG TERMINAL KARGO (ARCHITECTURAL TERMINAL STRUCTURE)
@@ -6574,7 +7702,7 @@ function createRealisticQuarantineRoom() {
 
     const rejPvcCurtain = new THREE.Mesh(
         new THREE.PlaneGeometry(2.4, 1.9),
-        new THREE.MeshStandardMaterial({ color: 0xFCA5A5, transparent: true, opacity: 0.38, roughness: 0.15, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({ color: 0xFCA5A5, transparent: true, opacity: 0.10, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide })
     );
     rejPvcCurtain.position.set(5.5, 1.35, -roomD / 2);
 
@@ -6605,13 +7733,14 @@ function createRealisticQuarantineRoom() {
 
     const pvcCurtain = new THREE.Mesh(
         new THREE.PlaneGeometry(3.2, 2.0),
-        new THREE.MeshStandardMaterial({ color: 0x93C5FD, transparent: true, opacity: 0.4, roughness: 0.1, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({ color: 0x93C5FD, transparent: true, opacity: 0.08, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide })
     );
     pvcCurtain.rotation.y = Math.PI / 2;
     pvcCurtain.position.set(-roomW / 2, 1.6, 0);
 
-    // D. Dinding Depan / Selatan (Sisi Menghadap Gudang Utama)
-    const glassFront = new THREE.Mesh(new THREE.BoxGeometry(11.2, wallH - plinthH, 0.15), MAT.wallGlass);
+    // D. Dinding Depan / Selatan (Sisi Menghadap Gudang Utama) — kaca pengamatan transparan jernih
+    const qGlassObsMat = new THREE.MeshStandardMaterial({ color: 0xBAE6FD, transparent: true, opacity: 0.18, roughness: 0.08, metalness: 0.1, depthWrite: false });
+    const glassFront = new THREE.Mesh(new THREE.BoxGeometry(11.2, wallH - plinthH, 0.15), qGlassObsMat);
     glassFront.position.set(-2.2, plinthH + (wallH - plinthH) / 2, roomD / 2);
 
     [-6.0, -3.5, -1.0, 1.5].forEach(gx => {
@@ -6645,9 +7774,22 @@ function createRealisticQuarantineRoom() {
     const hazardStripe = new THREE.Mesh(new THREE.BoxGeometry(roomW + 0.45, 0.08, 0.42), MAT.yellowSafety);
     hazardStripe.position.set(0, wallH + 0.22, roomD / 2);
 
-    // Plafon Bersih (Recessed Cleanroom Ceiling) dengan Panel Lampu LED
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.15, roomD), new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.6 }));
-    ceil.position.set(0, wallH + 0.075, 0);
+    // Plafon Kaca Panorama (Skylight Observation Cutaway) + Lampu Interior Ruang Karantina agar isi ruangan selalu terlihat jelas
+    const ceilGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x93C5FD,
+        transparent: true,
+        opacity: 0.12,
+        roughness: 0.1,
+        metalness: 0.1,
+        depthWrite: false,
+        side: THREE.DoubleSide
+    });
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.08, roomD), ceilGlassMat);
+    ceil.position.set(0, wallH + 0.04, 0);
+
+    const qInteriorLight = new THREE.PointLight(0xFFFFFF, 3.2, 28);
+    qInteriorLight.position.set(1.5, wallH - 0.45, 0);
+    q.add(qInteriorLight);
 
     [[-3.5, -2], [3.5, -2], [-3.5, 2], [3.5, 2]].forEach(([lx, lz]) => {
         const lightPan = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
@@ -7767,89 +8909,55 @@ function createDetailedCargoPlane() {
     planeGearWheels = [];
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER (DENGAN CUTAWAY ATAP PALKA)
+    // 1. FUSELAGE / BADAN PESAWAT BOEING 777F FREIGHTER UTUH & AERODINAMIS
     // ─────────────────────────────────────────────────────────────────────────
     const fuseGroup = new THREE.Group();
     plane.add(fuseGroup);
 
-    // 1A. Bagian Depan Penuh (Z = -2.0 sampai Z = 1.5, panjang 3.5m, sebelum area palka)
-    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 3.5, 48);
+    const holdShellMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.25, metalness: 0.22, side: THREE.DoubleSide });
+    // Material kaca/dinding halus tetap didefinisikan aman untuk kompatibilitas referensi UI
+    planeUpperGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xF8FAFC,
+        roughness: 0.25,
+        metalness: 0.22
+    });
+
+    // 1A. Bagian Depan Penuh (Z = -2.0 sampai Z = 5.6, panjang 7.6m, tersambung mulus dengan nose cone)
+    const fwdMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 7.6, 64);
     fwdMainFuseGeo.rotateX(Math.PI / 2);
     const fwdMainFuselage = new THREE.Mesh(fwdMainFuseGeo, MAT.planeWhite);
-    fwdMainFuselage.position.set(0, 5.2, -0.25);
+    fwdMainFuselage.position.set(0, 5.2, 1.8);
     fwdMainFuselage.castShadow = true;
     fwdMainFuselage.receiveShadow = true;
     fuseGroup.add(fwdMainFuselage);
 
-    // 1B. Bagian Belakang Penuh (Z = 17.5 sampai Z = 32.0, panjang 14.5m, di belakang palka)
-    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 14.5, 48);
+    // 1B. Bagian Tengah Zona Pintu Kargo Port (Z = 5.6 sampai Z = 10.4, panjang 4.8m):
+    // Fuselage silinder penuh 290 derajat (atap atas, starboard & belly 100% utuh!), menyisakan HANYA bukaan Main Deck Cargo Door sisi kiri (theta 1.256*PI .. 1.643*PI)
+    const doorZoneShellGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.8, 56, 1, true, Math.PI * 1.643, Math.PI * 1.613);
+    doorZoneShellGeo.rotateX(Math.PI / 2);
+    const doorZoneShell = new THREE.Mesh(doorZoneShellGeo, holdShellMat);
+    doorZoneShell.position.set(0, 5.2, 8.0);
+    doorZoneShell.castShadow = true;
+    doorZoneShell.receiveShadow = true;
+    fuseGroup.add(doorZoneShell);
+
+    // 1C. Bagian Belakang Penuh (Z = 10.4 sampai Z = 32.0, panjang 21.6m, tersambung mulus ke aft boat-tail)
+    const aftMainFuseGeo = new THREE.CylinderGeometry(3.1, 3.1, 21.6, 64);
     aftMainFuseGeo.rotateX(Math.PI / 2);
     const aftMainFuselage = new THREE.Mesh(aftMainFuseGeo, MAT.planeWhite);
-    aftMainFuselage.position.set(0, 5.2, 24.75);
+    aftMainFuselage.position.set(0, 5.2, 21.2);
     aftMainFuselage.castShadow = true;
     aftMainFuselage.receiveShadow = true;
     fuseGroup.add(aftMainFuselage);
 
-    // 2. Area Palka Kargo Interaktif (Z = 1.5 s.d. Z = 17.5, panjang 16.0m):
-    // Sisi Kanan Starboard & Sisi Kiri (sebelum/sesudah pintu port) tetap kokoh, Atap Tengah pakai Kaca Cutaway Transparan!
-    const holdShellMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15, side: THREE.DoubleSide });
-    planeUpperGlassMat = new THREE.MeshStandardMaterial({
-        color: 0x38BDF8,
-        roughness: 0.25,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.06,
-        side: THREE.DoubleSide,
-        depthWrite: false
-    });
-
-    // Sisi Kanan Starboard di bawah skylight (theta 0 -> 0.72*PI) sepanjang Z = 1.5..17.5 (panjang 16.0m)
-    const stbdCutGeo = new THREE.CylinderGeometry(3.1, 3.1, 16.0, 24, 1, true, 0, Math.PI * 0.72);
-    stbdCutGeo.rotateX(Math.PI / 2);
-    const stbdShell = new THREE.Mesh(stbdCutGeo, holdShellMat);
-    stbdShell.position.set(0, 5.2, 9.5);
-    stbdShell.castShadow = true;
-    stbdShell.receiveShadow = true;
-    fuseGroup.add(stbdShell);
-
-    // Sisi Bawah Belly sepanjang area palka (theta 1.28*PI -> 2.0*PI untuk segmen tanpa pintu Z = 1.5..5.8 & Z = 10.2..17.5)
-    [
-        { len: 4.3, zc: 3.65 },
-        { len: 7.3, zc: 13.85 }
-    ].forEach(seg => {
-        const portLowerGeo = new THREE.CylinderGeometry(3.1, 3.1, seg.len, 24, 1, true, Math.PI * 1.28, Math.PI * 0.72);
-        portLowerGeo.rotateX(Math.PI / 2);
-        const portMesh = new THREE.Mesh(portLowerGeo, holdShellMat);
-        portMesh.position.set(0, 5.2, seg.zc);
-        portMesh.castShadow = true;
-        portMesh.receiveShadow = true;
-        fuseGroup.add(portMesh);
-    });
-
-    // Lengkungan Bawah Belly di Bawah Pintu Kargo Port (Z = 5.8..10.2, Y < 3.85)
-    const bellyGeo = new THREE.CylinderGeometry(3.1, 3.1, 4.4, 16, 1, true, Math.PI * 1.67, Math.PI * 0.33);
-    bellyGeo.rotateX(Math.PI / 2);
-    const bellyShell = new THREE.Mesh(bellyGeo, holdShellMat);
-    bellyShell.position.set(0, 5.2, 8.0);
-    bellyShell.castShadow = true;
-    bellyShell.receiveShadow = true;
-    fuseGroup.add(bellyShell);
-
-    // Atap Kaca Cutaway Transparan di Puncak Palka (theta 0.72*PI -> 1.28*PI, Z = 1.5..17.5)
-    // Agar dari pandangan atas maupun isometrik isi barang/ULD di dalam pesawat terlihat langsung!
-    const skylightGeo = new THREE.CylinderGeometry(3.105, 3.105, 16.0, 20, 1, true, Math.PI * 0.72, Math.PI * 0.56);
-    skylightGeo.rotateX(Math.PI / 2);
-    const skylightMesh = new THREE.Mesh(skylightGeo, planeUpperGlassMat);
-    skylightMesh.position.set(0, 5.2, 9.5);
-    fuseGroup.add(skylightMesh);
-
-    // Bingkai Rangka Atap Cutaway (Structural Hoop Ribs) agar siluet 777F tetap tegas
-    [1.55, 5.8, 10.2, 13.8, 17.45].forEach(rz => {
-        const hoopGeo = new THREE.TorusGeometry(3.09, 0.065, 8, 28, Math.PI * 0.56);
-        const hoop = new THREE.Mesh(hoopGeo, MAT.metalSilver);
-        hoop.position.set(0, 5.2, rz);
-        hoop.rotation.z = Math.PI * 0.22;
-        fuseGroup.add(hoop);
+    // Garis panel kulit pesawat tipis (Fuselage Skin Frame Rings) agar tampak detail aluminium pesawat asli
+    [1.8, 5.6, 10.4, 15.0, 21.0, 27.5].forEach(rz => {
+        const ringGeo = new THREE.TorusGeometry(3.103, 0.012, 6, 48);
+        const ringMesh = new THREE.Mesh(ringGeo, MAT.metalSilver);
+        ringMesh.position.set(0, 5.2, rz);
+        if (Math.abs(rz - 5.6) > 0.1 && Math.abs(rz - 10.4) > 0.1) {
+            fuseGroup.add(ringMesh);
+        }
     });
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -7862,13 +8970,13 @@ function createDetailedCargoPlane() {
         { z: -8.0,  rx: 2.88, yc: 5.14, ry: 2.92 }, // Sekat kokpit belakang
         { z: -9.8,  rx: 2.65, yc: 5.06, ry: 2.70 }, // Jendela samping kokpit
         { z: -11.2, rx: 2.38, yc: 4.96, ry: 2.45 }, // Kusen atas kaca depan kokpit
-        { z: -12.4, rx: 2.10, yc: 4.84, ry: 2.18 }, // Kusen bawah kaca depan kokpit
-        { z: -13.6, rx: 1.78, yc: 4.70, ry: 1.86 }, // Lereng aerodinamis hidung depan
-        { z: -14.8, rx: 1.42, yc: 4.54, ry: 1.50 }, // Lengkungan hidung depan
-        { z: -15.8, rx: 1.05, yc: 4.40, ry: 1.12 }, // Garis sekat radome (radome partition line)
-        { z: -16.8, rx: 0.68, yc: 4.30, ry: 0.72 }, // Kubah lengkung radome
-        { z: -17.6, rx: 0.32, yc: 4.25, ry: 0.35 }, // Kerucut depan radome
-        { z: -18.1, rx: 0.08, yc: 4.22, ry: 0.09 }, // Tutup apex hidung
+        { z: -12.4, rx: 2.12, yc: 4.86, ry: 2.22 }, // Kusen bawah kaca depan kokpit
+        { z: -13.6, rx: 1.84, yc: 4.74, ry: 1.94 }, // Lereng aerodinamis hidung depan halus
+        { z: -14.8, rx: 1.50, yc: 4.60, ry: 1.58 }, // Lengkungan hidung depan
+        { z: -15.8, rx: 1.15, yc: 4.46, ry: 1.22 }, // Garis sekat radome (radome partition line)
+        { z: -16.8, rx: 0.76, yc: 4.34, ry: 0.80 }, // Kubah lengkung radome
+        { z: -17.6, rx: 0.38, yc: 4.26, ry: 0.40 }, // Kerucut depan radome
+        { z: -18.1, rx: 0.10, yc: 4.22, ry: 0.11 }, // Tutup apex hidung
         { z: -18.3, rx: 0.00, yc: 4.22, ry: 0.00 }  // Titik ujung hidung absolut
     ];
 
@@ -7909,17 +9017,23 @@ function createDetailedCargoPlane() {
         const ind = [];
         const uvs = [];
 
-        for (let i = 0; i < noseStations.length; i++) {
-            const s = noseStations[i];
+        const zSamples = [];
+        for (let z = -2.0; z >= -18.0; z -= 0.4) {
+            zSamples.push(Number(z.toFixed(2)));
+        }
+        zSamples.push(-18.3);
+
+        for (let i = 0; i < zSamples.length; i++) {
+            const zCur = zSamples[i];
+            const s = getNoseProfileAt(zCur);
             for (let j = 0; j < RAD; j++) {
                 const ang = (j / RAD) * Math.PI * 2;
                 const px = Math.cos(ang) * s.rx;
                 const py = s.yc + Math.sin(ang) * s.ry;
-                const pz = s.z;
-                pos.push(px, py, pz);
+                pos.push(px, py, zCur);
 
                 const u = j / RAD;
-                const v = (s.z - (-18.3)) / ((-2.0) - (-18.3));
+                const v = (zCur - (-18.3)) / ((-2.0) - (-18.3));
                 uvs.push(u, v);
             }
 
@@ -7935,7 +9049,7 @@ function createDetailedCargoPlane() {
         }
 
         // Penutup Ujung Apex Hidung di Z = -18.3
-        const tipOff = (noseStations.length - 1) * RAD;
+        const tipOff = (zSamples.length - 1) * RAD;
         for (let j = 1; j < RAD - 1; j++) {
             ind.push(tipOff, tipOff + j + 1, tipOff + j);
         }
@@ -7953,11 +9067,12 @@ function createDetailedCargoPlane() {
 
         // Garis Sambungan Sekat Radome di Z = -15.8 (Radome Partition Bulkhead Ring)
         const radomeSeam = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.06, 1.06, 0.035, 48, 1, true),
+            new THREE.CylinderGeometry(1.162, 1.162, 0.022, 48, 1, true),
             MAT.engineCore
         );
         radomeSeam.rotateX(Math.PI / 2);
-        radomeSeam.position.set(0, 4.40, -15.8);
+        radomeSeam.scale.set(1.0, 1.228 / 1.162, 1.0);
+        radomeSeam.position.set(0, 4.46, -15.8);
         group.add(radomeSeam);
 
         // 4 Pita Penangkal Petir Radome (Lightning Diverter Strips)
@@ -7996,10 +9111,13 @@ function createDetailedCargoPlane() {
     const seamlessNoseGroup = createSeamlessNoseFuselage();
     fuseGroup.add(seamlessNoseGroup);
 
-    // Aerodynamic Belly Fairing (Wing-to-Body Fairing: Z = 11.5 sampai Z = 24.5, bersih dari area pintu kargo Z = 8.0)
-    const bellyFairing = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.25, 13.0), MAT.planeWhite);
-    bellyFairing.position.set(0, 3.75, 18.0);
+    // Aerodynamic Belly Fairing (Wing-to-Body Ellipsoid Fairing aerodinamis halus di Z = 10.5..26.5)
+    const bellyFairingGeo = new THREE.SphereGeometry(1.0, 28, 18);
+    bellyFairingGeo.scale(3.45, 1.35, 8.2);
+    const bellyFairing = new THREE.Mesh(bellyFairingGeo, MAT.planeWhite);
+    bellyFairing.position.set(0, 3.15, 18.2);
     bellyFairing.castShadow = true;
+    bellyFairing.receiveShadow = true;
     fuseGroup.add(bellyFairing);
 
     // AFT FUSELAGE & APU CONE KONTINU AERODINAMIS SEJATI (SEAMLESS LOFTED BOAT-TAIL)
@@ -8106,43 +9224,94 @@ function createDetailedCargoPlane() {
     function createCurvedCockpitAssembly() {
         const group = new THREE.Group();
 
-        // 1. Visor Mask Hitam Anti-Glare Melengkung Sempurna di Bawah Kaca
-        const maskGeo = buildCurvedPatchGeometry(-58, 58, -12.55, -9.60, 16, 6, 0.008);
-        const visorMat = new THREE.MeshStandardMaterial({ color: 0x07111E, roughness: 0.35, metalness: 0.45 });
-        const maskMesh = new THREE.Mesh(maskGeo, visorMat);
-        group.add(maskMesh);
+        // Kanvas transparan beresolusi tinggi (1024x512) untuk 6 kaca kokpit Boeing 777F mulus tanpa kotak masker atau z-fighting
+        const wc = document.createElement('canvas');
+        wc.width = 1024;
+        wc.height = 512;
+        const wctx = wc.getContext('2d');
+        wctx.clearRect(0, 0, 1024, 512);
 
-        // 2. 6 Kaca Kokpit Presisi Mengikuti Lengkungan Hidung (Conforming Curved Panes)
-        const panes = [
-            { thMin: -14.5, thMax: -2.5,  zMin: -12.30, zMax: -11.10, u: 4, v: 4 }, // Kaca Depan Kiri (Center Left)
-            { thMin: 2.5,   thMax: 14.5,  zMin: -12.30, zMax: -11.10, u: 4, v: 4 }, // Kaca Depan Kanan (Center Right)
-            { thMin: -40.0, thMax: -18.5, zMin: -12.00, zMax: -10.30, u: 4, v: 4 }, // Jendela Geser Kiri (Slide Left)
-            { thMin: 18.5,  thMax: 40.0,  zMin: -12.00, zMax: -10.30, u: 4, v: 4 }, // Jendela Geser Kanan (Slide Right)
-            { thMin: -53.0, thMax: -43.0, zMin: -11.35, zMax: -9.90,  u: 3, v: 3 }, // Jendela Alis Kiri (Aft Eyebrow Left)
-            { thMin: 43.0,  thMax: 53.0,  zMin: -11.35, zMax: -9.90,  u: 3, v: 3 }  // Jendela Alis Kanan (Aft Eyebrow Right)
-        ];
+        function drawCockpitPane(pts) {
+            wctx.beginPath();
+            wctx.moveTo(pts[0][0], pts[0][1]);
+            for (let k = 1; k < pts.length; k++) wctx.lineTo(pts[k][0], pts[k][1]);
+            wctx.closePath();
 
-        panes.forEach(p => {
-            const pGeo = buildCurvedPatchGeometry(p.thMin, p.thMax, p.zMin, p.zMax, p.u, p.v, 0.016);
-            const paneMesh = new THREE.Mesh(pGeo, MAT.cockpitGlass);
-            group.add(paneMesh);
+            // Bingkai karet sealant gelap otentik di sekeliling kaca
+            wctx.lineJoin = 'round';
+            wctx.strokeStyle = '#1E293B';
+            wctx.lineWidth = 12;
+            wctx.stroke();
+
+            // Gradasi kaca pesawat gelap mengkilap
+            const grd = wctx.createLinearGradient(pts[0][0], pts[2][1], pts[1][0], pts[0][1]);
+            grd.addColorStop(0.0, '#091526');
+            grd.addColorStop(0.55, '#17375E');
+            grd.addColorStop(1.0, '#0A192F');
+            wctx.fillStyle = grd;
+            wctx.fill();
+
+            // Garis kilau refleksi langit tipis pada permukaan kaca
+            wctx.save();
+            wctx.clip();
+            wctx.fillStyle = 'rgba(186, 233, 244, 0.16)';
+            wctx.beginPath();
+            wctx.moveTo(pts[0][0], pts[0][1] - 40);
+            wctx.lineTo(pts[1][0], pts[1][1] - 75);
+            wctx.lineTo(pts[1][0], pts[1][1] - 25);
+            wctx.lineTo(pts[0][0], pts[0][1] + 5);
+            wctx.closePath();
+            wctx.fill();
+            wctx.restore();
+        }
+
+        [-1, 1].forEach(side => {
+            const cx = 512;
+            // 1. Kaca Depan Utama (Front Windshield)
+            drawCockpitPane([
+                [cx + side * 14, 415],
+                [cx + side * 162, 405],
+                [cx + side * 156, 178],
+                [cx + side * 14, 158]
+            ]);
+            // 2. Kaca Samping Geser (Direct-Vision Quarter Window)
+            drawCockpitPane([
+                [cx + side * 184, 398],
+                [cx + side * 330, 348],
+                [cx + side * 326, 146],
+                [cx + side * 178, 174]
+            ]);
+            // 3. Kaca Belakang Kokpit (Aft Cockpit Window)
+            drawCockpitPane([
+                [cx + side * 350, 338],
+                [cx + side * 476, 286],
+                [cx + side * 484, 162],
+                [cx + side * 346, 142]
+            ]);
         });
 
-        // 3. Sepasang Wiper Kaca Depan yang Menempel Rapi di Kusen Bawah Kaca
+        const winTex = new THREE.CanvasTexture(wc);
+        if ('encoding' in winTex && typeof THREE.sRGBEncoding !== 'undefined') winTex.encoding = THREE.sRGBEncoding;
+        const winGeo = buildCurvedPatchGeometry(-56, 56, -12.55, -9.65, 36, 12, 0.032);
+        const winMat = new THREE.MeshStandardMaterial({
+            map: winTex,
+            transparent: true,
+            alphaTest: 0.25,
+            roughness: 0.16,
+            metalness: 0.42
+        });
+        const winMesh = new THREE.Mesh(winGeo, winMat);
+        group.add(winMesh);
+
+        // Sepasang Wiper Kaca Depan yang Menempel Rapi di Kusen Bawah Kaca
         [-1, 1].forEach(side => {
-            const pStart = getPointOnNose(side * 13, -12.32, 0.024);
-            const pEnd = getPointOnNose(side * 3, -12.28, 0.024);
+            const pStart = getPointOnNose(side * 12, -12.18, 0.046);
+            const pEnd = getPointOnNose(side * 3, -12.14, 0.046);
             const wiperPts = [new THREE.Vector3(pStart.x, pStart.y, pStart.z), new THREE.Vector3(pEnd.x, pEnd.y, pEnd.z)];
             const wiperGeo = new THREE.BufferGeometry().setFromPoints(wiperPts);
-            const wiperLine = new THREE.Line(wiperGeo, new THREE.LineBasicMaterial({ color: 0x1E293B, linewidth: 3 }));
+            const wiperLine = new THREE.Line(wiperGeo, new THREE.LineBasicMaterial({ color: 0x0F172A, linewidth: 2 }));
             group.add(wiperLine);
         });
-
-        // 4. Panel Pelindung Silau Matahari Kokpit Dalam (Glare Shield Silhouette)
-        const shieldPt = getPointOnNose(0, -11.6, -0.05);
-        const glareShield = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 1.2), MAT.engineCore);
-        glareShield.position.set(0, shieldPt.y - 0.2, -11.6);
-        group.add(glareShield);
 
         return group;
     }
@@ -8166,39 +9335,44 @@ function createDetailedCargoPlane() {
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. LIVERY & DEKORASI INJOURNEY CARGO (STRIPES & TYPOGRAPHY)
+    // 3. LIVERY & DEKORASI INJOURNEY CARGO (LENGKUNG MENGIKUTI BODI SILINDER 777F)
     // ─────────────────────────────────────────────────────────────────────────
-    // Garis Cheatline InJourney Teal & Navy di Kedua Sisi Fuselage
-    // Sisi Kanan / Starboard: Garis memanjang utuh dari hidung ke awal taper ekor (Z = -2 sampai Z = 32)
-    const tealBandStbd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 34), MAT.injourneyTeal);
-    tealBandStbd.position.set(3.12, 4.6, 15);
-    const navyBandStbd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 34), MAT.planeNavy);
-    navyBandStbd.position.set(3.12, 4.18, 15);
-    fuseGroup.add(tealBandStbd, navyBandStbd);
+    function addCurvedCheatlineArc(zCenter, len, thetaStart, thetaLen, mat, radius = 3.112) {
+        const arcGeo = new THREE.CylinderGeometry(radius, radius, len, 40, 1, true, thetaStart, thetaLen);
+        arcGeo.rotateX(Math.PI / 2);
+        const arcMesh = new THREE.Mesh(arcGeo, mat);
+        arcMesh.position.set(0, 5.2, zCenter);
+        fuseGroup.add(arcMesh);
+    }
+    // Sisi Kanan / Starboard: Livery melingkar mulus mengikuti kontur silinder pesawat (Z = -2..32)
+    addCurvedCheatlineArc(15.0, 34.0, Math.PI * 0.422, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(15.0, 34.0, Math.PI * 0.390, Math.PI * 0.026, MAT.planeNavy);
 
-    // Sisi Kiri / Port: Garis terputus di area pintu kargo (Z = 5.8 sampai 10.2) agar pintu kargo terbuka bersih
-    // Garis Depan (Forward Cheatline: Z = -2 sampai Z = 5.8)
-    const tealBandPortFwd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 7.8), MAT.injourneyTeal);
-    tealBandPortFwd.position.set(-3.12, 4.6, 1.9);
-    const navyBandPortFwd = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 7.8), MAT.planeNavy);
-    navyBandPortFwd.position.set(-3.12, 4.18, 1.9);
+    // Sisi Kiri / Port: Livery melingkar depan pintu (Z = -2..5.6) & belakang pintu (Z = 10.4..32)
+    addCurvedCheatlineArc(1.8, 7.6, Math.PI * 1.522, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(1.8, 7.6, Math.PI * 1.584, Math.PI * 0.026, MAT.planeNavy);
+    addCurvedCheatlineArc(21.2, 21.6, Math.PI * 1.522, Math.PI * 0.056, MAT.injourneyTeal);
+    addCurvedCheatlineArc(21.2, 21.6, Math.PI * 1.584, Math.PI * 0.026, MAT.planeNavy);
 
-    // Garis Belakang (Aft Cheatline: Z = 10.2 sampai Z = 32.0)
-    const tealBandPortAft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 21.8), MAT.injourneyTeal);
-    tealBandPortAft.position.set(-3.12, 4.6, 21.1);
-    const navyBandPortAft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 21.8), MAT.planeNavy);
-    navyBandPortAft.position.set(-3.12, 4.18, 21.1);
-    fuseGroup.add(tealBandPortFwd, navyBandPortFwd, tealBandPortAft, navyBandPortAft);
+    // Detail Avionik Atap Fuselage (VHF Blade Antennas & SatCom Dome di Punggung Pesawat)
+    const satcomFairing = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), MAT.planeWhite);
+    satcomFairing.scale.set(1.0, 0.52, 2.8);
+    satcomFairing.position.set(0, 8.28, 3.2);
+    const vhfAntFwd = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.32), MAT.planeWhite);
+    vhfAntFwd.position.set(0, 8.48, -3.5);
+    const vhfAntAft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.28), MAT.planeWhite);
+    vhfAntAft.position.set(0, 8.46, 20.5);
+    fuseGroup.add(satcomFairing, vhfAntFwd, vhfAntAft);
 
-    // Bendera Merah Putih Indonesia di Kedua Sisi
-    [-3.12, 3.12].forEach(lx => {
+    // Bendera Merah Putih Indonesia menempel melengkung di Kedua Sisi
+    [-3.112, 3.112].forEach(lx => {
         const isLeft = (lx < 0);
-        const flagRed = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xDC2626 }));
+        const flagRed = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.38), new THREE.MeshBasicMaterial({ color: 0xDC2626 }));
         flagRed.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        flagRed.position.set(lx + (isLeft ? -0.03 : 0.03), 6.4, -2.2);
-        const flagWhite = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        flagRed.position.set(lx + (isLeft ? -0.01 : 0.01), 6.2, -1.8);
+        const flagWhite = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.38), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
         flagWhite.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        flagWhite.position.set(lx + (isLeft ? -0.03 : 0.03), 6.0, -2.2);
+        flagWhite.position.set(lx + (isLeft ? -0.01 : 0.01), 5.82, -1.8);
         fuseGroup.add(flagRed, flagWhite);
     });
 
@@ -8237,12 +9411,11 @@ function createDetailedCargoPlane() {
     [-1, 1].forEach(side => {
         const isLeft = (side < 0);
         const regMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(3.6, 0.9),
-            new THREE.MeshBasicMaterial({ map: aftRegTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(3.8, 0.95),
+            new THREE.MeshBasicMaterial({ map: aftRegTex, transparent: true, opacity: 0.94, side: THREE.DoubleSide })
         );
-        regMesh.position.set(side * 2.82, 5.85, 34.2);
+        regMesh.position.set(side * 3.125, 5.45, 28.0);
         regMesh.rotation.y = isLeft ? -Math.PI / 2 : Math.PI / 2;
-        regMesh.rotation.x = 0.0667; // Mengikuti sudut elevasi bodi aft fuselage
         fuseGroup.add(regMesh);
     });
 
@@ -8256,7 +9429,7 @@ function createDetailedCargoPlane() {
     // A. LANTAI ROL UTAMA PALKA (MAIN FREIGHT DECK ROLLER FLOOR - SEJAJAR PRESISI Y = 3.85)
     // Permukaan atas lantai tepat di Y = 3.85m, terhubung mulus tanpa celah ke jembatan High-Loader
     const deckFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 0.12, 17.5),
+        new THREE.BoxGeometry(5.2, 0.12, 17.5),
         new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.4 })
     );
     deckFloor.position.set(0, 3.79, 9.5);
@@ -8265,14 +9438,14 @@ function createDetailedCargoPlane() {
 
     // Matriks Rol Caster Ball Omnidirectional di Ambang Pintu Masuk Kargo (Ball Transfer Unit Mat)
     const ballMat = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 0.13, 4.35),
+        new THREE.BoxGeometry(2.5, 0.13, 4.4),
         new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 })
     );
-    ballMat.position.set(-1.45, 3.80, 8.0);
+    ballMat.position.set(-1.42, 3.80, 8.0);
     cargoHold.add(ballMat);
 
     // Puluhan Bola Caster Baja Berkilau di Lantai Pintu Masuk
-    for (let bx = -2.55; bx <= -0.35; bx += 0.44) {
+    for (let bx = -2.45; bx <= -0.35; bx += 0.44) {
         for (let bz = 6.1; bz <= 9.9; bz += 0.44) {
             const bBall = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), MAT.metalSilver);
             bBall.position.set(bx, 3.875, bz);
@@ -8294,47 +9467,36 @@ function createDetailedCargoPlane() {
         }
     });
 
-    // B. DINDING & BULKHEAD INTERIOR PALKA (ILLUMINATED INTERIOR CABIN)
-    // Dinding Kanan Starboard Dalam (White Composite Acoustic Wall Lining)
+    // B. DINDING & BULKHEAD INTERIOR PALKA (RAPI DI DALAM SILINDER FUSELAGE R < 3.0m)
     const stbdWall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 2.92, 17.4),
+        new THREE.BoxGeometry(0.10, 2.55, 17.4),
         new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.7 })
     );
-    stbdWall.position.set(2.76, 5.31, 9.5);
+    stbdWall.position.set(2.42, 5.15, 9.5);
     cargoHold.add(stbdWall);
 
     // Ribs / Formers Vertikal Titanium di Dinding Dalam
     for (let rz = 1.6; rz <= 17.4; rz += 1.8) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.92, 0.08), MAT.metalDark);
-        rib.position.set(2.70, 5.31, rz);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.55, 0.08), MAT.metalDark);
+        rib.position.set(2.36, 5.15, rz);
         cargoHold.add(rib);
     }
 
     // Bulkhead Depan dengan Jaring Pengaman 9G (Forward Bulkhead Z = 0.8)
     const fwdBulkhead = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 2.92, 0.12),
+        new THREE.BoxGeometry(4.6, 2.55, 0.12),
         new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.8 })
     );
-    fwdBulkhead.position.set(0, 5.31, 0.8);
+    fwdBulkhead.position.set(0, 5.15, 0.8);
     cargoHold.add(fwdBulkhead);
 
     // Bulkhead Belakang Palka (Aft Bulkhead Z = 18.2)
     const aftBulkhead = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 2.92, 0.12),
+        new THREE.BoxGeometry(4.6, 2.55, 0.12),
         new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.8 })
     );
-    aftBulkhead.position.set(0, 5.31, 18.2);
+    aftBulkhead.position.set(0, 5.15, 18.2);
     cargoHold.add(aftBulkhead);
-
-    // Trim Tepi Kiri-Kanan Plafon (Bagian Tengah 4.8m Dibiarkan Terbuka Transparan untuk Pandangan Atas ke Palka!)
-    [-2.52, 2.52].forEach(tx => {
-        const trimRail = new THREE.Mesh(
-            new THREE.BoxGeometry(0.45, 0.08, 17.4),
-            new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.6 })
-        );
-        trimRail.position.set(tx, 6.78, 9.5);
-        cargoHold.add(trimRail);
-    });
 
     // Lampu Penerangan Interior Palka Terang Benderang (Super Bright Interior Cargo Lighting)
     const holdLightCenter = new THREE.PointLight(0xFFFFFF, 3.5, 14.0);
@@ -8413,118 +9575,85 @@ function createDetailedCargoPlane() {
         });
     });
 
-    // C. KUSEN & AMBANG PINTU KARGO AEROSPACE (DOOR SURROUND & THRESHOLD SILL)
-    // Ambang Bawah Pintu (Threshold Plate Baja Stainless Steel dengan Bevel & Bumper)
+    // C. KUSEN MELENGKUNG & AMBANG PINTU KARGO AEROSPACE (SEAMLESS FUSELAGE DOOR FRAME)
     const doorThreshold = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.10, 4.45),
+        new THREE.BoxGeometry(0.32, 0.10, 4.82),
         new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.3, metalness: 0.8 })
     );
-    doorThreshold.position.set(-2.85, 3.85, 8.0);
+    doorThreshold.position.set(-2.76, 3.85, 8.0);
     cargoHold.add(doorThreshold);
 
-    // Garis Zebra Hazard Kuning Ambang Pintu
-    const hazardSill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 4.40), MAT.yellowSafety);
-    hazardSill.position.set(-2.75, 3.91, 8.0);
+    const hazardSill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 4.72), MAT.yellowSafety);
+    hazardSill.position.set(-2.70, 3.91, 8.0);
     cargoHold.add(hazardSill);
 
-    // Tiang Kusen Depan (Forward Door Jamb Z = 5.8)
-    const jambFwd = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.92, 0.16), MAT.metalSilver);
-    jambFwd.position.set(-2.82, 5.31, 5.8);
-    const jambFwdSeal = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.90, 0.06), new THREE.MeshStandardMaterial({ color: 0x0F172A }));
-    jambFwdSeal.position.set(-2.90, 5.31, 5.8);
-    cargoHold.add(jambFwd, jambFwdSeal);
-
-    // Tiang Kusen Belakang (Aft Door Jamb Z = 10.2)
-    const jambAft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.92, 0.16), MAT.metalSilver);
-    jambAft.position.set(-2.82, 5.31, 10.2);
-    const jambAftSeal = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.90, 0.06), new THREE.MeshStandardMaterial({ color: 0x0F172A }));
-    jambAftSeal.position.set(-2.90, 5.31, 10.2);
-    cargoHold.add(jambAft, jambAftSeal);
-
-    // Balok Header Atas Ambang Pintu (Upper Door Header Y = 6.75)
-    const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 4.45), MAT.metalDark);
-    headerBeam.position.set(-2.82, 6.75, 8.0);
-    cargoHold.add(headerBeam);
-
-    // Lubang Soket Kunci Pin Pengaman (14 Latch Sockets di Kusen Pintu)
-    [-1.6, -0.8, 0, 0.8, 1.6].forEach(sz => {
-        const sockFwd = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), MAT.metalDark);
-        sockFwd.position.set(-2.72, 4.2 + (sz + 1.6) * 0.7, 5.8);
-        sockFwd.rotateZ(Math.PI / 2);
-        const sockAft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), MAT.metalDark);
-        sockAft.position.set(-2.72, 4.2 + (sz + 1.6) * 0.7, 10.2);
-        sockAft.rotateZ(Math.PI / 2);
-        cargoHold.add(sockFwd, sockAft);
+    // Bingkai melengkung kusen pintu depan & belakang menyatu rapi dengan kulit silinder (Z = 5.62 & 10.38)
+    [5.62, 10.38].forEach(jz => {
+        const jambArc = new THREE.Mesh(
+            new THREE.TorusGeometry(3.095, 0.055, 8, 20, Math.PI * 0.387),
+            MAT.metalSilver
+        );
+        jambArc.position.set(0, 5.2, jz);
+        jambArc.rotation.z = Math.PI * 0.756;
+        cargoHold.add(jambArc);
     });
+    const upperHeaderTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, 4.80), MAT.metalDark);
+    upperHeaderTrim.position.set(-2.22, 7.33, 8.0);
+    cargoHold.add(upperHeaderTrim);
 
-    // D. DAUN PINTU KARGO RAKSASA MEMBUKA KE ATAS & KE LUAR (OUTWARD-SWUNG MAIN DECK CARGO DOOR)
-    // Engsel Terletak di Puncak Pintu (X = -2.82, Y = 6.75, Z = 8.0)
+    // D. PINTU KARGO MELENGKUNG ASLI BOEING 777F (CONTOURED MAIN DECK CARGO DOOR - TUTUP RAPAT MENYATU DENGAN BODI!)
+    // Engsel di bahu atas kiri silinder: X = -2.23, Y = 7.35, Z = 8.0
     const doorHingeGroup = new THREE.Group();
-    doorHingeGroup.position.set(-2.82, 6.75, 8.0);
+    doorHingeGroup.position.set(-2.23, 7.35, 8.0);
 
-    // Daun Pintu (Tergantung dari engsel ke bawah sepanjang 2.90m)
-    const hatchPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 2.88, 4.38),
-        new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.35, metalness: 0.15 })
-    );
-    hatchPanel.position.set(0, -1.44, 0);
+    // Kulit luar pintu melengkung persis radius 3.105m (theta 1.256*PI .. 1.643*PI)
+    const doorOuterGeo = new THREE.CylinderGeometry(3.105, 3.105, 4.76, 28, 1, true, Math.PI * 1.256, Math.PI * 0.387);
+    doorOuterGeo.rotateX(Math.PI / 2);
+    doorOuterGeo.translate(2.23, -2.15, 0);
+    const hatchPanel = new THREE.Mesh(doorOuterGeo, holdShellMat);
     hatchPanel.castShadow = true;
     doorHingeGroup.add(hatchPanel);
 
-    // Garis Livery InJourney Teal Melintasi Daun Pintu
-    const hatchStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.52, 4.38), MAT.injourneyTeal);
-    hatchStripe.position.set(0, -2.15, 0);
-    doorHingeGroup.add(hatchStripe);
+    // Lapisan struktur dalam pintu warna perak aluminium (memberi ketebalan nyata saat dibuka ke atas)
+    const doorInnerGeo = new THREE.CylinderGeometry(3.02, 3.02, 4.74, 24, 1, true, Math.PI * 1.256, Math.PI * 0.387);
+    doorInnerGeo.rotateX(Math.PI / 2);
+    doorInnerGeo.translate(2.23, -2.15, 0);
+    const doorInner = new THREE.Mesh(doorInnerGeo, new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide }));
+    doorHingeGroup.add(doorInner);
 
-    // Garis Navy Livery Bawah di Daun Pintu
-    const hatchNavy = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.20, 4.38), MAT.planeNavy);
-    hatchNavy.position.set(0, -2.52, 0);
-    doorHingeGroup.add(hatchNavy);
+    // Livery Teal & Navy melengkung menyatu sempurna dengan garis fuselage saat pintu ditutup!
+    const doorTealGeo = new THREE.CylinderGeometry(3.116, 3.116, 4.76, 24, 1, true, Math.PI * 1.522, Math.PI * 0.056);
+    doorTealGeo.rotateX(Math.PI / 2);
+    doorTealGeo.translate(2.23, -2.15, 0);
+    doorHingeGroup.add(new THREE.Mesh(doorTealGeo, MAT.injourneyTeal));
 
-    // Rangka Grid Penguat Struktural Dalam (Internal Waffle Stiffeners Aluminium)
-    for (let hy = -0.5; hy >= -2.6; hy -= 0.65) {
-        const ribH = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 4.30), MAT.metalSilver);
-        ribH.position.set(0.08, hy, 0);
-        doorHingeGroup.add(ribH);
-    }
-    for (let hz = -1.8; hz <= 1.8; hz += 0.9) {
-        const ribV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), MAT.metalSilver);
-        ribV.position.set(0.08, -1.44, hz);
-        doorHingeGroup.add(ribV);
-    }
+    const doorNavyGeo = new THREE.CylinderGeometry(3.116, 3.116, 4.76, 24, 1, true, Math.PI * 1.584, Math.PI * 0.026);
+    doorNavyGeo.rotateX(Math.PI / 2);
+    doorNavyGeo.translate(2.23, -2.15, 0);
+    doorHingeGroup.add(new THREE.Mesh(doorNavyGeo, MAT.planeNavy));
 
-    // Garis Peringatan Hazard Merah/Putih di Bibir Bawah Daun Pintu
-    const doorEdgeWarning = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 4.38), new THREE.MeshStandardMaterial({ color: 0xEF4444 }));
-    doorEdgeWarning.position.set(0, -2.84, 0);
-    doorHingeGroup.add(doorEdgeWarning);
+    // Garis peringatan & lampu beacon pintu di bibir bawah pintu (-0.56, -3.50 relative to hinge)
+    const doorEdgeWarning = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 4.74), new THREE.MeshStandardMaterial({ color: 0xEF4444 }));
+    doorEdgeWarning.position.set(-0.54, -3.48, 0);
+    const doorBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshBasicMaterial({ color: 0xF59E0B }));
+    doorBeacon.position.set(-0.56, -3.49, 2.25);
+    doorHingeGroup.add(doorEdgeWarning, doorBeacon);
 
-    // Lampu Strobe Amber Peringatan Pintu Terbuka
-    const doorBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0xF59E0B }));
-    doorBeacon.position.set(0, -2.85, 2.1);
-    doorHingeGroup.add(doorBeacon);
-
-    // BUKA PINTU KE ATAS & KE LUAR SEBESAR -76 DERAJAT (-Math.PI * 0.42)
-    // Menghadap ke luar apron menaungi jembatan High-Loader bagai kanopi pelindung!
+    // Buka ke atas & ke luar sebesar -76 derajat (-Math.PI * 0.42) saat loading, tutup rapat (0) saat terbang
     doorHingeGroup.rotation.z = -Math.PI * 0.42;
     cargoHold.add(doorHingeGroup);
     planeCargoDoorHatch = doorHingeGroup;
 
-    // E. 2 SILINDER HIDROLIK RAKSASA PENAHAN PINTU (DUAL TELESCOPIC DOOR ACTUATORS)
-    [-1.75, 1.75].forEach(az => {
-        const hydBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 12), MAT.metalDark);
-        hydBase.position.set(-2.82, 5.2, 8.0 + az);
-        hydBase.rotation.z = -Math.PI * 0.28;
-
-        const hydPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 12), MAT.metalSilver);
-        hydPiston.position.set(-3.45, 6.2, 8.0 + az);
-        hydPiston.rotation.z = -Math.PI * 0.28;
-
-        cargoHold.add(hydBase, hydPiston);
+    // E. 2 AKTUATOR HIDROLIK PENGGERAK PINTU (TERPASANG RAPI DI ENGSEL ATAS KUSEN)
+    [-2.15, 2.15].forEach(az => {
+        const hydRod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.35, 10), MAT.metalSilver);
+        hydRod.position.set(-2.35, 7.10, 8.0 + az);
+        hydRod.rotation.z = -Math.PI * 0.25;
+        cargoHold.add(hydRod);
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 5. SAYAP SWEPT-WING AERODINAMIS MULUS (CLEAN AERO AIRFOIL DENGAN SHARKLETS)
-    // Pangkal sayap (Wing Root) berawal di Z = 12.8, bersih 2.65m di belakang pintu kargo (Z = 8.0)
+    // 5. SAYAP SWEPT-WING AERODINAMIS BOEING 777F + RAKED WINGTIPS SEJATI
     // ─────────────────────────────────────────────────────────────────────────
     let strobeWingL = null;
     let strobeWingR = null;
@@ -8533,52 +9662,89 @@ function createDetailedCargoPlane() {
         const wingGroup = new THREE.Group();
         const side = isLeft ? -1 : 1;
 
-        const SPAN_STATIONS = 12;
+        // 15 stasiun rentang: stasiun 0..11 sayap utama (X=2.85..26.0m), 12..15 raked wingtip khas Boeing 777F (X=26.0..30.2m)
+        const TOTAL_STATIONS = 15;
         const positions = [];
         const indices = [];
+        const slatPos = [];
+        const slatInd = [];
 
-        for (let i = 0; i <= SPAN_STATIONS; i++) {
-            const t = i / SPAN_STATIONS;
-            const x = side * (3.15 + t * 24.5);
-            const z_le = 12.8 + t * 14.2;
-            const chord = 8.8 * (1.0 - 0.72 * t);
-            const z_te = z_le + chord;
-            const y_c = 4.20 + t * 1.85;
-            const th = 0.75 * (1.0 - 0.68 * t);
+        const pts = [
+            { s: 0.00, yf:  0.00 }, // 0: Leading Edge
+            { s: 0.06, yf:  0.34 }, // 1: Upper LE
+            { s: 0.26, yf:  0.54 }, // 2: Upper Crest
+            { s: 0.62, yf:  0.32 }, // 3: Upper Aft
+            { s: 1.00, yf: -0.02 }, // 4: Trailing Edge
+            { s: 0.62, yf: -0.26 }, // 5: Lower Aft
+            { s: 0.26, yf: -0.44 }, // 6: Lower Crest
+            { s: 0.06, yf: -0.30 }  // 7: Lower LE
+        ];
 
-            positions.push(
-                x, y_c, z_le,                             // 0
-                x, y_c + th * 0.52, z_le + chord * 0.28,  // 1
-                x, y_c + th * 0.45, z_le + chord * 0.70,  // 2
-                x, y_c, z_te,                             // 3
-                x, y_c - th * 0.42, z_le + chord * 0.70,  // 4
-                x, y_c - th * 0.48, z_le + chord * 0.28   // 5
+        function getWingStation(i) {
+            if (i <= 11) {
+                const t = i / 11;
+                const xAbs = 2.85 + t * 23.15;
+                const z_le = 12.2 + t * 11.8;
+                const chord = 9.4 * (1.0 - 0.69 * t);
+                const y_c = 4.18 + t * 1.75 + Math.pow(t, 2.2) * 0.45;
+                const th = 0.82 * (1.0 - 0.68 * t);
+                return { x: side * xAbs, z_le, chord, y_c, th };
+            }
+            const r = (i - 11) / 4; // Raked wingtip 777F tersapu ke belakang & menekuk lembut ke atas
+            const xAbs = 26.0 + r * 4.2;
+            const z_le = 24.0 + r * 5.6;
+            const chord = 2.91 * (1.0 - 0.80 * r);
+            const y_c = 6.38 + r * 0.72;
+            const th = 0.26 * (1.0 - 0.72 * r);
+            return { x: side * xAbs, z_le, chord, y_c, th };
+        }
+
+        for (let i = 0; i <= TOTAL_STATIONS; i++) {
+            const st = getWingStation(i);
+            for (let k = 0; k < 8; k++) {
+                positions.push(st.x, st.y_c + st.th * pts[k].yf, st.z_le + st.chord * pts[k].s);
+            }
+            slatPos.push(
+                st.x, st.y_c + st.th * pts[7].yf - 0.006, st.z_le + st.chord * pts[7].s,
+                st.x, st.y_c, st.z_le - 0.03,
+                st.x, st.y_c + st.th * pts[1].yf + 0.006, st.z_le + st.chord * pts[1].s
             );
 
             if (i > 0) {
-                const cOff = i * 6;
-                const pOff = (i - 1) * 6;
-
-                for (let k = 0; k < 6; k++) {
-                    const nextK = (k + 1) % 6;
-                    const p1 = pOff + k;
-                    const p2 = pOff + nextK;
-                    const c1 = cOff + k;
-                    const c2 = cOff + nextK;
-
-                    indices.push(p1, p2, c2);
-                    indices.push(p1, c2, c1);
+                const cOff = i * 8;
+                const pOff = (i - 1) * 8;
+                for (let k = 0; k < 8; k++) {
+                    const nextK = (k + 1) % 8;
+                    if (!isLeft) {
+                        indices.push(pOff + k, pOff + nextK, cOff + nextK);
+                        indices.push(pOff + k, cOff + nextK, cOff + k);
+                    } else {
+                        indices.push(pOff + k, cOff + nextK, pOff + nextK);
+                        indices.push(pOff + k, cOff + k, cOff + nextK);
+                    }
+                }
+                const cS = i * 3;
+                const pS = (i - 1) * 3;
+                for (let k = 0; k < 2; k++) {
+                    if (!isLeft) {
+                        slatInd.push(pS + k, cS + k, cS + k + 1);
+                        slatInd.push(pS + k, cS + k + 1, pS + k + 1);
+                    } else {
+                        slatInd.push(pS + k, cS + k + 1, cS + k);
+                        slatInd.push(pS + k, pS + k + 1, cS + k + 1);
+                    }
                 }
             }
         }
 
-        const tipOff = SPAN_STATIONS * 6;
-        indices.push(0, 1, 2); indices.push(0, 2, 3); indices.push(0, 3, 4); indices.push(0, 4, 5);
-        indices.push(tipOff, tipOff + 2, tipOff + 1); indices.push(tipOff, tipOff + 3, tipOff + 2);
-        indices.push(tipOff, tipOff + 4, tipOff + 3); indices.push(tipOff, tipOff + 5, tipOff + 4);
+        const tipOff = TOTAL_STATIONS * 8;
+        for (let k = 1; k < 7; k++) {
+            if (!isLeft) indices.push(tipOff, tipOff + k, tipOff + k + 1);
+            else indices.push(tipOff, tipOff + k + 1, tipOff + k);
+        }
 
         const wingGeo = new THREE.BufferGeometry();
-        wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+        wingGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
         wingGeo.setIndex(indices);
         wingGeo.computeVertexNormals();
 
@@ -8587,70 +9753,38 @@ function createDetailedCargoPlane() {
         wingMesh.receiveShadow = true;
         wingGroup.add(wingMesh);
 
-        // Leading Edge Slat (Bilah Tepi Depan Logam Mengkilap)
         const slatGeo = new THREE.BufferGeometry();
-        const slatPos = [];
-        const slatInd = [];
-        for (let i = 0; i <= SPAN_STATIONS; i++) {
-            const t = i / SPAN_STATIONS;
-            const x = side * (3.15 + t * 24.5);
-            const z_le = 12.8 + t * 14.2;
-            const y_c = 4.20 + t * 1.85;
-            const th = 0.75 * (1.0 - 0.68 * t);
-            slatPos.push(
-                x, y_c, z_le - 0.05,
-                x, y_c + th * 0.35, z_le + 0.55
-            );
-            if (i > 0) {
-                const c = i * 2;
-                const p = (i - 1) * 2;
-                slatInd.push(p, p + 1, c + 1);
-                slatInd.push(p, c + 1, c);
-            }
-        }
-        slatGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(slatPos), 3));
+        slatGeo.setAttribute('position', new THREE.Float32BufferAttribute(slatPos, 3));
         slatGeo.setIndex(slatInd);
         slatGeo.computeVertexNormals();
-        const slatMesh = new THREE.Mesh(slatGeo, MAT.metalSilver);
-        wingGroup.add(slatMesh);
+        wingGroup.add(new THREE.Mesh(slatGeo, MAT.chromeIntake));
 
-        // 3 Flap Track Fairings ("Canoe" Pods Aerodinamis di Bawah Sayap)
-        [0.24, 0.52, 0.78].forEach(ft => {
-            const fx = side * (3.15 + ft * 24.5);
-            const fz = (12.8 + ft * 14.2) + (8.8 * (1.0 - 0.72 * ft)) * 0.95;
-            const fy = (4.20 + ft * 1.85) - 0.35;
+        // 4 Flap Track Fairings ("Canoe" Pods Aerodinamis Proporsional di Bawah Sayap Utama)
+        [0.24, 0.48, 0.72, 0.90].forEach(ft => {
+            const fx = side * (2.85 + ft * 23.15);
+            const zLeAt = 12.2 + ft * 11.8;
+            const chordAt = 9.4 * (1.0 - 0.69 * ft);
+            const fy = (4.18 + ft * 1.75 + Math.pow(ft, 2.2) * 0.45) - 0.30;
+            const fz = zLeAt + chordAt * 0.80;
 
             const canoeGroup = new THREE.Group();
             canoeGroup.position.set(fx, fy, fz);
-
-            const cBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 4.2, 16), MAT.metalSilver);
+            const cBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 2.1, 14), MAT.planeWhite);
             cBody.rotateX(Math.PI / 2);
-            const cSpike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.2, 16), MAT.metalDark);
-            cSpike.rotateX(-Math.PI / 2);
-            cSpike.position.z = 2.7;
-
+            const cSpike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.65, 14), MAT.metalSilver);
+            cSpike.rotateX(Math.PI / 2);
+            cSpike.position.z = 1.38;
             canoeGroup.add(cBody, cSpike);
             wingGroup.add(canoeGroup);
         });
 
-        // Sharklet / Raked Wingtip Aerodinamis di Ujung Sayap (InJourney Teal)
-        const tipX = side * (3.15 + 24.5);
-        const tipZ = 12.8 + 14.2 + 1.2;
-        const tipY = 4.20 + 1.85;
-
-        const sharklet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 1.8), MAT.injourneyTeal);
-        sharklet.position.set(tipX + side * 0.25, tipY + 1.15, tipZ + 0.8);
-        sharklet.rotation.z = side * 0.22;
-        sharklet.rotation.x = -0.35;
-        sharklet.castShadow = true;
-        wingGroup.add(sharklet);
-
-        // Lampu Navigasi Sayap (Kiri = Merah, Kanan = Hijau) & Strobe Putih
+        // Lampu Navigasi di Raked Wingtip (Kiri = Merah, Kanan = Hijau) & Strobe Putih
+        const tipSt = getWingStation(TOTAL_STATIONS);
         const navCol = isLeft ? 0xEF4444 : 0x10B981;
-        const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshBasicMaterial({ color: navCol }));
-        navLight.position.set(tipX + side * 0.35, tipY + 0.6, tipZ);
-        const strobeLight = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
-        strobeLight.position.set(tipX + side * 0.35, tipY + 2.2, tipZ + 1.4);
+        const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: navCol }));
+        navLight.position.set(tipSt.x, tipSt.y_c, tipSt.z_le + 0.15);
+        const strobeLight = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        strobeLight.position.set(tipSt.x, tipSt.y_c + 0.05, tipSt.z_le + tipSt.chord);
         wingGroup.add(navLight, strobeLight);
 
         if (isLeft) {
@@ -8666,48 +9800,68 @@ function createDetailedCargoPlane() {
     plane.add(createSmoothAirfoilWing(false));
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 6. MESIN JET TURBOFAN GE90 HIGH-BYPASS DENGAN 3D ROTOR FAN BLADES
+    // 6. MESIN JET TURBOFAN GE90-110B AERODINAMIS + PYLON TERSEMBUNYI RAPI DI BAWAH SAYAP
     // ─────────────────────────────────────────────────────────────────────────
     function createHighBypassEngine(isLeft) {
         const eng = new THREE.Group();
         const side = isLeft ? -1 : 1;
-        eng.position.set(side * 9.8, 2.85, 16.8);
+        eng.position.set(side * 9.8, 2.55, 14.8);
 
-        // Pylon Aerodinamis Penyangga Mesin ke Bawah Sayap
-        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.6, 5.0), MAT.metalSilver);
-        pylon.position.set(0, 1.3, 0.4);
-        pylon.rotation.x = 0.08;
+        // Pylon Aerodinamis Tersapu Halus STRICTLY di Bawah Permukaan Sayap (tidak pernah menembus ke atas sayap!)
+        const pShape = new THREE.Shape();
+        pShape.moveTo(-0.85, 1.40);
+        pShape.lineTo(1.25, 1.92);
+        pShape.lineTo(2.15, 2.02);
+        pShape.lineTo(4.35, 1.92);
+        pShape.lineTo(4.85, 1.32);
+        pShape.lineTo(2.15, 1.15);
+        pShape.closePath();
+        const pylonGeo = new THREE.ExtrudeGeometry(pShape, {
+            depth: 0.40,
+            bevelEnabled: true,
+            bevelThickness: 0.08,
+            bevelSize: 0.06,
+            bevelSegments: 2
+        });
+        pylonGeo.translate(0, 0, -0.20);
+        pylonGeo.rotateY(-Math.PI / 2); // X shape -> +Z, Y shape -> +Y, depth along X!
+        const pylon = new THREE.Mesh(pylonGeo, MAT.metalSilver);
         eng.add(pylon);
 
-        // Cowling Nacelle Utama Mesin
-        const nacelleGeo = new THREE.CylinderGeometry(1.65, 1.55, 6.4, 32);
+        // Cowling Nacelle Melengkung Alami (LatheGeometry halus khas GE90)
+        const cowlPts = [
+            new THREE.Vector2(1.46, -2.55),
+            new THREE.Vector2(1.52, -3.12),
+            new THREE.Vector2(1.62, -3.28),
+            new THREE.Vector2(1.72, -3.05),
+            new THREE.Vector2(1.76, -1.65),
+            new THREE.Vector2(1.75, -0.15),
+            new THREE.Vector2(1.68,  1.35),
+            new THREE.Vector2(1.48,  2.40),
+            new THREE.Vector2(1.34,  2.72)
+        ];
+        const nacelleGeo = new THREE.LatheGeometry(cowlPts, 40);
         nacelleGeo.rotateX(Math.PI / 2);
         const nacelle = new THREE.Mesh(nacelleGeo, MAT.planeWhite);
         nacelle.castShadow = true;
         eng.add(nacelle);
 
-        // Aksen Livery InJourney Teal di Cowling Mesin
-        const nacelleBand = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, 0.8, 32), MAT.injourneyTeal);
-        nacelleBand.rotateX(Math.PI / 2);
-        nacelleBand.position.set(0, 0, 0.2);
-        eng.add(nacelleBand);
-
         // Bibir Saluran Masuk Logam Mengkilap (Chrome Inlet Lip)
-        const inletLip = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.14, 20, 36), MAT.chromeIntake);
-        inletLip.position.set(0, 0, -3.2);
+        const inletLip = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.13, 18, 40), MAT.chromeIntake);
+        inletLip.position.set(0, 0, -3.22);
         eng.add(inletLip);
 
         // Terowongan Intake Gelap Bagian Dalam
-        const duct = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.6, 32), MAT.engineCore);
+        const duct = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.48, 1.8, 32), MAT.engineCore);
         duct.rotateX(Math.PI / 2);
-        duct.position.set(0, 0, -2.4);
+        duct.position.set(0, 0, -2.25);
         eng.add(duct);
 
-        // Rotor Kipas 3D & Spinner Cone Dinamis (Berputar Otomatis di Loop Animasi)
+        // Rotor Kipas 3D GE90 & Spinner Spiral
         const fanDisk = new THREE.Group();
-        fanDisk.position.set(0, 0, -2.1);
+        fanDisk.position.set(0, 0, -2.15);
 
-        const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 20), MAT.engineCore);
+        const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.46, 1.15, 20), MAT.engineCore);
         spinner.rotateX(-Math.PI / 2);
         fanDisk.add(spinner);
 
@@ -8715,26 +9869,26 @@ function createDetailedCargoPlane() {
         spiralRing.position.set(0, 0, -0.4);
         fanDisk.add(spiralRing);
 
-        const bladeGeo = new THREE.BoxGeometry(0.12, 0.85, 0.04);
-        for (let b = 0; b < 18; b++) {
-            const angle = (b / 18) * Math.PI * 2;
+        const bladeGeo = new THREE.BoxGeometry(0.13, 0.92, 0.04);
+        for (let b = 0; b < 20; b++) {
+            const angle = (b / 20) * Math.PI * 2;
             const blade = new THREE.Mesh(bladeGeo, MAT.metalSilver);
-            blade.position.set(Math.cos(angle) * 0.9, Math.sin(angle) * 0.9, -0.25);
-            blade.rotation.z = angle + 0.45;
+            blade.position.set(Math.cos(angle) * 0.92, Math.sin(angle) * 0.92, -0.25);
+            blade.rotation.z = angle + 0.48;
             fanDisk.add(blade);
         }
         eng.add(fanDisk);
         planeFanBlades.push(fanDisk);
 
-        // Saluran Pembuangan Knalpot Inti (Exhaust Core Nozzle & Center Spike)
-        const exhaustCore = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 1.4, 32), MAT.engineCore);
+        // Nozzle Exhaust Inti & Cone Ekor Mesin
+        const exhaustCore = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.18, 1.5, 32), MAT.engineCore);
         exhaustCore.rotateX(Math.PI / 2);
-        exhaustCore.position.set(0, 0, 3.5);
+        exhaustCore.position.set(0, 0, 3.15);
         eng.add(exhaustCore);
 
-        const exhaustSpike = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.4, 20), MAT.metalSilver);
+        const exhaustSpike = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.5, 20), MAT.metalSilver);
         exhaustSpike.rotateX(Math.PI / 2);
-        exhaustSpike.position.set(0, 0, 4.6);
+        exhaustSpike.position.set(0, 0, 4.35);
         eng.add(exhaustSpike);
 
         return eng;
@@ -9052,8 +10206,8 @@ function createDetailedCargoPlane() {
     // ─────────────────────────────────────────────────────────────────────────
     // 9. LAMPU NAVIGASI & BEACON KEDIRGANTARAAN (AVIATION LIGHTS)
     // ─────────────────────────────────────────────────────────────────────────
-    const bcnTop = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
-    bcnTop.position.set(0, 8.4, 8.0);
+    const bcnTop = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
+    bcnTop.position.set(0, 8.36, 8.0);
     const bcnBtm = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
     bcnBtm.position.set(0, 2.2, 10.0);
     plane.add(bcnTop, bcnBtm);
@@ -9095,9 +10249,8 @@ function createDetailedCargoPlane() {
 
     // Interaktivitas
     bindInteractive(fwdMainFuselage, 'loading');
+    bindInteractive(doorZoneShell, 'loading');
     bindInteractive(aftMainFuselage, 'loading');
-    bindInteractive(stbdShell, 'loading');
-    bindInteractive(skylightMesh, 'loading');
     bindInteractive(hatchPanel, 'loading');
     if (typeof seamlessNoseMesh !== 'undefined' && seamlessNoseMesh) {
         bindInteractive(seamlessNoseMesh, 'loading');
@@ -9537,16 +10690,9 @@ function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText =
     akeMesh.position.set(0, 0.08, -0.75);
     const uldCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.45), MAT.uldCanvasBlue);
     uldCurtain.position.set(0, 0.85, 0.77);
-    const uldBadge = makeLabelSprite(`ULD ${awbText}`, `${Math.round(weightKg)} KG • IATA`, '#1E4E79');
-    uldBadge.scale.set(3.6, 1.0, 1);
-    uldBadge.position.set(0, 2.3, 0);
-    palUld.add(akeMesh, uldCurtain, uldBadge);
+    palUld.add(akeMesh, uldCurtain);
 
-    const cargoLabel = makeLabelSprite(awbText, `${plateText || 'CARGO'} • ${Math.round(weightKg)} KG`, '#BAE9F4');
-    cargoLabel.scale.set(3.8, 1.05, 1);
-    cargoLabel.position.set(0, 2.85, 0);
-
-    grp.add(palWood, palUld, cargoLabel);
+    grp.add(palWood, palUld);
     scene.add(grp);
 
     return {
@@ -9554,9 +10700,7 @@ function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText =
         palWoodGroup: palWood,
         palUldGroup: palUld,
         cBox1: boxMesh,
-        cTag: tagMesh,
-        uldBadge,
-        cargoLabel
+        cTag: tagMesh
     };
 }
 
@@ -9579,7 +10723,6 @@ const palWoodGroup = templateCargoRig.palWoodGroup;
 const palUldGroup = templateCargoRig.palUldGroup;
 const cBox1 = templateCargoRig.cBox1;
 const cTag = templateCargoRig.cTag;
-const uldBadge = templateCargoRig.uldBadge;
 
 // Sembunyikan truk statis placeholder di awal agar bay dermaga hanya diisi oleh truk yang benar-benar datang dari database
 if (typeof parkedTrucksByBay !== 'undefined') {
@@ -9700,6 +10843,13 @@ const HAS_AUTOSTART_PARAM = (() => {
         return false;
     }
 })();
+const HAS_RETURN_REPLAY_PARAM = (() => {
+    try {
+        return new URLSearchParams(window.location.search).get('return_replay') === '1';
+    } catch (e) {
+        return false;
+    }
+})();
 <?php
 $detectedLanIp = '';
 foreach ((gethostbynamel(gethostname()) ?: []) as $candIp) {
@@ -9738,7 +10888,8 @@ function getJobFollowCheckpoint(job) {
     const s = Number(job.dbStage || 1);
     const st = String(job.dbStatus || 'REGISTERED').toUpperCase();
     if (st === 'RETURNED_TO_TRUCK') {
-        return { maxPhase: 7, maxProgress: 1.0, holdLabel: 'Retur Karantina → Truk (Bay 04)', holdBadge: 'RETUR BAY 4' };
+        const retSrcLabel = s >= 5 ? `Retur Tahap ${s} → Truk (Bay 04)` : 'Retur Karantina → Truk (Bay 04)';
+        return { maxPhase: 7, maxProgress: 1.0, holdLabel: retSrcLabel, holdBadge: 'RETUR BAY 4' };
     }
     if (st === 'SUSPECT') {
         return { maxPhase: 4, maxProgress: 1.0, holdLabel: 'Karantina 3B · Menunggu Rilis / Retur', holdBadge: 'KARANTINA 3B' };
@@ -9882,9 +11033,11 @@ function syncFocusedCargoData(job) {
         stageBadge.textContent = `${st} · ${job.dbStatus}`;
         stageBadge.className = job.dbStatus === 'LOADED'
             ? 'px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-mono text-[8.5px] font-bold'
-            : (job.dbStatus === 'SUSPECT' || job.overloadRejected
-                ? 'px-1.5 py-0.2 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40 font-mono text-[8.5px] font-bold'
-                : 'px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 font-mono text-[8.5px] font-bold');
+            : (job.dbStatus === 'RETURNED_TO_TRUCK'
+                ? 'px-1.5 py-0.2 rounded bg-orange-500/25 text-orange-200 border border-orange-400/50 font-mono text-[8.5px] font-bold'
+                : (job.dbStatus === 'SUSPECT' || job.overloadRejected || job.overloadHold
+                    ? 'px-1.5 py-0.2 rounded bg-rose-500/25 text-rose-300 border border-rose-400/40 font-mono text-[8.5px] font-bold'
+                    : 'px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-300 border border-sky-400/40 font-mono text-[8.5px] font-bold'));
     }
 
     const tScale = document.getElementById('telemetry-scale');
@@ -9906,11 +11059,12 @@ function dbStageToInitialSim(dbStage, status) {
     return { phase: 5, progress: 0.99, truckState: 'DEPARTED', replayOnly: false };
 }
 
-function buildJobFromDbRow(row, forceReplay = false) {
+function buildJobFromDbRow(row, forceReplay = false, opts = {}) {
     const rawSlotStr = String(row.dock_slot || 'PENDING_TMS').toUpperCase();
     const hasAssignedDock = /^DOCK-0[1-3]$/.test(rawSlotStr);
     const bay = parseDockNum(hasAssignedDock ? rawSlotStr : 'DOCK-02');
     const dbStage = Number(row.current_stage || 1);
+    const isReturnReplay = Boolean(forceReplay && opts.returnReplay);
     const init = dbStageToInitialSim(dbStage, row.status);
     if (forceReplay) {
         init.phase = 1;
@@ -9922,6 +11076,8 @@ function buildJobFromDbRow(row, forceReplay = false) {
     let preAlertXray = row.xray_result || '';
     let preSimWeight = row.actual_weight_kg ? Number(row.actual_weight_kg) : null;
     let rowVolCbm = row.volume_cbm ? Number(row.volume_cbm) : null;
+    let rejectedAtStage = opts.rejectStage ? Number(opts.rejectStage) : (row.rejected_at_stage ? Number(row.rejected_at_stage) : null);
+    let rejectionReason = row.rejection_reason || '';
     if (row.cargo_payload) {
         try {
             const dec = JSON.parse(row.cargo_payload);
@@ -9934,6 +11090,12 @@ function buildJobFromDbRow(row, forceReplay = false) {
             if (!rowVolCbm && (dec?.system_metadata?.volume_cbm || dec?.cargo_identity?.volume_cbm)) {
                 rowVolCbm = Number(dec?.system_metadata?.volume_cbm || dec?.cargo_identity?.volume_cbm);
             }
+            if (!rejectedAtStage && dec?.system_metadata?.rejected_at_stage) {
+                rejectedAtStage = Number(dec.system_metadata.rejected_at_stage);
+            }
+            if (!rejectionReason && dec?.system_metadata?.rejection_reason) {
+                rejectionReason = String(dec.system_metadata.rejection_reason);
+            }
         } catch (e) {}
     }
 
@@ -9942,6 +11104,11 @@ function buildJobFromDbRow(row, forceReplay = false) {
     const initIsHea = !!(row.is_hea || estVolCbm >= 0.90 || Number(row.declared_weight_kg || 0) >= 150);
     const isSusHold = (!forceReplay && row.status === 'SUSPECT');
     const isRetTruck = (!forceReplay && row.status === 'RETURNED_TO_TRUCK');
+    const resolvedRejStage = rejectedAtStage || ((isRetTruck || isReturnReplay) ? dbStage : 4);
+    const isRetFromAvsec = isRetTruck && resolvedRejStage <= 4;
+    const resolvedXrayStr = isReturnReplay
+        ? (resolvedRejStage <= 4 ? 'SUSPECT' : 'CLEARED')
+        : ((isSusHold || isRetFromAvsec || String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED');
 
     return {
         id: row.id,
@@ -9959,7 +11126,7 @@ function buildJobFromDbRow(row, forceReplay = false) {
         heavySurchargeIdr: Number(row.heavy_cargo_surcharge_idr || (initialPayNotif?.amount_idr || 0)),
         paymentNotification: initialPayNotif,
         _heaPaymentAlerted: false,
-        xrayResult: (isSusHold || isRetTruck || String(preAlertXray).toUpperCase() === 'SUSPECT') ? 'SUSPECT' : 'CLEARED',
+        xrayResult: resolvedXrayStr,
         truckPlate: row.truck_plate || 'B 9482 KXA',
         driver: row.driver_name || 'Pengemudi',
         bookingCode: row.booking_code || '',
@@ -9969,28 +11136,39 @@ function buildJobFromDbRow(row, forceReplay = false) {
         dbStage,
         dbStatus: row.status || 'REGISTERED',
         replayOnly: init.replayOnly,
+        replayReturnFlow: isReturnReplay,
+        replayRejectStage: resolvedRejStage,
+        _replayStage6Triggered: false,
+        _rawDbRow: row,
         phase: init.phase,
         progress: init.progress,
         truckState: init.truckState,
         departProgress: 0,
         finished: isSusHold || isRetTruck,
         quarantined: isSusHold,
-        overloadRejected: false,
+        overloadRejected: isRetTruck && resolvedRejStage >= 5,
+        overloadHold: false,
+        _overloadHandled: isRetTruck && resolvedRejStage >= 5,
+        returnSource: (resolvedRejStage >= 5 ? 'SCALE' : 'QUARANTINE'),
+        returnOriginStage: resolvedRejStage,
+        rejectionReason,
+        returnStartPos: null,
         waitingForDbStage: null,
         returnStep: null,
         truckReturnProgress: 0,
         returnInProgress: false,
         returnedToTruck: isRetTruck,
         releasingFromQuarantine: false,
-        stage1Synced: dbStage >= 2,
-        stage2Synced: dbStage >= 3,
-        stage3Synced: dbStage >= 4,
-        stage4Started: dbStage >= 5,
-        stage5Started: dbStage >= 6,
-        stage6Started: dbStage >= 7,
-        stage7Synced: row.status === 'LOADED',
-        avsecApplied: dbStage >= 5 || isSusHold || isRetTruck,
-        loadmasterApplied: dbStage >= 6,
+        stage1Synced: isReturnReplay ? true : (dbStage >= 2),
+        stage2Synced: isReturnReplay ? true : (dbStage >= 3),
+        stage3Synced: isReturnReplay ? true : (dbStage >= 4),
+        stage4Started: isReturnReplay ? false : (dbStage >= 5),
+        stage5Started: isReturnReplay ? false : (dbStage >= 6),
+        stage6Started: isReturnReplay ? false : (dbStage >= 7),
+        stage7Synced: isReturnReplay ? false : (row.status === 'LOADED'),
+        avsecApplied: isReturnReplay ? true : (dbStage >= 5 || isSusHold || isRetTruck),
+        loadmasterApplied: isReturnReplay ? true : (dbStage >= 6),
+        _quarantineLogged3b: false,
         avsecAgentResult: row.agent || null,
         loadmasterResult: row.loadmaster_agent || null,
         avsecWaitStart: 0,
@@ -10195,23 +11373,14 @@ function applyDbRowUpdateToJob(job, row) {
             }
             addSimLog(`✅ [FOLLOW RILIS 3B] ${job.awb} dirilis menjadi CLEARED — keluar dari Karantina menuju ULD Build-Up!`);
         } else if (newStatus === 'RETURNED_TO_TRUCK' && !job.returnInProgress && !job.returnedToTruck) {
-            job.quarantined = false;
-            job.finished = false;
-            job.returnInProgress = true;
-            job.returnStep = 'WAIT_GATE_AND_BAY';
-            job.truckReturnProgress = 0;
-            job.progress = 0;
-            job.phase = 7;
-            job.bay = 4;
-            job.dockSlot = 'BAY-04 (REJECT)';
-            job.xrayResult = 'SUSPECT';
-            job.truckState = 'DOCKED';
-            if (job.truckRig) {
-                job.truckRig.group.visible = false;
-                job.truckRig.tDoorL.rotation.y = 0;
-                job.truckRig.tDoorR.rotation.y = 0;
-            }
-            addSimLog(`🚛 [FOLLOW RETUR 3B] ${job.awb} ditolak AVSEC — armada kembali ke Bay 04 (Reject Return)!`, true);
+            const rejStageFromDb = Number(row.rejected_at_stage || newStage || (oldStage >= 5 ? oldStage : 4));
+            const isScaleReturn = (rejStageFromDb >= 5 || job.phase >= 5 || job.overloadRejected || job.overloadHold);
+            initiateCargoReturnToTruck(job, {
+                originStage: rejStageFromDb,
+                source: isScaleReturn ? 'SCALE' : 'QUARANTINE',
+                rejectReason: row.rejection_reason || ''
+            });
+            addSimLog(`🚛 [FOLLOW RETUR TAHAP ${rejStageFromDb}] ${job.awb} ditolak (${isScaleReturn ? 'Overload Smart Scale/ULD' : 'AVSEC Karantina'}) — memobilisasi barang kembali ke truk Bay 04!`, true);
         } else if (oldStage < 5 && newStage >= 5 && oldStatus !== 'SUSPECT') {
             addSimLog(`🔗 [FOLLOW TAHAP 3–4] ${job.awb}: e-AWB matched & AI AVSEC CLEARED → Storage & Build-Up ULD!`);
         } else if (oldStage < 6 && newStage >= 6) {
@@ -10337,6 +11506,10 @@ async function syncSingleStageHttp(job, targetStage, extraBody = {}) {
             }
             if (targetStage === 5) {
                 job.loadmasterApplied = true;
+                if (res.overload) {
+                    job.overloadRejected = true;
+                    job.overloadMsg = res.overload_warning || res.message || 'Berat melebihi batas kontainer AKE';
+                }
                 addSimLog(`💾 [DB STAGE 5] ${job.awb}: Timbangan IoT ${Number(job.actualWeightKg || job.weight).toFixed(1)} kg${job.volumeCbm ? ' · Vol ' + Number(job.volumeCbm).toFixed(2) + ' m³' : ''}.`);
             } else {
                 if (res.overload) {
@@ -10507,7 +11680,9 @@ function tryDispatchFromQueue() {
         const dockTxt = isFollowStage1GateWait ? 'GERBANG TMS (Menunggu Tahap 1)' : (isPendingAutoDock ? 'GERBANG TMS (Auto-Alokasi Dock)' : job.dockSlot);
         addSimLog(`🚚 [DISPATCH] ${job.truckPlate} (${job.awb} · ${job.name}) menuju ${dockTxt} (Stage ${job.dbStage}/7).`);
 
-        if (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished) || (!isFollowStage1GateWait && dbStageNum >= 2)) {
+        const curFocJob = getFocusedJob();
+        const lockReturnReplayFocus = Boolean(curFocJob && (curFocJob.replayReturnFlow || curFocJob.phase === 7) && !curFocJob.finished);
+        if (!lockReturnReplayFocus && (!focusedJobId || !liveJobs.some(j => j.id === focusedJobId && !j.finished) || (!isFollowStage1GateWait && dbStageNum >= 2))) {
             focusJobById(job.id);
         }
         if (typeof setActiveDockBay === 'function') setActiveDockBay(activeBayNum);
@@ -10581,8 +11756,18 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             if (prunedCount > 0) {
                 liveJobs = keptJobs;
                 pendingDbQueue = pendingDbQueue.filter(q => !!latestById[q.id]);
-                if (focusedJobId && !liveJobs.some(j => j.id === focusedJobId)) focusedJobId = null;
-                addSimLog(`🔄 [DB SYNC] ${prunedCount} data kargo dibersihkan mengikuti reset database server.`);
+                if (focusedJobId && !liveJobs.some(j => j.id === focusedJobId)) {
+                    focusedJobId = null;
+                    const nextFoc = liveJobs.find(j => !j.finished) || liveJobs[0] || null;
+                    if (nextFoc) {
+                        focusJobById(nextFoc.id);
+                    } else {
+                        const ap = document.getElementById('ai-agent-panel');
+                        if (ap) ap.classList.add('hidden');
+                        renderLiveQueueHud();
+                    }
+                }
+                addSimLog(`🔄 [DB SYNC] ${prunedCount} data kargo dibersihkan mengikuti penghapusan/reset database server.`);
             }
         }
 
@@ -10675,6 +11860,13 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
             }
         }
 
+        // Khusus Kargo Gagal/Retur: putar Replay 3D hanya sampai tahap penolakan (4/5/6) lalu kembali ke truk Bay 04
+        if (res.priority_item && res.priority_item.status === 'RETURNED_TO_TRUCK' && (HAS_RETURN_REPLAY_PARAM || HAS_AUTOSTART_PARAM) && !liveJobs.some(j => j.cargoId === res.priority_item.id) && !window._notedReturnedReplayIds?.[res.priority_item.id]) {
+            window._notedReturnedReplayIds = window._notedReturnedReplayIds || {};
+            window._notedReturnedReplayIds[res.priority_item.id] = true;
+            startReturnedCargoReplay(res.priority_item);
+        }
+
         if (addedCount > 0 || updatedExistingCount > 0 || prunedCount > 0 || autoStartIfIdle) {
             tryDispatchFromQueue();
         } else {
@@ -10694,9 +11886,9 @@ async function refreshLiveQueueFromServer(autoStartIfIdle = false, priorityCargo
 function getReturnPhasePct(job) {
     if (!job || job.phase !== 7) return 0;
     if (job.returnStep === 'WAIT_GATE_AND_BAY') return 5;
-    if (job.returnStep === 'TRUCK_APPROACH') return 10 + Math.round(Math.min(1, job.truckReturnProgress || 0) * 40);
-    if (job.returnStep === 'CARGO_RETURN') return 50 + Math.round(Math.min(1, job.progress || 0) * 45);
-    if (job.returnStep === 'TRUCK_DEPART') return 98;
+    if (job.returnStep === 'TRUCK_APPROACH') return 10 + Math.round(Math.min(1, job.truckReturnProgress || 0) * 35);
+    if (job.returnStep === 'CARGO_RETURN') return 45 + Math.round(Math.min(1, job.progress || 0) * 43);
+    if (job.returnStep === 'TRUCK_DEPART') return 88 + Math.round(Math.min(1, job.departProgress || 0) * 12);
     return 100;
 }
 
@@ -10705,21 +11897,23 @@ function renderLiveQueueHud() {
     const sumEl = document.getElementById('live-queue-summary');
     if (!listEl || !sumEl) return;
 
-    const waitingDbJobs = liveJobs.filter(j => !j.finished && isJobFollowMode(j) && j.waitingForDbStage !== null);
-    const movingJobs = liveJobs.filter(j => !j.finished && !(isJobFollowMode(j) && j.waitingForDbStage !== null));
-    const runningJobs = liveJobs.filter(j => !j.finished);
+    const waitingDbJobs = liveJobs.filter(j => !j.finished && !j.overloadHold && isJobFollowMode(j) && j.waitingForDbStage !== null);
+    const movingJobs = liveJobs.filter(j => !j.finished && !j.overloadHold && !(isJobFollowMode(j) && j.waitingForDbStage !== null));
+    const runningJobs = liveJobs.filter(j => !j.finished && !j.overloadHold);
     const holdJobs = liveJobs.filter(j => j.quarantined && !j.returnInProgress && !j.returnedToTruck);
-    const recentDone = liveJobs.filter(j => j.finished && !j.quarantined).slice(-2);
+    const overloadHoldJobs = liveJobs.filter(j => j.overloadHold && !j.returnInProgress && !j.returnedToTruck);
+    const recentDone = liveJobs.filter(j => j.finished && !j.quarantined && !j.overloadHold).slice(-2);
     const totalWaiting = pendingDbQueue.length;
 
     const parts = [];
     if (movingJobs.length > 0) parts.push(`${movingJobs.length} Bergerak`);
     if (waitingDbJobs.length > 0) parts.push(`${waitingDbJobs.length} Standby Tahap`);
     if (holdJobs.length > 0) parts.push(`${holdJobs.length} Hold 3B`);
+    if (overloadHoldJobs.length > 0) parts.push(`${overloadHoldJobs.length} Overload`);
     if (totalWaiting > 0) parts.push(`${totalWaiting} Antre`);
     sumEl.textContent = parts.length > 0 ? parts.join(' · ') : 'Standby';
 
-    if (runningJobs.length === 0 && pendingDbQueue.length === 0 && holdJobs.length === 0 && recentDone.length === 0) {
+    if (runningJobs.length === 0 && pendingDbQueue.length === 0 && holdJobs.length === 0 && overloadHoldJobs.length === 0 && recentDone.length === 0) {
         listEl.innerHTML = `
             <div class="rounded-xl bg-slate-800/80 border border-white/10 p-2.5 text-center space-y-1.5">
                 <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif (${lastDbPollCounts.total ?? 0} total di DB ${agentEsc(SERVER_CURRENT_HOST)}).</div>
@@ -10729,6 +11923,10 @@ function renderLiveQueueHud() {
                     <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
                 </div>
             </div>`;
+        const qBanEmpty = document.getElementById('quarantine-decision-banner');
+        if (qBanEmpty) qBanEmpty.classList.add('hidden');
+        const oBanEmpty = document.getElementById('overload-decision-banner');
+        if (oBanEmpty) oBanEmpty.classList.add('hidden');
         return;
     }
 
@@ -10739,7 +11937,7 @@ function renderLiveQueueHud() {
         4: 'Storage / Karantina',
         5: 'Timbangan Smart Scale',
         6: 'High-Loader → 777F',
-        7: 'Retur Karantina → Truk'
+        7: 'Karantina 3B → Truk Bay 04'
     };
 
     const focusedId = getFocusedJob()?.id;
@@ -10755,8 +11953,8 @@ function renderLiveQueueHud() {
         const waitCp = isWaitDb ? getJobFollowCheckpoint(j) : null;
         const statusSubLabel = isWaitDb ? `⏸ ${waitCp.holdLabel}` : (phaseLabel[j.phase] || 'Proses');
         const topBadgeTxt = isRet
-            ? 'RETUR BAY 4'
-            : (j.replayOnly ? 'REPLAY' : (isWaitDb ? waitCp.holdBadge : ('STG ' + j.dbStage + '/7')));
+            ? (j.replayReturnFlow ? `REPLAY BAY 4` : 'RETUR BAY 4')
+            : (j.replayReturnFlow ? `REPLAY GAGAL · THP ${j.replayRejectStage || 4}` : (j.replayOnly ? 'REPLAY' : (isWaitDb ? waitCp.holdBadge : ('STG ' + j.dbStage + '/7'))));
         const topBadgeCls = isRet
             ? 'bg-rose-500/30 text-rose-200'
             : (j.replayOnly
@@ -10805,6 +12003,25 @@ function renderLiveQueueHud() {
         });
     }
 
+    if (overloadHoldJobs.length > 0) {
+        html += `<div class="text-[9px] uppercase font-bold text-amber-300 pt-1">Smart Scale / ULD — Overload (${overloadHoldJobs.length})</div>`;
+        overloadHoldJobs.forEach(h => {
+            const isFoc = h.id === focusedId;
+            const grossKg = Number(h.actualWeightKg || h.weight) + 75.0;
+            html += `
+                <div onclick="focusJobById('${agentEsc(h.id)}')" class="cursor-pointer rounded-xl px-2.5 py-2 border transition-all ${isFoc ? 'bg-amber-950/90 border-amber-400 shadow-lg' : 'bg-amber-950/45 border-amber-500/35 hover:border-amber-400'}">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="font-extrabold text-white truncate">⚖️ ${agentEsc(h.truckPlate)} · ${agentEsc(h.awb)}</span>
+                        <span class="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold bg-rose-500/30 text-rose-200 border border-rose-400/40 flex-shrink-0">OVERLOAD</span>
+                    </div>
+                    <div class="text-[9px] text-amber-100/85 truncate mt-0.5">${agentEsc(h.name)} (${grossKg.toFixed(0)} / ${h.maxWeight} kg) · Tidak layak ULD</div>
+                    <div class="mt-1.5">
+                        <button type="button" onclick="event.stopPropagation(); promptAndTriggerOverloadReturn('${agentEsc(h.id)}')" class="w-full px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[9px] shadow cursor-pointer transition-all">🚛 Tolak &amp; Kembalikan ke Truk (Bay 04)</button>
+                    </div>
+                </div>`;
+        });
+    }
+
     if (pendingDbQueue.length > 0) {
         html += `<div class="text-[9px] uppercase font-bold text-amber-300/90 pt-1">Menunggu Giliran Bay (${pendingDbQueue.length})</div>`;
         pendingDbQueue.slice(0, 3).forEach(q => {
@@ -10832,9 +12049,12 @@ function renderLiveQueueHud() {
 
     listEl.innerHTML = html;
 
+    const focJobNow = getFocusedJob();
+    const isFocReplayReturn = Boolean(focJobNow && focJobNow.replayReturnFlow);
+
     const qBanner = document.getElementById('quarantine-decision-banner');
     if (qBanner) {
-        if (holdJobs.length > 0) {
+        if (!isFocReplayReturn && holdJobs.length > 0) {
             const targetHold = holdJobs.find(h => h.id === focusedId) || holdJobs[0];
             const qBadge = document.getElementById('qdb-badge');
             const qTitle = document.getElementById('qdb-title');
@@ -10851,6 +12071,75 @@ function renderLiveQueueHud() {
             qBanner.classList.remove('hidden');
         } else {
             qBanner.classList.add('hidden');
+        }
+    }
+
+    const oBanner = document.getElementById('overload-decision-banner');
+    if (oBanner) {
+        if (!isFocReplayReturn && overloadHoldJobs.length > 0 && holdJobs.length === 0) {
+            const targetOver = overloadHoldJobs.find(h => h.id === focusedId) || overloadHoldJobs[0];
+            const oBadge = document.getElementById('odb-badge');
+            const oTitle = document.getElementById('odb-title');
+            const oSub = document.getElementById('odb-sub');
+            const oBtnRet = document.getElementById('odb-btn-return');
+            const grossO = Number(targetOver.actualWeightKg || targetOver.weight) + 75.0;
+            if (oBadge) oBadge.textContent = `${targetOver.truckPlate} · ${grossO.toFixed(0)}/${targetOver.maxWeight} KG`;
+            if (oTitle) oTitle.textContent = `${targetOver.name} — Overload ULD (${targetOver.awb})`;
+            if (oSub) oSub.textContent = `Bobot aktual + tare (${grossO.toFixed(1)} kg) melebihi kapasitas ${targetOver.maxWeight} kg. Kembalikan via Ruang Karantina 3B → Bay 04.`;
+            if (oBtnRet) oBtnRet.onclick = () => promptAndTriggerOverloadReturn(targetOver.id);
+            oBanner.classList.remove('hidden');
+        } else {
+            oBanner.classList.add('hidden');
+        }
+    }
+
+    const rBanner = document.getElementById('replay-return-banner');
+    if (rBanner) {
+        const activeReplayJob = isFocReplayReturn
+            ? focJobNow
+            : liveJobs.find(j => j.replayReturnFlow && !j._replayBannerDismissed);
+        if (activeReplayJob && !activeReplayJob._replayBannerDismissed) {
+            const rBadge = document.getElementById('rrb-badge');
+            const rTitle = document.getElementById('rrb-title');
+            const rSub = document.getElementById('rrb-sub');
+            const rBtnJump = document.getElementById('rrb-btn-jump');
+            const rBtnRestart = document.getElementById('rrb-btn-restart');
+            const rBtnClose = document.getElementById('rrb-btn-close');
+            const stNum = Number(activeReplayJob.replayRejectStage || 4);
+            if (rBadge) {
+                rBadge.textContent = activeReplayJob.returnedToTruck && activeReplayJob.finished
+                    ? `SELESAI · GAGAL TAHAP ${stNum}`
+                    : (activeReplayJob.returnStep === 'TRUCK_DEPART'
+                        ? `KELUAR BANDARA · TAHAP ${stNum}`
+                        : (activeReplayJob.returnInProgress ? `RETUR BAY 04 · TAHAP ${stNum}` : `REPLAY GAGAL · TAHAP ${stNum}`));
+            }
+            if (rTitle) rTitle.textContent = `${activeReplayJob.truckPlate} · ${activeReplayJob.awb} (${activeReplayJob.name})`;
+            if (rSub) {
+                if (activeReplayJob.returnedToTruck && activeReplayJob.finished) {
+                    rSub.textContent = `Alur berhenti di Tahap ${stNum}, masuk Karantina 3B & truk ${activeReplayJob.truckPlate} sudah keluar dari bandara.`;
+                } else if (activeReplayJob.returnStep === 'TRUCK_DEPART') {
+                    rSub.textContent = `Kargo sudah dimuat ke ${activeReplayJob.truckPlate} — armada melaju keluar meninggalkan bandara (${Math.round((activeReplayJob.departProgress || 0) * 100)}%).`;
+                } else if (activeReplayJob.returnInProgress) {
+                    rSub.textContent = `Memobilisasi barang lewat Karantina 3B → truk Bay 04 · ${activeReplayJob.rejectionReason || 'Ditolak di Tahap ' + stNum}`;
+                } else {
+                    rSub.textContent = `Memutar otomatis Tahap 1→${stNum} lalu Karantina 3B → truk Bay 04 keluar bandara${activeReplayJob.rejectionReason ? ' · ' + activeReplayJob.rejectionReason : ''}`;
+                }
+            }
+            if (rBtnJump) {
+                const showJump = (!activeReplayJob.returnInProgress && !activeReplayJob.returnedToTruck && !activeReplayJob.finished);
+                rBtnJump.classList.toggle('hidden', !showJump);
+                rBtnJump.onclick = () => jumpReplayToReturnPhase(activeReplayJob.id);
+            }
+            if (rBtnRestart) rBtnRestart.onclick = () => restartReturnReplay(activeReplayJob.id);
+            if (rBtnClose) {
+                rBtnClose.onclick = () => {
+                    activeReplayJob._replayBannerDismissed = true;
+                    rBanner.classList.add('hidden');
+                };
+            }
+            rBanner.classList.remove('hidden');
+        } else {
+            rBanner.classList.add('hidden');
         }
     }
 }
@@ -10890,29 +12179,39 @@ function renderAgentPanelForJob(job) {
                 const heaAlertHtml = isHeaFlag
                     ? `<div class="mt-2 rounded-lg px-2.5 py-2 bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[10px] leading-snug"><div class="flex items-center justify-between gap-2 font-black text-amber-300"><span>⚠ TAMBAHAN PEMBAYARAN HEA</span><span>+Rp ${(heaSurcharge || 250000).toLocaleString('id-ID')}</span></div><div class="mt-0.5 text-[9.5px] text-amber-100/90">${agentEsc(payNotif?.message || 'Status Heavy Cargo aktif — biaya handling forklift & slot ULD HEA.')}</div></div>`
                     : '';
-                dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isOver ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : ((isCca || isHeaFlag) ? 'bg-amber-500/15 border-amber-400/50 text-amber-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300')}"><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div>${heaAlertHtml}</div>`;
+                const canOverloadReturn = (isOver || job.overloadHold) && !job.returnInProgress && !job.returnedToTruck;
+                const overloadBtnHtml = canOverloadReturn
+                    ? `<div class="mt-2 pt-2 border-t border-rose-400/30"><button type="button" onclick="promptAndTriggerOverloadReturn('${agentEsc(job.id)}')" class="w-full px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10.5px] shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"><span>🚛</span><span>Tolak (Overload) &amp; Kembalikan ke Truk</span></button></div>`
+                    : '';
+                dec.innerHTML = `<div class="rounded-xl px-3 py-2 border ${isOver ? 'bg-rose-500/15 border-rose-400/50 text-rose-300' : ((isCca || isHeaFlag) ? 'bg-amber-500/15 border-amber-400/50 text-amber-300' : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300')}"><div class="text-[11px] font-black leading-snug">${agentEsc(a.headline)}</div>${heaAlertHtml}${overloadBtnHtml}</div>`;
             }
             return;
         }
     }
 
     if (job.phase === 7) {
-        setAgentPanelTheme('avsec');
+        const isScaleRet = (job.returnSource === 'SCALE' || Number(job.returnOriginStage || 4) >= 5);
+        setAgentPanelTheme(isScaleRet ? 'loadmaster' : 'avsec');
         const p = document.getElementById('ai-agent-panel');
         if (p) p.classList.remove('hidden');
         const stepDesc = {
             WAIT_GATE_AND_BAY: 'Menunggu gate masuk &amp; Reject Return Bay 04 kosong…',
             TRUCK_APPROACH: `Truk <b>${agentEsc(job.truckPlate)}</b> menuju Dock Bay 04 (Reject Return)…`,
-            CARGO_RETURN: 'Menyalurkan kargo SUSPECT melalui Konveyor Reject Zona 3B ke bak truk…',
+            CARGO_RETURN: isScaleRet
+                ? 'Memobilisasi barang tidak layak ke Ruang Karantina 3B → Jalur Reject Bay 04 ke bak truk…'
+                : 'Menyalurkan kargo SUSPECT melalui Konveyor Reject Zona 3B ke bak truk…',
             TRUCK_DEPART: `Kargo termuat ke truk — armada <b>${agentEsc(job.truckPlate)}</b> keluar gate terminal.`
         }[job.returnStep] || 'Proses pengembalian kargo ke armada pengirim…';
-        setAgentStep('perceive', 'alert', `AWB <b>${agentEsc(job.awb)}</b> (${agentEsc(job.name)}) dinyatakan <b>TIDAK LAYAK ANGKUT</b>.`);
-        setAgentStep('think', 'alert', 'Otorisasi AVSEC Sekunder: Penolakan muat Boeing 777F &amp; pengembalian paksa ke pengirim (ICAO Annex 17).');
+        setAgentStep('perceive', 'alert', `AWB <b>${agentEsc(job.awb)}</b> (${agentEsc(job.name)}) dinyatakan <b>TIDAK LAYAK MUAT</b>.`);
+        setAgentStep('think', 'alert', isScaleRet
+            ? `Loadmaster Tahap ${job.returnOriginStage || 5}: Muatan melebihi kapasitas aman ULD — pengembalian permanen ke armada pengirim.`
+            : 'Otorisasi AVSEC Sekunder: Penolakan muat Boeing 777F &amp; pengembalian paksa ke pengirim (ICAO Annex 17).');
         setAgentStep('act', job.returnStep === 'TRUCK_DEPART' ? 'done' : 'active', stepDesc);
         const dec = document.getElementById('ai-decision-block');
         if (dec) {
             dec.classList.remove('hidden');
-            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border bg-rose-500/20 border-rose-400/60 text-rose-200"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono"><span>⛔ PROTOKOL REJECT RETURN</span><span>DOCK BAY 04</span></div><div class="text-[11px] font-black leading-snug">Dikembalikan ke Truk Pengirim (${agentEsc(job.truckPlate)})</div></div>`;
+            const modeTag = job.replayReturnFlow ? 'REPLAY GAGAL · ' : '';
+            dec.innerHTML = `<div class="rounded-xl px-3 py-2 border bg-rose-500/20 border-rose-400/60 text-rose-200"><div class="flex items-center justify-between gap-2 mb-1 text-[9px] font-mono"><span>⛔ ${modeTag}PROTOKOL REJECT RETURN (${isScaleRet ? 'TAHAP ' + (job.returnOriginStage || 5) : 'AVSEC 3B'})</span><span>DOCK BAY 04</span></div><div class="text-[11px] font-black leading-snug">Dikembalikan ke Truk Pengirim (${agentEsc(job.truckPlate)})</div></div>`;
         }
         return;
     }
@@ -10969,6 +12268,258 @@ function renderAgentPanelForJob(job) {
     } else {
         const p = document.getElementById('ai-agent-panel');
         if (p) p.classList.add('hidden');
+    }
+}
+
+function initiateCargoReturnToTruck(job, opts = {}) {
+    if (!job) return;
+    [1, 2, 3].forEach(b => {
+        if (bayTruckBusy[b] === job.id) bayTruckBusy[b] = null;
+    });
+    const originStage = Number(opts.originStage || job.returnOriginStage || (job.phase >= 5 ? (job.dbStage >= 6 ? 6 : 5) : 4));
+    const source = opts.source || (originStage >= 5 ? 'SCALE' : 'QUARANTINE');
+    job.quarantined = false;
+    job.overloadRejected = originStage >= 5;
+    job.overloadHold = false;
+    job._quarantineLogged3b = false;
+    job.waitingForDbStage = null;
+    job.finished = false;
+    job.returnInProgress = true;
+    job.returnSource = source;
+    job.returnOriginStage = originStage;
+    job.rejectionReason = opts.rejectReason || job.rejectionReason || '';
+    if (source === 'SCALE') {
+        const curP = job.cargoRig && job.cargoRig.group ? job.cargoRig.group.position : null;
+        job.returnStartPos = opts.startPos
+            ? opts.startPos
+            : (curP
+                ? { x: Number(curP.x), y: Number(curP.y), z: Number(curP.z) }
+                : { x: 35.0, y: 0.65, z: 8.0 });
+        job.xrayResult = 'CLEARED';
+        job.overloadRejected = true;
+        if (job.cargoRig) {
+            job.cargoRig.cBox1.material = MAT.cardboardBox;
+            job.cargoRig.cTag.material.color.setHex(0xF59E0B);
+        }
+    } else {
+        job.returnStartPos = { x: 24.5, y: 1.05, z: -12.0 };
+        job.xrayResult = 'SUSPECT';
+    }
+    job.returnStep = 'WAIT_GATE_AND_BAY';
+    job.truckReturnProgress = 0;
+    job.progress = 0;
+    job.phase = 7;
+    job.bay = 4;
+    job.dockSlot = 'BAY-04 (REJECT)';
+    job.dbStatus = 'RETURNED_TO_TRUCK';
+    job.truckState = 'DOCKED';
+    if (job.truckRig) {
+        job.truckRig.group.visible = false;
+        job.truckRig.tDoorL.rotation.y = 0;
+        job.truckRig.tDoorR.rotation.y = 0;
+    }
+}
+
+function startReturnedCargoReplay(row) {
+    if (!row || !row.id) return null;
+    const rejSt = Number(row.rejected_at_stage || row.current_stage || 4);
+    const replayJob = buildJobFromDbRow(row, true, { returnReplay: true, rejectStage: rejSt });
+    replayJob.id = 'REPLAY-RET-' + row.id + '-' + Date.now();
+    // Gunakan dock asal bila kosong, atau ambil bay bebas agar tidak menabrak truk aktif
+    if (bayTruckBusy[replayJob.bay] !== null) {
+        const freeB = [2, 1, 3].find(b => bayTruckBusy[b] === null);
+        if (freeB) {
+            replayJob.bay = freeB;
+            replayJob.dockSlot = 'DOCK-0' + freeB;
+        }
+    }
+    replayJob.progress = 0.28;
+    replayJob._gateOpenedLog = true;
+    attachRigsToJob(replayJob);
+    if (replayJob.truckRig && replayJob.truckRig.group) {
+        replayJob.truckRig.group.position.set(-5.5, 0, -76);
+        replayJob.truckRig.group.rotation.y = 0;
+    }
+    if (bayTruckBusy[replayJob.bay] === null) {
+        bayTruckBusy[replayJob.bay] = replayJob.id;
+    }
+    liveJobs.push(replayJob);
+    focusJobById(replayJob.id);
+    if (typeof setCameraView === 'function') setCameraView('follow');
+    addSimLog(`🎬 [REPLAY GAGAL · TAHAP ${replayJob.replayRejectStage}] ${replayJob.awb} (${replayJob.truckPlate}) diputar ulang hingga titik penolakan Tahap ${replayJob.replayRejectStage} → retur Bay 04.`, true);
+    showMilestone(`REPLAY KARGO GAGAL (TAHAP ${replayJob.replayRejectStage})`, `${replayJob.awb} akan berhenti di Tahap ${replayJob.replayRejectStage} lalu kembali ke truk.`, 'fa-film', true);
+    renderLiveQueueHud();
+    if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+    return replayJob;
+}
+
+function jumpReplayToReturnPhase(jobId) {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job || !job.replayReturnFlow || job.returnInProgress || job.returnedToTruck) return;
+    const rejSt = Number(job.replayRejectStage || 4);
+    const isScaleSrc = rejSt >= 5;
+    if (job.cargoRig && job.cargoRig.group) {
+        job.cargoRig.group.visible = true;
+        if (isScaleSrc) {
+            const startX = rejSt >= 6 ? 45.0 : 35.0;
+            job.cargoRig.group.position.set(startX, 0.65, 8.0);
+            job.cargoRig.palWoodGroup.visible = false;
+            job.cargoRig.palUldGroup.visible = true;
+        } else {
+            job.cargoRig.group.position.set(24.5, 1.05, -12.0);
+            job.cargoRig.palWoodGroup.visible = true;
+            job.cargoRig.palUldGroup.visible = false;
+            job.cargoRig.cBox1.material = MAT.cardboardBoxSuspect;
+            job.cargoRig.cTag.material.color.setHex(0xEF4444);
+        }
+    }
+    if (isScaleSrc) {
+        updateScaleDisplayTexture(Number(job.actualWeightKg || job.weight), job.maxWeight, 'OVERWEIGHT');
+    }
+    playSound('alert');
+    addSimLog(`⏩ [LOMPAT REPLAY → BAY 04] Mempercepat ${job.awb} ke titik penolakan Tahap ${rejSt} → masuk Ruang Karantina 3B → retur ke truk Bay 04.`, true);
+    initiateCargoReturnToTruck(job, {
+        originStage: rejSt,
+        source: isScaleSrc ? 'SCALE' : 'QUARANTINE',
+        rejectReason: job.rejectionReason,
+        startPos: isScaleSrc ? { x: (rejSt >= 6 ? 45.0 : 35.0), y: 0.65, z: 8.0 } : undefined
+    });
+    if (typeof setCameraView === 'function') setCameraView(isScaleSrc ? 'follow' : 'quarantine');
+    if (isFocusedJob(job)) {
+        updateStepperUI(rejSt, rejSt);
+        renderAgentPanelForJob(job);
+    }
+    renderLiveQueueHud();
+    if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+}
+
+function isFocusedJob(job) {
+    return Boolean(job && getFocusedJob()?.id === job.id);
+}
+
+function restartReturnReplay(jobId) {
+    const idx = liveJobs.findIndex(j => j.id === jobId);
+    if (idx < 0) return;
+    const oldJob = liveJobs[idx];
+    const rawRow = oldJob._rawDbRow;
+    if (typeof redAlarmStrobe !== 'undefined' && redAlarmStrobe) redAlarmStrobe.intensity = 0;
+    [1, 2, 3, 4].forEach(b => {
+        if (bayTruckBusy[b] === oldJob.id) bayTruckBusy[b] = null;
+    });
+    disposeJobRigs(oldJob);
+    liveJobs.splice(idx, 1);
+    if (rawRow) {
+        startReturnedCargoReplay(rawRow);
+    }
+    renderLiveQueueHud();
+}
+
+async function promptAndTriggerOverloadReturn(jobId) {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job || job.returnInProgress || job.returnedToTruck || job._actionLock) return;
+    const grossKg = Number(job.actualWeightKg || job.weight) + 75.0;
+    const rejectStage = Number(job.dbStage >= 6 || job.phase >= 6 ? 6 : 6);
+    const wasPaused = isSimPaused;
+    const swRes = await Swal.fire({
+        title: 'Tolak (Overload) & Kembalikan ke Truk?',
+        width: '520px',
+        html: `
+            <div class="text-xs text-left space-y-3 mt-1">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+                    <div class="font-extrabold text-rose-700">⚖️ Kelebihan Muatan di Tahap ${rejectStage} (${agentEsc(job.awb)})</div>
+                    <div>Gross ULD <strong>${grossKg.toFixed(1)} kg</strong> melebihi batas kontainer (${job.maxWeight} kg). Kargo akan diarahkan ke <strong>Ruang Karantina 3B</strong> lalu keluar ke <strong>Reject Return Bay 04</strong> dan masuk ke truk <strong>${agentEsc(job.truckPlate)}</strong>.</div>
+                </div>
+                <div>
+                    <label for="live-over-reason" class="block font-bold text-[#0F2942] mb-1">Alasan Penolakan <span class="text-rose-500">*</span></label>
+                    <select id="live-over-reason" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="Kelebihan Muatan (Overload ULD melebihi batas 1.588 kg)">Kelebihan Muatan (Overload ULD melebihi batas kontainer)</option>
+                        <option value="Selisih Berat Aktual & Manifes Tidak Layak Muat Pesawat">Selisih Berat Aktual &amp; Manifes Tidak Layak Muat Pesawat</option>
+                        <option value="Dimensi / Volume Kargo Melebihi Kontur ULD Pesawat">Dimensi / Volume Kargo Melebihi Kontur ULD Pesawat</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="live-over-note" class="block font-bold text-[#0F2942] mb-1">Catatan Loadmaster (Opsional)</label>
+                    <input type="text" id="live-over-note" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-slate-800" placeholder="Misal: Kargo tidak dimuat AKE dan dikembalikan ke armada pengirim">
+                </div>
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#be123c',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: '🚛 Ya, Kembalikan ke Truk (Bay 04)',
+        cancelButtonText: 'Batal',
+        background: '#ffffff',
+        color: '#0F2942',
+        customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' },
+        preConfirm: () => ({
+            rejectReason: document.getElementById('live-over-reason')?.value || 'Kelebihan muatan ULD',
+            rejectNote: (document.getElementById('live-over-note')?.value || '').trim()
+        })
+    });
+    if (swRes.isConfirmed && swRes.value) {
+        if (wasPaused && typeof togglePauseSimulation === 'function') isSimPaused = false;
+        await triggerOverloadReturnAction(jobId, rejectStage, swRes.value.rejectReason, swRes.value.rejectNote);
+    }
+}
+
+async function triggerOverloadReturnAction(jobId, rejectStage = 6, rejectReason = '', rejectNote = '') {
+    const job = liveJobs.find(j => j.id === jobId);
+    if (!job || job.returnInProgress || job.returnedToTruck || job._actionLock) return;
+    const stg = Number(rejectStage >= 6 ? 6 : 5);
+    job._actionLock = true;
+    try {
+        focusJobById(job.id);
+        if (!job.replayOnly && job.cargoId && !String(job.cargoId).startsWith('CRG-DEMO')) {
+            try { await job._syncPromise; } catch (e) {}
+            const resp = await fetch('api/simulate.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    cargo_id: job.cargoId,
+                    stage: stg,
+                    action: 'advance',
+                    avsec_decision: 'RETURN_TO_TRUCK',
+                    load_decision: 'RETURN_TO_TRUCK',
+                    actual_weight: job.actualWeightKg || job.weight,
+                    reject_reason: rejectReason || 'Kelebihan muatan ULD melebihi batas aman kontainer',
+                    reject_note: rejectNote || undefined
+                })
+            });
+            const res = await resp.json();
+            if (res.cargo) {
+                job.dbStage = Number(res.cargo.current_stage || stg);
+                job.dbStatus = res.cargo.status || 'RETURNED_TO_TRUCK';
+            }
+            if (!res.success && !res.already_returned) {
+                addSimLog(`⚠ [LOADMASTER API] ${res.message || 'Gagal memperbarui status retur di server.'}`, true);
+            }
+            try {
+                if (liveChannel) {
+                    liveChannel.postMessage({ type: 'DB_STAGE_UPDATED', cargo_id: job.cargoId, stage: job.dbStage, status: job.dbStatus });
+                }
+                localStorage.setItem('aircargo_db_updated', String(Date.now()));
+            } catch (e) {}
+        }
+
+        initiateCargoReturnToTruck(job, {
+            originStage: Number(job.dbStage >= 5 ? job.dbStage : stg),
+            source: 'SCALE',
+            rejectReason,
+            startPos: job.returnStartPos || undefined
+        });
+        const reasonTag = rejectReason ? ` · ${rejectReason}` : '';
+        addSimLog(`🚛 [RETUR TAHAP ${job.returnOriginStage}] ${job.awb} (${job.truckPlate}) ditolak${reasonTag} — menuju Ruang Karantina 3B → Bay 04!`, true);
+        showMilestone('RETUR KE KARANTINA 3B → BAY 04', `${job.awb} tidak layak muat: diarahkan ke Karantina 3B lalu kembali ke ${job.truckPlate}`, 'fa-truck-ramp-box', true);
+        syncFocusedCargoData(job);
+        renderAgentPanelForJob(job);
+        renderLiveQueueHud();
+        if (typeof updateTimelineHUD === 'function') updateTimelineHUD();
+    } catch (err) {
+        console.warn('Overload return err:', err);
+        addSimLog(`⚠ [RETUR ERROR] ${err.message}`, true);
+    } finally {
+        job._actionLock = false;
     }
 }
 
@@ -11063,23 +12614,7 @@ async function triggerQuarantineAction(jobId, decision, rejectReason = '', rejec
         }
 
         if (isReturn) {
-            job.quarantined = false;
-            job.finished = false;
-            job.returnInProgress = true;
-            job.returnStep = 'WAIT_GATE_AND_BAY';
-            job.truckReturnProgress = 0;
-            job.progress = 0;
-            job.phase = 7;
-            job.bay = 4;
-            job.dockSlot = 'BAY-04 (REJECT)';
-            job.xrayResult = 'SUSPECT';
-            job.dbStatus = 'RETURNED_TO_TRUCK';
-            job.truckState = 'DOCKED';
-            if (job.truckRig) {
-                job.truckRig.group.visible = false;
-                job.truckRig.tDoorL.rotation.y = 0;
-                job.truckRig.tDoorR.rotation.y = 0;
-            }
+            initiateCargoReturnToTruck(job, { originStage: 4, source: 'QUARANTINE', rejectReason });
             if (typeof setCameraView === 'function') setCameraView('quarantine');
             const reasonTag = rejectReason ? ` · Alasan: ${rejectReason}` : '';
             addSimLog(`🚨 [REJECT RETURN] Kargo ${job.awb} (${job.truckPlate}) ditolak AVSEC${reasonTag} — memanggil armada ke Reject Return Bay 04!`, true);
@@ -11172,6 +12707,7 @@ function resetLiveSimulation(fullReset = true) {
     bayTruckBusy[1] = null;
     bayTruckBusy[2] = null;
     bayTruckBusy[3] = null;
+    bayTruckBusy[4] = null;
     focusedJobId = null;
     if (fullReset && typeof resetAircraftForNextFlight === 'function') {
         resetAircraftForNextFlight(true);
@@ -11267,6 +12803,8 @@ function setCameraView(mode) {
 
     if (mode === 'iso') {
         smoothCam(-38, 32, -45, 12, 3, -2);
+    } else if (mode === 'quarantine') {
+        smoothCam(19.0, 2.60, -8.5, 25.0, 1.15, -12.0);
     } else if (mode === 'dock') {
         const camX = Math.min(-18.0, activeBayX - 14.0);
         const lookX = (activeBayX - 5.0) * 0.55;
@@ -11278,7 +12816,7 @@ function setCameraView(mode) {
     } else if (mode === 'scale') {
         smoothCam(20, 12, -6, 35, 2, 8);
     } else if (mode === 'plane') {
-        smoothCam(54, 21, -7, 74, 4.5, 9);
+        smoothCam(41, 17.5, -24, 74, 5.2, 14);
     } else if (mode === 'flight') {
         isCamTransitioning = false;
     } else if (mode === 'toc') {
@@ -11404,11 +12942,20 @@ function hydrateAircraftHoldFromServer(holdState, isInitialHydration = false) {
     if (!holdState || !Array.isArray(holdState.slots) || !planeStowedMeshGroup) return;
 
     const flightChanged = (activeAircraftFlightId !== null && activeAircraftFlightId !== holdState.flight_id);
-    const holdClearedInDb = (holdState.slots.length === 0 && planeLoadedItems.some(it => !!it.cargoId));
+    const serverSlotNos = new Set(holdState.slots.map(s => Number(s.slot_no || 0)));
+    const serverCargoIds = new Set(holdState.slots.map(s => s.cargo_id).filter(Boolean));
+    const settledItemsCount = planeLoadedItems.filter(it => it && it.slideProgress >= 1.0).length;
+    const holdClearedInDb = (holdState.slots.length === 0 && planeLoadedItems.some(it => it && !!it.cargoId && it.slideProgress >= 1.0));
+    const holdRemovedInDb = (settledItemsCount > holdState.slots.length) || planeLoadedItems.some((it, idx) => {
+        if (!it || it.slideProgress < 1.0) return false;
+        if (it.cargoId && !serverCargoIds.has(it.cargoId)) return true;
+        if (it.cargoId && !serverSlotNos.has(idx + 1)) return true;
+        return false;
+    });
     activeAircraftFlightId = holdState.flight_id || null;
     activeAircraftFlightNum = holdState.flight_number || 'GA-777F';
 
-    if (flightChanged || holdClearedInDb) {
+    if (flightChanged || holdClearedInDb || holdRemovedInDb) {
         planeLoadedItems = [];
         while (planeStowedMeshGroup.children.length > 0) {
             planeStowedMeshGroup.remove(planeStowedMeshGroup.children[0]);
@@ -11965,6 +13512,10 @@ function jumpToProcessStep(stepNum) {
     job.phase = step;
     job.progress = 0;
     job.finished = false;
+    if (job.replayOnly) {
+        job.avsecApplied = true;
+        job.loadmasterApplied = true;
+    }
     const bayX = BAY_X_COORDS[job.bay] ?? -5.0;
 
     if (step === 1) {
@@ -12054,11 +13605,16 @@ function updateTimelineHUD() {
         `Tahap 3: X-Ray AVSEC Line ${fj.bay}`,
         fj.xrayResult === 'SUSPECT' ? 'Tahap 3B: Isolasi Karantina' : 'Tahap 4: Storage & Build-up ULD',
         'Tahap 5: Penimbangan Smart Scale 15T',
-        'Tahap 6: Elevasi High-Loader & Muat 777F'
+        'Tahap 6: Elevasi High-Loader & Muat 777F',
+        fj.returnSource === 'SCALE'
+            ? `Retur Tahap ${fj.returnOriginStage || 6} → Karantina 3B → Bay 04`
+            : 'Retur Karantina 3B → Truk Bay 04'
     ];
 
     if (scrubStage) {
-        if (isJobFollowMode(fj) && fj.waitingForDbStage !== null) {
+        if (fj.overloadHold) {
+            scrubStage.textContent = '⛔ Overload ULD — Klik Kembalikan ke Truk';
+        } else if (isJobFollowMode(fj) && fj.waitingForDbStage !== null) {
             scrubStage.textContent = `⏸ ${getJobFollowCheckpoint(fj).holdLabel}`;
         } else {
             scrubStage.textContent = stageNames[phase] || 'Proses Terminal';
@@ -12067,7 +13623,9 @@ function updateTimelineHUD() {
 
     const basePct = ((Math.max(1, phase) - 1) / 6) * 100;
     const stepPct = (Math.min(1.0, prog) / 6) * 100;
-    const totalPct = fj.finished ? 100 : Math.min(100, Math.round(basePct + stepPct));
+    const totalPct = (phase === 7)
+        ? getReturnPhasePct(fj)
+        : (fj.finished ? 100 : Math.min(100, Math.round(basePct + stepPct)));
 
     if (progressFill) progressFill.style.width = totalPct + '%';
     if (scrubPct) scrubPct.textContent = totalPct + '%';
@@ -12371,8 +13929,8 @@ function animate() {
         }
     }
 
-    // Putar Roller Konveyor saat ada kargo sedang bergerak di atasnya
-    const anyCargoOnConveyor = !isSimPaused && liveJobs.some(j => !j.finished && j.phase >= 2 && j.phase <= 6);
+    // Putar Roller Konveyor saat ada kargo sedang bergerak di atasnya (termasuk alur retur Karantina 3B -> Bay 04)
+    const anyCargoOnConveyor = !isSimPaused && liveJobs.some(j => !j.finished && ((j.phase >= 2 && j.phase <= 6) || (j.phase === 7 && j.returnStep === 'CARGO_RETURN')));
     if (anyCargoOnConveyor) {
         animatedRollers.forEach(r => {
             if (r.axis === 'x') {
@@ -12412,6 +13970,27 @@ function animate() {
         planeAviationLights.strobeWingL.material.color.setHex(strobeColor);
         planeAviationLights.strobeWingR.material.color.setHex(strobeColor);
         if (planeAviationLights.strobeTail) planeAviationLights.strobeTail.material.color.setHex(strobeColor);
+    }
+
+    // Animasi Radar ATC, Beacon Menara, Rabbit Approach Strobes & Mobil Patroli Apron
+    if (airportAtcRadarDish) {
+        airportAtcRadarDish.rotation.y += dt * 1.4;
+    }
+    if (airportAtcBeaconMesh) {
+        const atcOn = Math.sin(elapsedSec * 4.2) > 0.1;
+        airportAtcBeaconMesh.material.color.setHex(atcOn ? 0xFF2222 : 0x550000);
+    }
+    if (airportApproachStrobes.length) {
+        const activeStep = Math.floor((elapsedSec * 10) % 7);
+        airportApproachStrobes.forEach(s => {
+            s.mat.color.setHex((s.idx === activeStep) ? 0xFFFFFF : 0x38BDF8);
+        });
+    }
+    if (airportFollowMeCar) {
+        const fmZ = Math.sin(elapsedSec * 0.28) * 52.0;
+        const fmDir = Math.cos(elapsedSec * 0.28) >= 0 ? 0 : Math.PI;
+        airportFollowMeCar.position.set(126, 0, fmZ);
+        airportFollowMeCar.rotation.y = fmDir;
     }
 
     // Kibaran Bendera Realistis di Gerbang Utama (Wind Flutter Animation - Dual Sided)
@@ -12657,7 +14236,7 @@ function updateGateBoomByTruckZ(zPos, inForwardStage) {
     }
 }
 
-function updateTruckDeparture(job, dt) {
+function updateTruckDeparture(job, dt, isFocused = false) {
     if (!job || job.truckState !== 'DEPARTING' || !job.truckRig) return;
     const rig = job.truckRig;
     const bayX = BAY_X_COORDS[job.bay] ?? -5.0;
@@ -12683,6 +14262,12 @@ function updateTruckDeparture(job, dt) {
     rig.group.position.set(cand.x, 0, cand.z);
     rig.group.rotation.y = lerpAngleRad(rig.group.rotation.y, Math.atan2(cand.dx, cand.dz), Math.min(1, dt * 8));
     rig.wheels.forEach(w => { w.rotation.x += dt * 8.0; });
+
+    // Ikuti Kargo: jika truk mengangkut kargo retur (Phase 7), ikuti pergerakan truk keluar gerbang bandara!
+    if (job.phase === 7 && isFocused && simCameraMode === 'follow' && !isUserInteracting) {
+        camera.position.lerp(new THREE.Vector3(cand.x + 11.5, 6.2, cand.z + 12.5), dt * 3.0);
+        controls.target.lerp(new THREE.Vector3(cand.x, 1.8, cand.z - 2.5), dt * 3.0);
+    }
 
     // Bebaskan bay dermaga segera setelah truk keluar melewati Z = -48.5
     if (cand.z < -48.5 && bayTruckBusy[job.bay] === job.id) {
@@ -12971,6 +14556,34 @@ function driveTruckApproachStep(job, targetBayNum, dt, isFocused, progressKey = 
     return false;
 }
 
+/**
+ * Mengarahkan kamera Ikuti Kargo agar masuk ke dalam Ruang Karantina 3B (tanpa terhalang atap/dinding),
+ * lalu menyusuri jalur Reject Bay 04 hingga masuk ke bak truk terbuka di sisi apron utara.
+ */
+function updateQuarantineAndBay04FollowCamera(curX, curZ, dt) {
+    if (curZ >= -16.5 && curZ <= -7.5 && curX >= 6.0 && curX < 14.6) {
+        // Mendekati & masuk melalui Portal Barat Ruang Karantina 3B (X = 14.0, Z = -12.0)
+        camera.position.lerp(new THREE.Vector3(curX - 3.6, 2.40, -10.5), dt * 4.2);
+        controls.target.lerp(new THREE.Vector3(Math.min(24.5, curX + 4.0), 1.15, -12.0), dt * 4.2);
+    } else if (curZ >= -16.5 && curZ <= -7.5 && curX >= 14.6) {
+        // Benar-benar berada DI DALAM Ruang Karantina 3B (X:14..30, Y<4.0, Z:-17..-7)
+        const camInX = Math.max(15.2, Math.min(27.2, curX - 3.4));
+        camera.position.lerp(new THREE.Vector3(camInX, 2.60, -8.6), dt * 4.5);
+        controls.target.lerp(new THREE.Vector3(Math.min(27.2, curX + 1.0), 1.15, -12.0), dt * 4.5);
+    } else if (curZ < -16.5 && curZ >= -33.2) {
+        // Keluar Portal Utara Karantina menuju pintu Reject Bay 04 di dalam gedung gudang
+        camera.position.lerp(new THREE.Vector3(24.0, 2.95, curZ + 5.2), dt * 3.8);
+        controls.target.lerp(new THREE.Vector3(27.5, 1.15, curZ - 3.5), dt * 3.8);
+    } else if (curZ < -33.2) {
+        // Melewati pintu dermaga Bay 04 langsung ke dalam bak truk pengangkut di sisi apron
+        camera.position.lerp(new THREE.Vector3(20.5, 4.6, -49.5), dt * 3.8);
+        controls.target.lerp(new THREE.Vector3(27.5, 1.5, -40.5), dt * 3.8);
+    } else {
+        camera.position.lerp(new THREE.Vector3(curX - 7.5, 7.2, curZ + 8.5), dt * 3.0);
+        controls.target.lerp(new THREE.Vector3(curX, 1.4, curZ), dt * 3.0);
+    }
+}
+
 function updateSingleJobTick(job, dt, focusedId) {
     if (!job || job.finished) return;
     const bayNum = job.bay;
@@ -12979,8 +14592,8 @@ function updateSingleJobTick(job, dt, focusedId) {
     const cRig = job.cargoRig;
     const isFocused = (job.id === focusedId);
 
-    if (job.truckState === 'DEPARTING') {
-        updateTruckDeparture(job, dt);
+    if (job.truckState === 'DEPARTING' && job.phase !== 7) {
+        updateTruckDeparture(job, dt, isFocused);
     }
 
     // ─── FASE 1: TRUK MASUK JALUR KEDATANGAN (-5.5) -> MANUVER YARD -> MUNDUR KE DERMAGA
@@ -13157,6 +14770,9 @@ function updateSingleJobTick(job, dt, focusedId) {
             }
         } else {
             job.waitingForDbStage = null;
+            if (job.replayOnly) {
+                job.avsecApplied = true;
+            }
             if (followMode3 && cp3.maxPhase >= 4) {
                 job.avsecApplied = true;
             }
@@ -13242,11 +14858,25 @@ function updateSingleJobTick(job, dt, focusedId) {
             cRig.group.position.set(curX, curY, curZ);
 
             if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
-                camera.position.lerp(new THREE.Vector3(curX - 7.0, 7.5, -3.0), dt * 2.8);
-                controls.target.lerp(new THREE.Vector3(curX, 1.8, -12.0), dt * 2.8);
+                updateQuarantineAndBay04FollowCamera(curX, curZ, dt);
             }
 
             if (job.progress >= 1.0) {
+                if (job.replayReturnFlow) {
+                    addSimLog(`⛔ [REPLAY TAHAP 4] ${job.awb} ditolak di AVSEC Zone 3B — langsung memobilisasi barang kembali ke truk Bay 04!`, true);
+                    showMilestone('REPLAY PENOLAKAN TAHAP 4', `${job.awb} ditolak AVSEC → memanggil truk & kembali ke Bay 04.`, 'fa-triangle-exclamation', true);
+                    initiateCargoReturnToTruck(job, {
+                        originStage: 4,
+                        source: 'QUARANTINE',
+                        rejectReason: job.rejectionReason
+                    });
+                    if (isFocused) {
+                        updateStepperUI(4, 4);
+                        renderAgentPanelForJob(job);
+                    }
+                    renderLiveQueueHud();
+                    return;
+                }
                 const holdIdx = liveJobs.filter(j => j.quarantined && j.id !== job.id).length;
                 const holdOffZ = ((holdIdx % 3) - 1) * 0.72;
                 cRig.group.position.set(WAYPOINTS.cargoQuarantineTable.x, WAYPOINTS.cargoQuarantineTable.y, WAYPOINTS.cargoQuarantineTable.z + holdOffZ);
@@ -13325,7 +14955,7 @@ function updateSingleJobTick(job, dt, focusedId) {
                     }
                     return;
                 }
-                const scaleBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 5);
+                const scaleBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 5 && !o.overloadHold);
                 if (!scaleBusy) {
                     job.waitingForDbStage = null;
                     job.releasingFromQuarantine = false;
@@ -13380,9 +15010,11 @@ function updateSingleJobTick(job, dt, focusedId) {
 
         const targetWt = job.actualWeightKg || job.weight;
         const curX = THREE.MathUtils.lerp(0.0, 35.0, easeInOutQuad(Math.min(1.0, job.progress)));
-        cRig.group.position.set(curX, 0.65, 8.0);
+        if (!job.overloadHold) {
+            cRig.group.position.set(curX, 0.65, 8.0);
+        }
 
-        if (curX > 18.0 && !job._scaleFollowPassLogged) {
+        if (curX > 18.0 && !job._scaleFollowPassLogged && !job._overloadHandled) {
             const countT = (curX - 18.0) / 17.0;
             const dynamicKg = THREE.MathUtils.lerp(0, targetWt, Math.min(1.0, countT * 1.25));
             updateScaleDisplayTexture(dynamicKg, job.maxWeight, 'WEIGHING');
@@ -13399,25 +15031,38 @@ function updateSingleJobTick(job, dt, focusedId) {
 
         if (job.progress >= 0.999) {
             const grossUld = targetWt + 75.0;
-            const isOverweight = !!job.overloadRejected || (grossUld > job.maxWeight);
+            // Penolakan Overload dipusatkan pada Tahap 6 (Build-Up ULD); Tahap 5 hanya menghentikan replay warisan jika explicitly tagged Stage 5.
+            const isReplayRejectAt5 = Boolean(job.replayReturnFlow && Number(job.replayRejectStage || 0) === 5);
+            const isReplayProceedTo6 = Boolean(job.replayReturnFlow && Number(job.replayRejectStage || 0) >= 6);
+            const isOverweightStage5Audit = (grossUld > job.maxWeight);
 
-            if (isOverweight) {
+            if (isReplayRejectAt5) {
                 job.overloadRejected = true;
-                job.finished = true;
-                updateScaleDisplayTexture(targetWt, job.maxWeight, 'OVERWEIGHT');
-                playSound('alert');
-                addSimLog(`⛔ [AI LOADMASTER REJECT] ${job.awb}: Gross ${grossUld.toFixed(1)} kg melampaui batas ULD ${job.maxWeight} kg!`, true);
-                if (isFocused) updateStepperUI(5, 5);
-                showMilestone('OVERLOAD REJECTED', `${job.awb} ditolak ULD AKE (${grossUld.toFixed(1)} kg).`, 'fa-weight-scale', true);
-                renderLiveQueueHud();
-                tryDispatchFromQueue();
+                job.progress = 0.999;
+                if (!job._overloadHandled) {
+                    job._overloadHandled = true;
+                    updateScaleDisplayTexture(targetWt, job.maxWeight, isOverweightStage5Audit ? 'OVERWEIGHT' : 'REJECTED');
+                    playSound('alert');
+                    addSimLog(`⛔ [REPLAY TAHAP 5] ${job.awb}: Gross ${grossUld.toFixed(1)} kg ditolak di Smart Scale → Karantina 3B → Bay 04!`, true);
+                    if (isFocused) updateStepperUI(5, 5);
+                    showMilestone('REPLAY PENOLAKAN TAHAP 5', `${job.awb} menuju Ruang Karantina 3B → kembali ke truk Bay 04.`, 'fa-weight-scale', true);
+                    initiateCargoReturnToTruck(job, {
+                        originStage: 5,
+                        source: 'SCALE',
+                        rejectReason: job.rejectionReason,
+                        startPos: { x: 35.0, y: 0.65, z: 8.0 }
+                    });
+                    if (isFocused) renderAgentPanelForJob(job);
+                    renderLiveQueueHud();
+                }
+                return;
             } else if (followMode5 && cp5.maxPhase < 6) {
                 job.progress = 0.999;
                 cRig.group.position.set(35.0, 0.65, 8.0);
                 job.waitingForDbStage = 6;
                 if (!job._scaleFollowPassLogged) {
                     job._scaleFollowPassLogged = true;
-                    updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
+                    updateScaleDisplayTexture(targetWt, job.maxWeight, isOverweightStage5Audit ? 'OVERWEIGHT' : 'PASS');
                     if (isFocused) {
                         const tScale = document.getElementById('telemetry-scale');
                         if (tScale) tScale.textContent = targetWt.toFixed(1) + ' kg';
@@ -13434,21 +15079,23 @@ function updateSingleJobTick(job, dt, focusedId) {
                 }
                 if (job._loggedHoldKey !== 'HOLD_S6') {
                     job._loggedHoldKey = 'HOLD_S6';
-                    addSimLog(`⏳ [FOLLOW STAGE] ${job.awb}: Smart Scale ${targetWt.toFixed(1)} kg PASS — menunggu klik Tahap 6 (Build-Up ULD & Load Plan).`);
+                    addSimLog(`⏳ [FOLLOW STAGE] ${job.awb}: Smart Scale ${targetWt.toFixed(1)} kg tercatat — menunggu klik Tahap 6 (Build-Up ULD & Load Plan).`);
                 }
                 if (isFocused) {
                     updateStepperUI(5);
                     const stEl = document.getElementById('hud-stage-name');
-                    if (stEl) stEl.innerHTML = `TAHAP 6 STANDBY: SCALE ${targetWt.toFixed(1)} KG PASS <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 6</span>`;
+                    if (stEl) stEl.innerHTML = `TAHAP 6 STANDBY: SCALE ${targetWt.toFixed(1)} KG <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">TUNGGU TAHAP 6</span>`;
                 }
                 return;
             } else {
                 const loaderBusy = liveJobs.some(o => o.id !== job.id && !o.finished && o.phase === 6);
                 const planeAccepting = (planeFlightState === 'LOADING' && planeLoadedItems.length < PLANE_MAX_SLOTS);
-                if (!loaderBusy && planeAccepting) {
+                const willRejectAtStage6 = isReplayProceedTo6 || isOverweightStage5Audit || !!job.overloadRejected;
+                const canEnterPhase6 = !loaderBusy && (planeAccepting || willRejectAtStage6);
+                if (canEnterPhase6) {
                     job.waitingForDbStage = null;
-                    updateScaleDisplayTexture(targetWt, job.maxWeight, 'PASS');
-                    playSound('pass');
+                    updateScaleDisplayTexture(targetWt, job.maxWeight, isOverweightStage5Audit ? 'OVERWEIGHT' : 'PASS');
+                    playSound(isOverweightStage5Audit ? 'beep' : 'pass');
                     airsideShutter.position.y = 5.2;
                     if (hlElevatorGroup) hlElevatorGroup.position.y = 0.55;
                     if (updateHighLoaderScissors) updateHighLoaderScissors(0.55);
@@ -13460,13 +15107,15 @@ function updateSingleJobTick(job, dt, focusedId) {
                         job._heaPaymentAlerted = true;
                         addSimLog(`💳 [NOTIFIKASI PEMBAYARAN HEA] ${job.awb} (${job.truckPlate}): Heavy Cargo (${Number(job.volumeCbm || 0).toFixed(2)} m³ / ${targetWt.toFixed(1)} kg) — Tambahan biaya ${heaAmtStr}.`, true);
                     }
-                    addSimLog(`✅ [AI LOADMASTER PASS] ${job.awb}: ${targetWt} kg OK${job.isHea ? ` · HEA Surcharge ${heaAmtStr}` : ''}. Memasuki High-Loader ke Boeing 777F!`);
+                    addSimLog(isOverweightStage5Audit
+                        ? `⚖️ [SMART SCALE] ${job.awb}: Berat ${targetWt} kg tercatat (Gross ${grossUld.toFixed(1)} kg) → diteruskan ke Evaluasi Loadmaster Tahap 6.`
+                        : `✅ [SMART SCALE PASS] ${job.awb}: ${targetWt} kg OK${job.isHea ? ` · HEA Surcharge ${heaAmtStr}` : ''}. Memasuki Build-Up ULD & High-Loader (Tahap 6)!`);
                     if (isFocused) {
                         updateStepperUI(6);
                         renderAgentPanelForJob(job);
-                        if (job.isHea) {
+                        if (job.isHea && !isOverweightStage5Audit) {
                             showMilestone('LOADMASTER PASS · TAMBAHAN PEMBAYARAN HEA', `${job.awb} berstatus Heavy Cargo (Vol ${Number(job.volumeCbm || 0).toFixed(2)} m³) → Tambahan biaya ${heaAmtStr}`, 'fa-credit-card', true);
-                        } else {
+                        } else if (!isOverweightStage5Audit) {
                             showMilestone('AI LOADMASTER PASS', `${job.awb} siap dimuat via High-Loader!`);
                         }
                     }
@@ -13504,6 +15153,50 @@ function updateSingleJobTick(job, dt, focusedId) {
         if (job.progress < 0.28) {
             const subT = job.progress / 0.28;
             cRig.group.position.x = THREE.MathUtils.lerp(35.0, 63.0, easeInOutQuad(subT));
+            const targetWt6 = Number(job.actualWeightKg || job.weight);
+            const grossUld6 = targetWt6 + 75.0;
+            const isReplayReject6 = Boolean(job.replayReturnFlow && Number(job.replayRejectStage || 0) >= 6);
+            const isDbAlreadyCleared6 = (job.dbStatus === 'ALLOCATED' || job.dbStatus === 'LOADED');
+            const isOverload6 = isReplayReject6 || (!job.replayOnly && !isDbAlreadyCleared6 && ((grossUld6 > job.maxWeight) || !!job.overloadRejected || Boolean(job.loadmasterResult && job.loadmasterResult.uld_overload)));
+
+            if (isOverload6 && job.progress >= 0.16 && !job._overloadHandled) {
+                job._overloadHandled = true;
+                job.overloadRejected = true;
+                const stopX = cRig.group.position.x;
+                cRig.group.position.set(stopX, 0.65, 8.0);
+                updateScaleDisplayTexture(targetWt6, job.maxWeight, grossUld6 > job.maxWeight ? 'OVERWEIGHT' : 'REJECTED');
+                playSound('alert');
+                if (isFocused) updateStepperUI(6, 6);
+
+                if (job.replayReturnFlow) {
+                    addSimLog(`⛔ [REPLAY TAHAP 6 · BUILD-UP ULD REJECT] ${job.awb} ditolak Loadmaster — dialihkan masuk Ruang Karantina 3B → truk Bay 04!`, true);
+                    showMilestone('REPLAY PENOLAKAN TAHAP 6', `${job.awb} ditolak di Build-Up ULD → masuk Ruang Karantina 3B → kembali ke Bay 04.`, 'fa-boxes-packing', true);
+                    initiateCargoReturnToTruck(job, {
+                        originStage: 6,
+                        source: 'SCALE',
+                        rejectReason: job.rejectionReason,
+                        startPos: { x: stopX, y: 0.65, z: 8.0 }
+                    });
+                    if (isFocused) renderAgentPanelForJob(job);
+                    renderLiveQueueHud();
+                } else if (!followMode6 && !job.replayOnly) {
+                    triggerOverloadReturnAction(job.id, 6, `Kelebihan muatan ULD AKE pada Build-Up Tahap 6 (${grossUld6.toFixed(1)} kg > ${job.maxWeight} kg)`);
+                } else {
+                    const holdIdx = liveJobs.filter(j => j.overloadHold && j.id !== job.id).length;
+                    const holdOffZ = 11.4 + ((holdIdx % 3) * 1.35);
+                    cRig.group.position.set(stopX, 0.65, holdOffZ);
+                    cRig.cTag.material.color.setHex(0xEF4444);
+                    job.returnStartPos = { x: stopX, y: 0.65, z: holdOffZ };
+                    job.overloadHold = true;
+                    job.finished = true;
+                    addSimLog(`⛔ [OVERLOAD TAHAP 6] ${job.awb} melebihi kapasitas ULD (${grossUld6.toFixed(1)} kg > ${job.maxWeight} kg) — siap dikembalikan via Karantina 3B → Bay 04.`, true);
+                    showMilestone('OVERLOAD TAHAP 6 REJECTED', `${job.awb} melebihi kapasitas ULD (${grossUld6.toFixed(1)} kg) — klik Kembalikan ke Truk.`, 'fa-weight-scale', true);
+                    if (isFocused) renderAgentPanelForJob(job);
+                    renderLiveQueueHud();
+                    tryDispatchFromQueue();
+                }
+                return;
+            }
             if (planeCargoDoorHatch) {
                 planeCargoDoorHatch.rotation.z = THREE.MathUtils.lerp(planeCargoDoorHatch.rotation.z, -Math.PI * 0.42, Math.min(1, dt * 6.0));
                 if (tDoor) {
@@ -13619,7 +15312,8 @@ function updateSingleJobTick(job, dt, focusedId) {
                 if (isFocused) renderAgentPanelForJob(job);
             }
         } else if (job.returnStep === 'TRUCK_APPROACH') {
-            const arrivedBay4 = driveTruckApproachStep(job, 4, dt, isFocused, 'truckReturnProgress', 'RETUR 3B', 0.055);
+            const retTag = (job.returnSource === 'SCALE') ? `RETUR TAHAP ${job.returnOriginStage || 5}` : 'RETUR 3B';
+            const arrivedBay4 = driveTruckApproachStep(job, 4, dt, isFocused, 'truckReturnProgress', retTag, 0.055);
             if (arrivedBay4) {
                 job.truckState = 'DOCKED';
                 job.returnStep = 'CARGO_RETURN';
@@ -13629,9 +15323,22 @@ function updateSingleJobTick(job, dt, focusedId) {
                 if (isFocused) renderAgentPanelForJob(job);
             }
         } else if (job.returnStep === 'CARGO_RETURN') {
+            const isScaleReturn = (job.returnSource === 'SCALE');
+            const returnSpeed = isScaleReturn ? 0.036 : 0.082;
+            job.progress = Math.min(1.0, job.progress + dt * returnSpeed);
+            const t = job.progress;
+
             if (isFocused) {
                 const stEl = document.getElementById('hud-stage-name');
-                if (stEl) stEl.innerHTML = 'RETUR KARANTINA 3B → BAY 04 <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">REJECT CONVEYOR</span>';
+                if (stEl) {
+                    if (isScaleReturn) {
+                        stEl.innerHTML = (t >= 0.48 && t <= 0.76)
+                            ? `KARANTINA 3B · PENOLAKAN TAHAP ${job.returnOriginStage || 6} <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">ISOLASI &amp; BA RETUR</span>`
+                            : `RETUR TAHAP ${job.returnOriginStage || 6} → KARANTINA 3B → BAY 04 <span class="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-extrabold">REJECT CONVEYOR</span>`;
+                    } else {
+                        stEl.innerHTML = 'RETUR KARANTINA 3B → BAY 04 <span class="text-[8px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-extrabold">REJECT CONVEYOR</span>';
+                    }
+                }
             }
             if (tRig) {
                 tRig.group.position.set(27.5, 0, -42.15);
@@ -13645,36 +15352,103 @@ function updateSingleJobTick(job, dt, focusedId) {
                 if (window._simBayDoors[4].closedDoorGroup) window._simBayDoors[4].closedDoorGroup.visible = false;
             }
 
-            job.progress = Math.min(1.0, job.progress + dt * 0.082);
-            const t = job.progress;
             let curX = 27.5, curY = 0.65, curZ = -12.0;
-            if (t < 0.16) {
-                const u = easeInOutQuad(t / 0.16);
-                curX = THREE.MathUtils.lerp(24.5, 27.5, u);
-                curY = THREE.MathUtils.lerp(1.05, 0.65, u);
-                curZ = -12.0;
-            } else if (t < 0.80) {
-                const u = easeInOutCubic((t - 0.16) / 0.64);
-                curX = 27.5;
-                curY = 0.65;
-                curZ = THREE.MathUtils.lerp(-12.0, -35.75, u);
+            let showUldShell = false;
+
+            if (isScaleReturn) {
+                const sPos = job.returnStartPos || { x: 45.0, y: 0.65, z: 8.0 };
+                const entryX = Math.max(-5.0, Math.min(48.0, Number(sPos.x ?? 45.0)));
+                if (t < 0.06) {
+                    const u = easeInOutQuad(t / 0.06);
+                    curX = THREE.MathUtils.lerp(Number(sPos.x ?? 45.0), entryX, u);
+                    curY = THREE.MathUtils.lerp(Number(sPos.y ?? 0.65), 0.65, u);
+                    curZ = THREE.MathUtils.lerp(Number(sPos.z ?? 8.0), 8.0, u);
+                    showUldShell = (curX > 1.0);
+                } else if (t < 0.25) {
+                    const u = easeInOutCubic((t - 0.06) / 0.19);
+                    curX = THREE.MathUtils.lerp(entryX, -5.0, u);
+                    curY = 0.65;
+                    curZ = 8.0;
+                    showUldShell = (curX > 1.0);
+                } else if (t < 0.42) {
+                    const u = easeInOutQuad((t - 0.25) / 0.17);
+                    curX = -5.0;
+                    curY = 0.65;
+                    curZ = THREE.MathUtils.lerp(8.0, -12.0, u);
+                } else if (t < 0.62) {
+                    const u = (t - 0.42) / 0.20;
+                    curZ = -12.0;
+                    if (u < 0.85) {
+                        curX = THREE.MathUtils.lerp(-5.0, 22.0, easeInOutCubic(u / 0.85));
+                        curY = 0.65;
+                    } else {
+                        const tU = easeInOutQuad((u - 0.85) / 0.15);
+                        curX = THREE.MathUtils.lerp(22.0, 24.5, tU);
+                        curY = THREE.MathUtils.lerp(0.65, 1.05, tU);
+                    }
+                    if (u >= 0.88 && !job._quarantineLogged3b) {
+                        job._quarantineLogged3b = true;
+                        cRig.cBox1.material = MAT.cardboardBoxSuspect;
+                        cRig.cTag.material.color.setHex(0xEF4444);
+                        if (typeof redAlarmStrobe !== 'undefined' && redAlarmStrobe) redAlarmStrobe.intensity = 1.6;
+                        playSound('alert');
+                        addSimLog(`🛑 [KARANTINA 3B · TAHAP ${job.returnOriginStage || 6}] ${job.awb} tiba di Ruang Karantina 3B — verifikasi BA penolakan sebelum retur ke Bay 04.`, true);
+                        if (isFocused) {
+                            showMilestone('KARANTINA 3B · PROSES RETUR', `${job.awb} diproses di Ruang Karantina 3B → keluar menuju truk Bay 04.`, 'fa-shield-halved', true);
+                        }
+                    }
+                } else if (t < 0.72) {
+                    curX = 24.5;
+                    curY = 1.05;
+                    curZ = -12.0;
+                    cRig.cBox1.material = MAT.cardboardBoxSuspect;
+                    cRig.cTag.material.color.setHex(0xEF4444);
+                } else if (t < 0.80) {
+                    if (typeof redAlarmStrobe !== 'undefined' && redAlarmStrobe) redAlarmStrobe.intensity = 0;
+                    const u = easeInOutQuad((t - 0.72) / 0.08);
+                    curX = THREE.MathUtils.lerp(24.5, 27.5, u);
+                    curY = THREE.MathUtils.lerp(1.05, 0.65, u);
+                    curZ = -12.0;
+                } else if (t < 0.93) {
+                    const u = easeInOutCubic((t - 0.80) / 0.13);
+                    curX = 27.5;
+                    curY = 0.65;
+                    curZ = THREE.MathUtils.lerp(-12.0, -35.75, u);
+                } else {
+                    const u = easeInOutQuad((t - 0.93) / 0.07);
+                    curX = 27.5;
+                    curY = 0.65;
+                    curZ = THREE.MathUtils.lerp(-35.75, -39.75, u);
+                }
             } else {
-                const u = easeInOutQuad((t - 0.80) / 0.20);
-                curX = 27.5;
-                curY = 0.65;
-                curZ = THREE.MathUtils.lerp(-35.75, -39.75, u);
+                if (t < 0.16) {
+                    const u = easeInOutQuad(t / 0.16);
+                    curX = THREE.MathUtils.lerp(24.5, 27.5, u);
+                    curY = THREE.MathUtils.lerp(1.05, 0.65, u);
+                    curZ = -12.0;
+                } else if (t < 0.80) {
+                    const u = easeInOutCubic((t - 0.16) / 0.64);
+                    curX = 27.5;
+                    curY = 0.65;
+                    curZ = THREE.MathUtils.lerp(-12.0, -35.75, u);
+                } else {
+                    const u = easeInOutQuad((t - 0.80) / 0.20);
+                    curX = 27.5;
+                    curY = 0.65;
+                    curZ = THREE.MathUtils.lerp(-35.75, -39.75, u);
+                }
             }
             cRig.group.visible = true;
-            cRig.palWoodGroup.visible = true;
-            cRig.palUldGroup.visible = false;
+            cRig.palWoodGroup.visible = !showUldShell;
+            cRig.palUldGroup.visible = showUldShell;
             cRig.group.position.set(curX, curY, curZ);
 
             if (isFocused && simCameraMode === 'follow' && !isUserInteracting) {
-                camera.position.lerp(new THREE.Vector3(curX - 9.0, 8.5, curZ + 9.0), dt * 2.8);
-                controls.target.lerp(new THREE.Vector3(curX, 1.8, curZ), dt * 2.8);
+                updateQuarantineAndBay04FollowCamera(curX, curZ, dt);
             }
 
             if (job.progress >= 1.0) {
+                if (typeof redAlarmStrobe !== 'undefined' && redAlarmStrobe) redAlarmStrobe.intensity = 0;
                 cRig.group.visible = false;
                 if (tRig) {
                     tRig.bedPal.visible = true;
@@ -13682,16 +15456,42 @@ function updateSingleJobTick(job, dt, focusedId) {
                 }
                 job.returnInProgress = false;
                 job.returnedToTruck = true;
+                job.overloadHold = false;
                 job.returnStep = 'TRUCK_DEPART';
                 job.truckState = 'DEPARTING';
                 job.departProgress = 0;
-                job.finished = true;
+                job.finished = false;
+                const rejOriginStage = Number(job.returnOriginStage || (isScaleReturn ? 6 : 4));
                 playSound('pass');
-                addSimLog(`🚛 [RETURNED TO TRUCK] Kargo ${job.awb} dimuat kembali ke ${job.truckPlate} via Bay 04 — armada keluar terminal!`, true);
-                showMilestone('DIKEMBALIKAN KE TRUK', `${job.awb} masuk kembali ke armada ${job.truckPlate} (Bay 04) → keluar gerbang.`, 'fa-truck-ramp-box', true);
+                addSimLog(`🚛 [MUAT TRUK BAY 04 · TAHAP ${rejOriginStage}] Kargo ${job.awb} sudah dimuat kembali ke ${job.truckPlate} — truk menutup pintu & berangkat keluar bandara!`, true);
+                showMilestone(`TRUK ${job.truckPlate} KELUAR BANDARA`, `${job.awb} dimuat di Bay 04 — kamera mengikuti truk keluar meninggalkan bandara.`, 'fa-truck-fast', true);
                 if (isFocused) {
-                    updateStepperUI(4, 4);
+                    updateStepperUI(rejOriginStage, rejOriginStage);
                     renderAgentPanelForJob(job);
+                }
+                renderLiveQueueHud();
+            }
+        } else if (job.returnStep === 'TRUCK_DEPART') {
+            if (isFocused) {
+                const pctDep = Math.round((job.departProgress || 0) * 100);
+                const stEl = document.getElementById('hud-stage-name');
+                if (stEl) {
+                    stEl.innerHTML = `TRUK ${agentEsc(job.truckPlate)} KELUAR BANDARA (${pctDep}%) <span class="text-[8px] px-1.5 py-0.5 rounded bg-orange-500/30 text-orange-200 font-extrabold">OUTBOUND GATE</span>`;
+                }
+            }
+            updateTruckDeparture(job, dt, isFocused);
+            if (job.truckState === 'DEPARTED' || (job.departProgress || 0) >= 1.0) {
+                job.returnStep = 'COMPLETED';
+                job.finished = true;
+                const rejOriginStage = Number(job.returnOriginStage || (job.returnSource === 'SCALE' ? 6 : 4));
+                addSimLog(`🏁 [SELESAI KELUAR BANDARA · TAHAP ${rejOriginStage}] Armada ${job.truckPlate} (${job.awb}) telah meninggalkan gerbang terminal kargo.`, true);
+                showMilestone(`RETUR TAHAP ${rejOriginStage} SELESAI`, `${job.awb} & truk ${job.truckPlate} keluar bandara — siap lanjut ke truk berikutnya.`, 'fa-flag-checkered', true);
+                if (isFocused) {
+                    renderAgentPanelForJob(job);
+                    if (!job.replayReturnFlow) {
+                        const nextActive = liveJobs.find(o => o.id !== job.id && !o.finished);
+                        if (nextActive) focusJobById(nextActive.id);
+                    }
                 }
                 renderLiveQueueHud();
                 tryDispatchFromQueue();
@@ -13760,6 +15560,9 @@ try {
         if (payload.type === 'NEW_CARGO') {
             addSimLog(`⚡ [LIVE INPUT MASUK] Kargo baru diterima (${payload.awb || payload.cargo_id || 'BARU'}) — masuk antrean terminal!`);
             refreshLiveQueueFromServer(true, payload.cargo_id || '');
+        } else if (payload.type === 'DB_ROWS_DELETED') {
+            addSimLog(`🗑️ [DB DELETE SYNC] Data dihapus dari database live — menyinkronkan ulang antrean & palka 3D.`);
+            refreshLiveQueueFromServer(true);
         } else if (payload.type === 'DB_STAGE_UPDATED') {
             if (payload.cargo_id) {
                 const matched = liveJobs.find(j => j.cargoId === payload.cargo_id && !j.replayOnly);

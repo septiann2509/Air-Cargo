@@ -127,6 +127,9 @@ try {
     if ($action === 'live_queue') {
         ensureAvsecDecisionTable($db);
         ensureLoadmasterDecisionTable($db);
+        if (php_sapi_name() !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
         $priorityCargoId = trim((string)($_GET['cargo_id'] ?? ''));
         $rawTrackIds = trim((string)($_GET['track_ids'] ?? ''));
 

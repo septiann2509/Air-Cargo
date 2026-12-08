@@ -2919,17 +2919,30 @@ function executeStage3Validate() {
         customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
     });
 
+    const stage3Ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const stage3Timer = stage3Ctrl ? setTimeout(() => stage3Ctrl.abort(), 15000) : null;
+
     fetch('api/simulate.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: stage3Ctrl ? stage3Ctrl.signal : undefined,
         body: JSON.stringify({
             cargo_id: currentCargoData.id,
             stage: 3,
             action: 'advance',
-            avsec_decision: 'CLEARED'
+            avsec_decision: 'CLEARED',
+            skip_auto_avsec: true
         })
     })
-    .then(r => r.json())
+    .then(async r => {
+        if (stage3Timer) clearTimeout(stage3Timer);
+        const text = await r.text();
+        try {
+            return JSON.parse(text);
+        } catch (parseErr) {
+            throw new Error(`HTTP ${r.status} respons tidak valid`);
+        }
+    })
     .then(res => {
         if (res.success) {
             if (res.cargo) {
@@ -3036,9 +3049,13 @@ function executeStage3Validate() {
         }
     })
     .catch(err => {
+        if (stage3Timer) clearTimeout(stage3Timer);
+        const errMsg = (err && err.name === 'AbortError')
+            ? 'Permintaan timeout (>15 detik). Silakan coba klik validasi ulang.'
+            : (err && err.message ? err.message : String(err));
         Swal.fire({
             title: 'Error Sistem',
-            text: 'Gagal memproses validasi e-AWB: ' + err,
+            text: 'Gagal memproses validasi e-AWB: ' + errMsg,
             icon: 'error',
             background: '#ffffff',
             color: '#0F2942',
