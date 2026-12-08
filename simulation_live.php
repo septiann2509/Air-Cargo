@@ -9673,16 +9673,9 @@ function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText =
     akeMesh.position.set(0, 0.08, -0.75);
     const uldCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.45), MAT.uldCanvasBlue);
     uldCurtain.position.set(0, 0.85, 0.77);
-    const uldBadge = makeLabelSprite(`ULD ${awbText}`, `${Math.round(weightKg)} KG • IATA`, '#1E4E79');
-    uldBadge.scale.set(3.6, 1.0, 1);
-    uldBadge.position.set(0, 2.3, 0);
-    palUld.add(akeMesh, uldCurtain, uldBadge);
+    palUld.add(akeMesh, uldCurtain);
 
-    const cargoLabel = makeLabelSprite(awbText, `${plateText || 'CARGO'} • ${Math.round(weightKg)} KG`, '#BAE9F4');
-    cargoLabel.scale.set(3.8, 1.05, 1);
-    cargoLabel.position.set(0, 2.85, 0);
-
-    grp.add(palWood, palUld, cargoLabel);
+    grp.add(palWood, palUld);
     scene.add(grp);
 
     return {
@@ -9690,9 +9683,7 @@ function createDynamicCargoRig(awbText = '126-DEMO', weightKg = 350, plateText =
         palWoodGroup: palWood,
         palUldGroup: palUld,
         cBox1: boxMesh,
-        cTag: tagMesh,
-        uldBadge,
-        cargoLabel
+        cTag: tagMesh
     };
 }
 
@@ -9715,7 +9706,6 @@ const palWoodGroup = templateCargoRig.palWoodGroup;
 const palUldGroup = templateCargoRig.palUldGroup;
 const cBox1 = templateCargoRig.cBox1;
 const cTag = templateCargoRig.cTag;
-const uldBadge = templateCargoRig.uldBadge;
 
 // Sembunyikan truk statis placeholder di awal agar bay dermaga hanya diisi oleh truk yang benar-benar datang dari database
 if (typeof parkedTrucksByBay !== 'undefined') {
