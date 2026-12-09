@@ -79,9 +79,9 @@ include __DIR__ . '/includes/header.php';
 
             <!-- Selector & Global Action Buttons -->
             <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto min-w-0">
-                <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-gray-200 shadow-inner w-full sm:w-auto sm:max-w-[360px] lg:max-w-[380px] min-w-0 overflow-hidden">
-                    <label for="cargoSelect" class="text-[11px] sm:text-xs text-slate-500 font-bold whitespace-nowrap flex-shrink-0">Pilih Kargo:</label>
-                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="flex-1 min-w-0 w-full max-w-full bg-transparent text-xs font-bold text-[#0F2942] focus:outline-none cursor-pointer truncate">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-gray-200 shadow-inner w-full sm:w-auto sm:max-w-[360px] lg:max-w-[380px] min-w-0 overflow-hidden">
+                    <label for="cargoSelect" class="text-[10px] sm:text-xs text-slate-500 font-bold uppercase sm:normal-case tracking-wider sm:tracking-normal whitespace-nowrap flex-shrink-0">Pilih Kargo:</label>
+                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="w-full min-w-0 max-w-full sm:flex-1 bg-transparent text-xs font-bold text-[#0F2942] focus:outline-none cursor-pointer truncate block">
                         <?php if (empty($cargos)): ?>
                             <option value="" class="bg-white text-slate-500">Belum ada kargo (0 data)</option>
                         <?php else: ?>
@@ -167,42 +167,42 @@ include __DIR__ . '/includes/header.php';
         <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-3 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap sm:overflow-visible" id="systemTabSwitcher">
                 <!-- Tab 1: Alur Terpadu 7-Tahap -->
-                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15">
+                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15">
                     <i class="fa-solid fa-arrows-split-up-and-left text-sm"></i>
                     <span>Alur Terpadu 7-Tahap</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-white/80 text-[#0F2942] border border-white font-extrabold tracking-wide uppercase">All-in-One</span>
                 </button>
 
                 <!-- Tab 2: Transport Management System & TAS Gate -->
-                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-truck text-sm"></i>
                     <span>Transport Management System &amp; TAS Gate</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 1</span>
                 </button>
 
                 <!-- Tab 3: Cargo Management System & Inbound AIDC -->
-                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-laptop-code text-sm"></i>
                     <span>Cargo Management System &amp; Inbound AIDC</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 2-3</span>
                 </button>
 
                 <!-- Tab 4: Aviation Security & Screening -->
-                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-shield-halved text-sm"></i>
                     <span>Aviation Security &amp; Screening</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 4</span>
                 </button>
 
                 <!-- Tab 5: Load & Balance — Smart Scale & ULD Build-Up -->
-                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-scale-balanced text-sm"></i>
                     <span>Load &amp; Balance — Smart Scale &amp; ULD Build-Up</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-6</span>
                 </button>
 
                 <!-- Tab 6: Flight Dispatch, CEISA 4.0 & ERP Settlement -->
-                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn flex-shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-plane-departure text-sm"></i>
                     <span>Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 7</span>

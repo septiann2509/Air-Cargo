@@ -190,17 +190,29 @@
             const headers = Array.from(table.querySelectorAll('thead th')).map(function (th) {
                 return (th.textContent || '').replace(/\s+/g, ' ').trim();
             });
-            if (!headers.length) return;
+            const totalCols = headers.length;
+            if (!totalCols) return;
             table.querySelectorAll('tbody tr').forEach(function (tr) {
-                Array.from(tr.children).forEach(function (cell, idx) {
-                    if (cell.hasAttribute('colspan')) {
+                let colIdx = 0;
+                Array.from(tr.children).forEach(function (cell) {
+                    const span = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+                    if (cell.hasAttribute('colspan') && span > 1) {
                         if (cell.hasAttribute('data-label')) cell.removeAttribute('data-label');
+                        if (span >= totalCols) {
+                            cell.classList.add('mobile-card-fullspan');
+                            cell.classList.remove('mobile-card-summary-cell');
+                        } else {
+                            cell.classList.add('mobile-card-summary-cell');
+                            cell.classList.remove('mobile-card-fullspan');
+                        }
+                        colIdx += span;
                         return;
                     }
-                    const label = headers[idx] || '';
-                    if (label && !cell.hasAttribute('data-label')) {
+                    const label = headers[colIdx] || '';
+                    if (label) {
                         cell.setAttribute('data-label', label);
                     }
+                    colIdx += span;
                 });
             });
         }

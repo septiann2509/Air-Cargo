@@ -904,7 +904,7 @@ include __DIR__ . '/includes/header.php';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
             <!-- Left (5 cols): Editable Assumptions & CAPEX/OPEX Inputs -->
-            <div class="lg:col-span-5 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-5 text-xs">
+            <div class="lg:col-span-5 min-w-0 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-3.5 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-5 text-xs">
                 <div>
                     <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2 pb-2 border-b border-gray-100">
                         <i class="fa-solid fa-sliders text-[#1E4E79]"></i>
@@ -913,9 +913,9 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Group A: Operational Baseline -->
-                <div class="space-y-3 p-4 rounded-xl bg-slate-50 border border-gray-200/80">
+                <div class="space-y-3 p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-gray-200/80">
                     <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#1E4E79] block">A. Skala Operasi Terminal (As-Is vs To-Be)</span>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[10.5px] font-bold text-slate-600 mb-1" for="fin-tons-day">Tonase/Hari (Ton)</label>
                             <input type="number" id="fin-tons-day" min="0.1" step="0.01" value="1.73" oninput="recalculateFinancials()" class="w-full px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-mono font-bold text-[#0F2942]">
@@ -952,9 +952,9 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Group B: CAPEX & OPEX -->
-                <div class="space-y-3 p-4 rounded-xl bg-sky-50/50 border border-sky-200/80">
+                <div class="space-y-3 p-3.5 sm:p-4 rounded-xl bg-sky-50/50 border border-sky-200/80">
                     <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0F2942] block">B. Rincian CAPEX &amp; OPEX (Dalam Rp Juta)</span>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[10.5px] font-bold text-slate-600 mb-1" for="fin-capex-aidc">CAPEX RFID &amp; Scale 15T</label>
                             <input type="number" id="fin-capex-aidc" min="0" step="10" value="320" oninput="recalculateFinancials()" class="w-full px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-mono font-bold text-[#0F2942]">
@@ -984,10 +984,10 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Right (7 cols): Savings Breakdown + 5-Year Break-Even Chart + Cashflow Table -->
-            <div class="lg:col-span-7 flex flex-col gap-5">
+            <div class="lg:col-span-7 min-w-0 flex flex-col gap-5">
 
                 <!-- Break-Even Chart Card -->
-                <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
+                <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-3.5 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                         <div>
                             <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2">

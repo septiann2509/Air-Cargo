@@ -428,10 +428,18 @@ html, body {
         line-height: 1.25;
     }
 
-    table.mobile-card-table td[colspan] {
+    table.mobile-card-table td.mobile-card-fullspan {
         text-align: center !important;
         padding: 0.75rem 0.25rem !important;
         border-bottom: none;
+    }
+
+    table.mobile-card-table td.mobile-card-summary-cell {
+        text-align: left !important;
+        font-weight: 800;
+        color: #0F2942;
+        padding: 0.25rem 0 0.5rem !important;
+        border-bottom: 1px solid rgba(161, 208, 247, 0.75);
     }
 
     table.mobile-card-table td[colspan]::before {

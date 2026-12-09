@@ -47,12 +47,10 @@ include __DIR__ . '/includes/header.php';
     main { padding: 0 !important; }
 
     #sub-toolbar {
-        position: fixed;
-        top: 70px;
-        left: 0;
-        right: 0;
+        position: relative;
+        width: 100%;
         height: 48px;
-        z-index: 40;
+        z-index: 30;
         background: rgba(11, 37, 69, 0.96);
         border-bottom: 1px solid rgba(0, 123, 255, 0.28);
         backdrop-filter: blur(14px);
@@ -71,7 +69,6 @@ include __DIR__ . '/includes/header.php';
         height: calc(100dvh - 118px);
         overflow: hidden;
         background: #06132C;
-        margin-top: 48px;
     }
     #three-canvas {
         width: 100%;
@@ -286,16 +283,16 @@ include __DIR__ . '/includes/header.php';
         
         <!-- CARD 1: SIMULASI ALUR KARGO REAL-TIME -->
         <div class="glass-panel p-3 sm:p-3.5 rounded-2xl flex-shrink-0 transition-all duration-300">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-white/10 cursor-pointer select-none" onclick="toggleSimCard()" title="Klik untuk Sembunyikan/Tampilkan Panel Simulasi">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-xs font-black tracking-wider uppercase text-sky-300">Simulasi Alur Kargo</span>
+            <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-white/10 cursor-pointer select-none min-w-0" onclick="toggleSimCard()" title="Klik untuk Sembunyikan/Tampilkan Panel Simulasi">
+                <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+                    <span class="text-[10.5px] sm:text-xs font-black tracking-wider uppercase text-sky-300 truncate">Simulasi Alur Kargo</span>
                 </div>
-                <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-                    <span id="badge-flow-stage" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-sky-300 border border-blue-500/40">
+                <div class="flex items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
+                    <span id="badge-flow-stage" class="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-blue-500/20 text-sky-300 border border-blue-500/40 whitespace-nowrap">
                         TAHAP 1/6: 3 TRUK SIMULTAN
                     </span>
-                    <button onclick="toggleSimCard()" id="btn-toggle-sim" class="text-white/60 hover:text-white p-1 rounded hover:bg-white/10 transition-colors" title="Sembunyikan / Tampilkan Panel Simulasi">
+                    <button onclick="toggleSimCard()" id="btn-toggle-sim" class="text-white/60 hover:text-white p-1 rounded hover:bg-white/10 transition-colors flex-shrink-0" title="Sembunyikan / Tampilkan Panel Simulasi">
                         <i class="fa-solid fa-chevron-up text-xs transition-transform duration-300" id="icon-toggle-sim"></i>
                     </button>
                 </div>

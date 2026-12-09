@@ -668,10 +668,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1 !px-2 sm:!py-1.5 sm:!px-2.5 overflow-x-auto max-w-full" style="scrollbar-width: none;" title="Fokus ke bay dermaga atau ubah mode simulasi">
-                    <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-0.5 flex items-center flex-shrink-0"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
-                    <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer flex-shrink-0">Truk 1</button>
-                    <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer flex-shrink-0">Truk 2</button>
-                    <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer flex-shrink-0">Truk 3</button>
+                    <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-0.5 flex items-center whitespace-nowrap flex-shrink-0"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
+                    <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer whitespace-nowrap flex-shrink-0">Truk 1</button>
+                    <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer whitespace-nowrap flex-shrink-0">Truk 2</button>
+                    <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer whitespace-nowrap flex-shrink-0">Truk 3</button>
                     <span class="h-3.5 w-px bg-white/20 mx-0.5 flex-shrink-0"></span>
                     <button type="button" id="hud-top-mode-btn" onclick="toggleLiveSyncMode()" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-400/40 bg-blue-950/90 text-sky-200 hover:bg-amber-500/25 hover:text-amber-200 transition-all cursor-pointer whitespace-nowrap flex-shrink-0" title="Ubah antara Follow Stage (tunggu klik Tahap 1-7 di simulation) dan Autopilot (jalan otomatis 1-7)">
                         🔗 Follow DB ⇄ Auto
@@ -683,7 +683,10 @@ include __DIR__ . '/includes/header.php';
             <div id="live-queue-panel" class="pointer-events-auto w-full rounded-xl md:rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-blue-500/40 shadow-2xl text-white overflow-hidden md:absolute md:top-14 md:right-4 md:w-[330px]">
                 <div class="flex items-center justify-between px-3 sm:px-3.5 py-1.5 sm:py-2 border-b border-white/10 bg-gradient-to-r from-blue-950/90 to-slate-900/90">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="relative flex h-2 w-2 flex-shrink-0">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                        </span>
                         <span class="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-blue-200">Live Terminal Stream</span>
                     </div>
                     <div class="flex items-center gap-1.5">
@@ -927,7 +930,7 @@ include __DIR__ . '/includes/header.php';
 
             <!-- BOTTOM RIGHT TELEMETRY READOUT (Di HP muncul tepat di atas Playback Bar) -->
             <div class="order-1 md:order-none md:absolute md:bottom-4 md:right-4 z-20 flex items-center pointer-events-none">
-                <div class="hud-chip w-full md:w-auto grid grid-cols-5 gap-1 !px-2 !py-1.5 md:flex md:items-center md:gap-3.5 md:!px-3.5 md:!py-2 text-[10px] md:text-xs bg-slate-900/95 border border-blue-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+                <div class="hud-chip w-full md:w-auto grid grid-cols-3 sm:grid-cols-5 gap-x-1.5 gap-y-1 !px-2 !py-1.5 md:flex md:items-center md:gap-3.5 md:!px-3.5 md:!py-2 text-[10px] md:text-xs bg-slate-900/95 border border-blue-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
                     <div class="px-0.5 md:px-1 text-center min-w-0">
                         <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">RFID AIDC</span>
                         <span id="telemetry-rfid" class="font-black text-emerald-400 font-mono text-[9px] sm:text-xs block truncate">STANDBY</span>
@@ -948,9 +951,9 @@ include __DIR__ . '/includes/header.php';
                         <span id="telemetry-elevator" class="font-black text-sky-400 font-mono text-[9px] sm:text-xs block truncate">0.55 m</span>
                     </div>
                     <div class="h-6 w-px bg-blue-500/30 hidden md:block"></div>
-                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                    <div class="col-span-2 sm:col-span-1 px-0.5 md:px-1 text-center min-w-0">
                         <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">PALKA</span>
-                        <span id="telemetry-door" class="font-black text-slate-300 font-mono text-[9px] sm:text-xs block truncate">CLOSED</span>
+                        <span id="telemetry-door" class="font-black text-slate-300 font-mono text-[9px] sm:text-xs block truncate whitespace-nowrap">CLOSED</span>
                     </div>
                 </div>
             </div>
@@ -10814,8 +10817,8 @@ function setActiveDockBay(bayNum) {
         const btn = document.getElementById('bay-btn-' + idx);
         if (!btn) return;
         btn.className = (idx === b)
-            ? 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer'
-            : 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer';
+            ? 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer whitespace-nowrap flex-shrink-0'
+            : 'px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer whitespace-nowrap flex-shrink-0';
     });
 }
 

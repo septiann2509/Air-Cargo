@@ -128,9 +128,9 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Table Container (InJourney Clean White Card) -->
     <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm overflow-hidden">
-        <div class="md:hidden flex items-center justify-between px-3.5 py-2 bg-sky-50/80 border-b border-sky-100 text-[11px] font-semibold text-[#1E4E79]">
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-arrows-left-right text-sky-600"></i> Geser tabel ke samping untuk semua kolom</span>
-            <span class="text-[10px] text-slate-500 font-normal">Ketuk sel JSON</span>
+        <div class="md:hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-sky-50/80 border-b border-sky-100 text-[11px] font-semibold text-[#1E4E79]">
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-arrows-left-right text-sky-600 shrink-0"></i> Geser tabel ke samping untuk semua kolom</span>
+            <span class="text-[10px] text-slate-500 font-normal whitespace-nowrap">Ketuk sel JSON</span>
         </div>
         <div class="overflow-x-auto min-h-[340px]" id="tableDataWrapper">
             <div class="p-16 text-center text-slate-400 text-xs">
