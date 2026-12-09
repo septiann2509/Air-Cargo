@@ -46,11 +46,11 @@
                         NAVIGASI UTAMA
                     </h4>
                     <ul class="space-y-2 text-[11px] text-[#0F2942]/85 font-semibold">
-                        <li><a href="index.php" class="hover:text-[#1E4E79] transition-colors">Beranda Konsultansi</a></li>
-                        <li><a href="dashboard.php" class="hover:text-[#1E4E79] transition-colors">Dashboard Eksekutif</a></li>
-                        <li><a href="simulation.php" class="hover:text-[#1E4E79] transition-colors">Simulasi 7-Tahap PoC</a></li>
-                        <li><a href="database_viewer.php" class="hover:text-[#1E4E79] transition-colors">Database Viewer Live</a></li>
-                        <li><a href="simulation_live.php" class="hover:text-[#1E4E79] transition-colors">Simulasi Live (3D Studio)</a></li>
+                        <li><a href="./" class="hover:text-[#1E4E79] transition-colors">Beranda Konsultansi</a></li>
+                        <li><a href="dashboard" class="hover:text-[#1E4E79] transition-colors">Dashboard Eksekutif</a></li>
+                        <li><a href="simulation" class="hover:text-[#1E4E79] transition-colors">Simulasi 7-Tahap PoC</a></li>
+                        <li><a href="database_viewer" class="hover:text-[#1E4E79] transition-colors">Database Viewer Live</a></li>
+                        <li><a href="simulation_live" class="hover:text-[#1E4E79] transition-colors">Simulasi Live (3D Studio)</a></li>
                     </ul>
                 </div>
 
@@ -182,6 +182,49 @@
                 }
             });
         }
+    </script>
+    <script>
+    (function () {
+        function syncTableLabels(table) {
+            if (!table) return;
+            const headers = Array.from(table.querySelectorAll('thead th')).map(function (th) {
+                return (th.textContent || '').replace(/\s+/g, ' ').trim();
+            });
+            if (!headers.length) return;
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                Array.from(tr.children).forEach(function (cell, idx) {
+                    if (cell.hasAttribute('colspan')) {
+                        if (cell.hasAttribute('data-label')) cell.removeAttribute('data-label');
+                        return;
+                    }
+                    const label = headers[idx] || '';
+                    if (label && !cell.hasAttribute('data-label')) {
+                        cell.setAttribute('data-label', label);
+                    }
+                });
+            });
+        }
+
+        function initMobileCardTables() {
+            const tables = document.querySelectorAll('table.mobile-card-table');
+            tables.forEach(function (table) {
+                syncTableLabels(table);
+                if (table.dataset.mobileLabelObserved === '1') return;
+                table.dataset.mobileLabelObserved = '1';
+                const observer = new MutationObserver(function () {
+                    syncTableLabels(table);
+                });
+                const target = table.tBodies && table.tBodies[0] ? table.tBodies[0] : table;
+                observer.observe(target, { childList: true, subtree: true });
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initMobileCardTables);
+        } else {
+            initMobileCardTables();
+        }
+    })();
     </script>
 </body>
 </html>

@@ -74,10 +74,10 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- KONTEN UTAMA DASHBOARD (Tengah) -->
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6 lg:py-8 space-y-6">
     
     <!-- Top Greeting & Header Bar (InJourney Executive Card) -->
-    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
                 <span class="w-2 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
@@ -93,15 +93,15 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="simulation_live.php" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+            <a href="simulation_live" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                 <i class="fa-solid fa-gamepad text-xs text-[#0F2942]"></i>
                 <span>Simulasi Live 3D</span>
             </a>
-            <a href="cargo_input.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+            <a href="cargo_input" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                 <i class="fa-solid fa-plus text-xs text-[#1E4E79]"></i>
                 <span>Input Kargo</span>
             </a>
-            <a href="simulation.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+            <a href="simulation" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                 <i class="fa-solid fa-microchip text-xs text-[#1E4E79]"></i>
                 <span>Lab 7-Tahap</span>
             </a>
@@ -445,7 +445,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span>Klasifikasi IATA / GS1</span>
-                <a href="cargo_input.php" class="text-[#1E4E79] hover:text-[#A1D0F7] font-bold inline-flex items-center gap-1">
+                <a href="cargo_input" class="text-[#1E4E79] hover:text-[#A1D0F7] font-bold inline-flex items-center gap-1">
                     <span>Input Kargo</span>
                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
@@ -471,7 +471,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span>PMC &amp; AKE Fleet</span>
-                <a href="layout_3d.php" class="text-[#1E4E79] hover:text-[#A1D0F7] font-bold inline-flex items-center gap-1">
+                <a href="layout_3d" class="text-[#1E4E79] hover:text-[#A1D0F7] font-bold inline-flex items-center gap-1">
                     <span>Lihat Denah 3D</span>
                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
@@ -518,7 +518,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="mt-4 pt-3 border-t border-gray-100">
-                <a href="simulation.php" class="block text-center py-2 px-3 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 hover:bg-sky-50 text-[#1E4E79] hover:text-[#0F2942] text-xs font-bold border border-gray-200 hover:border-sky-300 transition-all shadow-xs">
+                <a href="simulation" class="block text-center py-2 px-3 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 hover:bg-sky-50 text-[#1E4E79] hover:text-[#0F2942] text-xs font-bold border border-gray-200 hover:border-sky-300 transition-all shadow-xs">
                     <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Buka Simulasi Pemuatan ULD
                 </a>
             </div>
@@ -536,14 +536,14 @@ include __DIR__ . '/includes/header.php';
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">Pilih kargo untuk melanjutkan atau menguji simulasinya di laboratorium sistem</p>
             </div>
-            <a href="database_viewer.php?table=cargo_shipments" class="text-xs text-[#1E4E79] hover:text-[#A1D0F7] font-bold flex items-center gap-1 self-start sm:self-auto">
+            <a href="database_viewer?table=cargo_shipments" class="text-xs text-[#1E4E79] hover:text-[#A1D0F7] font-bold flex items-center gap-1 self-start sm:self-auto">
                 <span>Buka di Database Explorer</span>
                 <i class="fa-solid fa-chevron-right text-[10px]"></i>
             </a>
         </div>
 
         <div class="overflow-x-auto dash-thin-scroll">
-            <table class="w-full text-left text-xs text-slate-600">
+            <table class="w-full mobile-card-table text-left text-xs text-slate-600">
                 <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-600 font-bold border-b border-gray-200 uppercase text-[10.5px] tracking-wider">
                     <tr>
                         <th class="py-3.5 px-5">AWB &amp; ID Kargo</th>
@@ -564,7 +564,7 @@ include __DIR__ . '/includes/header.php';
                                 </div>
                                 <p class="font-bold text-slate-600 text-sm">Belum ada data kargo aktif</p>
                                 <p class="text-xs text-slate-400 mt-1 mb-4">Input data truk &amp; kargo satu kali di Single Entry untuk memulai simulasi.</p>
-                                <a href="cargo_input.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-sm transition-all">
+                                <a href="cargo_input" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-sm transition-all">
                                     <i class="fa-solid fa-plus text-[10px]"></i>
                                     <span>Input Kargo</span>
                                 </a>
@@ -577,7 +577,7 @@ include __DIR__ . '/includes/header.php';
                                     <div class="font-extrabold text-[#0F2942]"><?= htmlspecialchars($c['awb_number']) ?></div>
                                     <div class="flex items-center gap-1.5 mt-0.5">
                                         <span class="text-[10px] text-slate-400 font-mono"><?= htmlspecialchars($c['id']) ?></span>
-                                        <button type="button" onclick="viewDashboardMasterPayload('<?= htmlspecialchars($c['id']) ?>', '<?= htmlspecialchars($c['awb_number']) ?>')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-[#1E4E79] font-mono text-[9.5px] font-bold border border-sky-200 transition-colors cursor-pointer" title="Lihat Master JSON Payload Kargo Ini">
+                                        <button type="button" onclick="viewDashboardMasterPayload('<?= htmlspecialchars((string)$c['id'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars((string)$c['awb_number'], ENT_QUOTES, 'UTF-8') ?>')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-[#1E4E79] font-mono text-[9.5px] font-bold border border-sky-200 transition-colors cursor-pointer" title="Lihat Master JSON Payload Kargo Ini">
                                             <i class="fa-solid fa-code mr-1"></i>CMP-<?= substr($c['id'], -3) ?>
                                         </button>
                                     </div>
@@ -624,10 +624,10 @@ include __DIR__ . '/includes/header.php';
                                     <div class="text-[10.5px] text-slate-400 font-mono">ULD: <?= htmlspecialchars($c['uld_code'] ?? 'Belum Di-build') ?></div>
                                 </td>
                                 <td class="py-3.5 px-5 text-center font-sans space-x-1">
-                                    <a href="simulation.php?cargo_id=<?= urlencode($c['id']) ?>" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-[#1E4E79] text-[#1E4E79] hover:text-white border border-sky-200 hover:border-[#1E4E79] text-xs font-bold transition-all shadow-sm" title="Lanjutkan Simulasi 7-Tahap">
+                                    <a href="simulation?cargo_id=<?= urlencode($c['id']) ?>" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-[#1E4E79] text-[#1E4E79] hover:text-white border border-sky-200 hover:border-[#1E4E79] text-xs font-bold transition-all shadow-sm" title="Lanjutkan Simulasi 7-Tahap">
                                         <i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Simulasi
                                     </a>
-                                    <button type="button" onclick="viewDashboardMasterPayload('<?= htmlspecialchars($c['id']) ?>', '<?= htmlspecialchars($c['awb_number']) ?>')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-all shadow-sm cursor-pointer" title="Lihat Master JSON Payload (Hardware Surrogate)">
+                                    <button type="button" onclick="viewDashboardMasterPayload('<?= htmlspecialchars((string)$c['id'], ENT_QUOTES, 'UTF-8') ?>', '<?= htmlspecialchars((string)$c['awb_number'], ENT_QUOTES, 'UTF-8') ?>')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-all shadow-sm cursor-pointer" title="Lihat Master JSON Payload (Hardware Surrogate)">
                                         <i class="fa-solid fa-file-code text-[#1E4E79]"></i>
                                     </button>
                                 </td>
@@ -814,7 +814,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="overflow-x-auto dash-thin-scroll rounded-xl border border-gray-100">
-                <table class="w-full text-left text-xs">
+                <table class="w-full mobile-card-table text-left text-xs">
                     <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-600 font-bold uppercase text-[10.5px] border-b border-gray-200">
                         <tr>
                             <th class="py-3 px-4">Tahapan Alur Data</th>
@@ -1015,7 +1015,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="overflow-x-auto dash-thin-scroll rounded-xl border border-gray-100">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full mobile-card-table text-left text-xs">
                             <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-600 font-bold uppercase text-[10px] border-b border-gray-200">
                                 <tr>
                                     <th class="py-2.5 px-3">Tahun</th>
@@ -1140,7 +1140,7 @@ include __DIR__ . '/includes/header.php';
     }
 
     function escapeDashHtml(s) {
-        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function refreshDashboardCargosTable() {
@@ -1152,7 +1152,7 @@ include __DIR__ . '/includes/header.php';
                 if (!res || !res.success || !Array.isArray(res.data)) return;
                 const rows = res.data;
                 if (rows.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500 font-sans"><div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl"><i class="fa-solid fa-box-open"></i></div><p class="font-bold text-slate-600 text-sm">Belum ada data kargo aktif</p><p class="text-xs text-slate-400 mt-1 mb-4">Input data truk &amp; kargo satu kali di Single Entry untuk memulai simulasi.</p><a href="cargo_input.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-sm transition-all"><i class="fa-solid fa-plus text-[10px]"></i><span>Input Kargo</span></a></td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500 font-sans"><div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl"><i class="fa-solid fa-box-open"></i></div><p class="font-bold text-slate-600 text-sm">Belum ada data kargo aktif</p><p class="text-xs text-slate-400 mt-1 mb-4">Input data truk &amp; kargo satu kali di Single Entry untuk memulai simulasi.</p><a href="cargo_input" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-sm transition-all"><i class="fa-solid fa-plus text-[10px]"></i><span>Input Kargo</span></a></td></tr>`;
                     return;
                 }
                 tbody.innerHTML = rows.map(c => {
@@ -1184,7 +1184,7 @@ include __DIR__ . '/includes/header.php';
                             <td class="py-3.5 px-5 font-sans"><div class="flex items-center space-x-2"><span class="w-6 h-6 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 text-[11px] font-bold flex items-center justify-center font-mono">${Number(c.current_stage || 1)}</span><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeClass}">${escapeDashHtml(statusLabel)}</span></div></td>
                             <td class="py-3.5 px-5 font-sans"><div class="text-slate-700">Dock: <span class="text-[#1E4E79] font-bold font-mono">${escapeDashHtml(c.dock_slot || '-')}</span></div><div class="text-[10.5px] text-slate-400 font-mono">ULD: ${escapeDashHtml(c.uld_code || 'Belum Di-build')}</div></td>
                             <td class="py-3.5 px-5 text-center font-sans space-x-1">
-                                <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-[#1E4E79] text-[#1E4E79] hover:text-white border border-sky-200 hover:border-[#1E4E79] text-xs font-bold transition-all shadow-sm"><i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Simulasi</a>
+                                <a href="simulation?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-[#1E4E79] text-[#1E4E79] hover:text-white border border-sky-200 hover:border-[#1E4E79] text-xs font-bold transition-all shadow-sm"><i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Simulasi</a>
                                 <button type="button" onclick="viewDashboardMasterPayload('${escapeDashHtml(c.id)}', '${escapeDashHtml(c.awb_number)}')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-all shadow-sm cursor-pointer"><i class="fa-solid fa-file-code text-[#1E4E79]"></i></button>
                             </td>
                         </tr>`;

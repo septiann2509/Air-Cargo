@@ -188,7 +188,7 @@ $companyShort   = 'AC';
                         <span class="hidden sm:inline text-xs font-extrabold tracking-wide uppercase">Menu</span>
                     </button>
 
-                    <a href="index.php" class="flex items-center space-x-2.5 group cursor-pointer select-none min-w-0">
+                    <a href="./" class="flex items-center space-x-2.5 group cursor-pointer select-none min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED] to-[#BAE9F4] text-[#0F2942] flex items-center justify-center font-black shadow-md shadow-[#1E4E79]/15 ring-1 ring-white group-hover:scale-105 transition-transform flex-shrink-0">
                             <span class="text-xs font-black tracking-tight text-[#0F2942]">AC</span>
                         </div>

@@ -6,8 +6,15 @@
  * Lembaga: Institut Transportasi dan Logistik (ITL) Trisakti & PT Aerospace Consultant Logistik
  */
 
+if (php_sapi_name() !== 'cli') {
+    require_once __DIR__ . '/../config/database.php';
+    jsonResponse([
+        'success' => false,
+        'message' => 'Akses langsung ke generator dokumen tidak diizinkan.'
+    ], 403);
+}
+
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 class DocxGenerator {
     private $zip;

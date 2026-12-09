@@ -28,14 +28,15 @@ function isOnlineWebHost(): bool {
 if (php_sapi_name() !== 'cli') {
     if (isOnlineWebHost()) {
         @ini_set('display_errors', '0');
+        @ini_set('display_startup_errors', '0');
     }
+    $isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
     if (session_status() === PHP_SESSION_NONE) {
         @ini_set('session.use_only_cookies', '1');
         @ini_set('session.use_strict_mode', '1');
         @ini_set('session.cookie_httponly', '1');
         @ini_set('session.cookie_samesite', 'Lax');
-        $isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
         @session_set_cookie_params([
             'lifetime' => 0,
             'path'     => '/',
@@ -55,6 +56,7 @@ if (php_sapi_name() !== 'cli') {
 @date_default_timezone_set('Asia/Jakarta');
 
 if (php_sapi_name() !== 'cli' && !headers_sent()) {
+    @header_remove('X-Powered-By');
     // Force browser to always fetch fresh content (anti-cache) + Security Headers
     header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
     header("Cache-Control: post-check=0, pre-check=0", false);
@@ -64,7 +66,13 @@ if (php_sapi_name() !== 'cli' && !headers_sent()) {
     header("X-Frame-Options: SAMEORIGIN");
     header("X-XSS-Protection: 1; mode=block");
     header("Referrer-Policy: strict-origin-when-cross-origin");
-    header("Permissions-Policy: geolocation=(), microphone=(), camera=()");
+    header("Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()");
+    header("Cross-Origin-Opener-Policy: same-origin");
+    header("Cross-Origin-Resource-Policy: same-origin");
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' https://cdn.jsdelivr.net blob:; connect-src 'self' https://cdn.jsdelivr.net https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'");
+    if (!empty($isHttpsReq)) {
+        header("Strict-Transport-Security: max-age=31536000; includeSubDomains");
+    }
 }
 
 define('CLUSTER_CONFIG_FILE', __DIR__ . '/cluster_config.json');
@@ -110,10 +118,16 @@ function enforceApiRateLimit(string $scriptBase, string $method): void {
     $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
     if ($scriptBase === 'reset.php') {
         $bucket = 'reset';
-        $limit = 6;
+        $limit = 3;
+    } elseif ($method === 'POST' && $scriptBase === 'tables.php') {
+        $bucket = 'delete';
+        $limit = 15;
+    } elseif ($method === 'POST' && $scriptBase === 'cargo_input.php') {
+        $bucket = 'ingest';
+        $limit = 20;
     } elseif ($method === 'POST') {
         $bucket = 'write';
-        $limit = 60;
+        $limit = 45;
     } else {
         $bucket = 'read';
         $limit = 240;
@@ -121,35 +135,40 @@ function enforceApiRateLimit(string $scriptBase, string $method): void {
     $windowSec = 60;
     $now = time();
 
-    $rlDir = rtrim((string)sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'aircargo_rl';
-    if ((is_dir($rlDir) || @mkdir($rlDir, 0750, true)) && is_writable($rlDir)) {
-        $file = $rlDir . DIRECTORY_SEPARATOR . sha1($ip . '|' . $bucket) . '.json';
-        $fp = @fopen($file, 'c+');
-        if ($fp) {
-            if (@flock($fp, LOCK_EX)) {
-                $raw = stream_get_contents($fp);
-                $st = $raw ? json_decode($raw, true) : null;
-                if (!is_array($st) || !isset($st['reset']) || $now >= (int)$st['reset']) {
-                    $st = ['count' => 0, 'reset' => $now + $windowSec];
+    $rlCandidates = [
+        rtrim((string)sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'aircargo_rl',
+        __DIR__ . DIRECTORY_SEPARATOR . '.rl_cache',
+    ];
+    foreach ($rlCandidates as $rlDir) {
+        if ((is_dir($rlDir) || @mkdir($rlDir, 0750, true)) && is_writable($rlDir)) {
+            $file = $rlDir . DIRECTORY_SEPARATOR . sha1($ip . '|' . $bucket) . '.json';
+            $fp = @fopen($file, 'c+');
+            if ($fp) {
+                if (@flock($fp, LOCK_EX)) {
+                    $raw = stream_get_contents($fp);
+                    $st = $raw ? json_decode($raw, true) : null;
+                    if (!is_array($st) || !isset($st['reset']) || $now >= (int)$st['reset']) {
+                        $st = ['count' => 0, 'reset' => $now + $windowSec];
+                    }
+                    $st['count'] = (int)$st['count'] + 1;
+                    ftruncate($fp, 0);
+                    rewind($fp);
+                    fwrite($fp, json_encode($st));
+                    fflush($fp);
+                    flock($fp, LOCK_UN);
+                    fclose($fp);
+                    if ($st['count'] > $limit) {
+                        header('Retry-After: ' . max(1, (int)$st['reset'] - $now));
+                        jsonResponse([
+                            'success' => false,
+                            'code'    => 'RATE_LIMITED',
+                            'message' => 'Terlalu banyak permintaan ke API. Tunggu beberapa detik sebelum mencoba lagi.'
+                        ], 429);
+                    }
+                    return;
                 }
-                $st['count'] = (int)$st['count'] + 1;
-                ftruncate($fp, 0);
-                rewind($fp);
-                fwrite($fp, json_encode($st));
-                fflush($fp);
-                flock($fp, LOCK_UN);
                 fclose($fp);
-                if ($st['count'] > $limit) {
-                    header('Retry-After: ' . max(1, (int)$st['reset'] - $now));
-                    jsonResponse([
-                        'success' => false,
-                        'code'    => 'RATE_LIMITED',
-                        'message' => 'Terlalu banyak permintaan ke API. Tunggu beberapa detik sebelum mencoba lagi.'
-                    ], 429);
-                }
-                return;
             }
-            fclose($fp);
         }
     }
 
@@ -190,11 +209,11 @@ function enforceApiSecurityGate(): void {
     }
 
     $secFetchSite = strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
-    if ($secFetchSite === 'cross-site') {
+    if ($secFetchSite !== '' && $secFetchSite !== 'same-origin') {
         jsonResponse([
             'success' => false,
             'code'    => 'CROSS_SITE_BLOCKED',
-            'message' => 'Permintaan lintas-situs (cross-site) ditolak demi keamanan.'
+            'message' => 'Permintaan lintas-situs atau akses langsung di luar aplikasi ditolak demi keamanan.'
         ], 403);
     }
 
@@ -225,6 +244,23 @@ function enforceApiSecurityGate(): void {
                 'message' => 'Referer lintas domain tidak diizinkan.'
             ], 403);
         }
+    }
+
+    if ($method === 'POST' && $origin === '' && $referer === '') {
+        jsonResponse([
+            'success' => false,
+            'code'    => 'ORIGIN_REQUIRED',
+            'message' => 'Permintaan POST langsung tanpa Origin/Referer browser yang sah ditolak.'
+        ], 403);
+    }
+
+    $xReqWith = strtolower(trim((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
+    if (isOnlineWebHost() && $xReqWith !== 'xmlhttprequest') {
+        jsonResponse([
+            'success' => false,
+            'code'    => 'XHR_REQUIRED',
+            'message' => 'Akses langsung endpoint API dari luar antarmuka aplikasi ditolak.'
+        ], 403);
     }
 
     $sessionToken = (string)($_SESSION['aircargo_csrf_token'] ?? '');
@@ -314,10 +350,10 @@ class Database {
                 strpos($cfg['dbname'], 'XXXX') !== false ||
                 strpos($cfg['username'], 'XXXX') !== false
             )) {
-                die(json_encode([
+                jsonResponse([
                     'success' => false,
                     'message' => 'Konfigurasi database InfinityFree di config/db_online.php belum diisi dengan kredensial MySQL vPanel Anda.'
-                ]));
+                ], 503);
             }
             try {
                 $dsn = "mysql:host=" . $cfg['host'] . ";port=" . (int)$cfg['port'] . ";dbname=" . $cfg['dbname'] . ";charset=utf8mb4";
@@ -338,10 +374,10 @@ class Database {
                 $msg = (isOnlineWebHost() || $cfgMode === 'online')
                     ? 'Koneksi database sementara tidak dapat dijangkau. Silakan periksa konfigurasi atau coba kembali.'
                     : ('Database connection failed (' . $cfg['host'] . ':' . $cfg['port'] . '): ' . $e->getMessage());
-                die(json_encode([
+                jsonResponse([
                     'success' => false,
                     'message' => $msg
-                ]));
+                ], 503);
             }
         }
         return self::$conn;

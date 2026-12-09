@@ -28,11 +28,11 @@ function buildLanUrls(string $lanIp, string $httpHost): array {
     $base = "{$scheme}://{$hostForLan}{$dir}/";
     return [
         'base' => $base,
-        'cargo_input' => $base . 'cargo_input.php',
-        'simulation' => $base . 'simulation.php',
-        'simulation_live' => $base . 'simulation_live.php',
-        'database_viewer' => $base . 'database_viewer.php',
-        'dashboard' => $base . 'dashboard.php',
+        'cargo_input' => $base . 'cargo_input',
+        'simulation' => $base . 'simulation',
+        'simulation_live' => $base . 'simulation_live',
+        'database_viewer' => $base . 'database_viewer',
+        'dashboard' => $base . 'dashboard',
     ];
 }
 

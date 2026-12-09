@@ -33,8 +33,9 @@ foreach ($dbCargos as &$cgRow) {
     unset($cgRow['cargo_payload']);
 }
 unset($cgRow);
-$selectedCargoId = $_GET['cargo_id'] ?? '';
-$initialXrayParam = $_GET['xray'] ?? '';
+$selectedCargoId = sanitizePlainText($_GET['cargo_id'] ?? '', 64);
+$rawXrayParam = strtoupper(trim((string)($_GET['xray'] ?? '')));
+$initialXrayParam = in_array($rawXrayParam, ['CLEARED', 'SUSPECT'], true) ? $rawXrayParam : '';
 
 $pageTitle = 'Denah 3D Terminal Kargo — Sesuai Lapangan & Blueprint';
 $bodyClass = 'bg-[#06132C] text-white';
@@ -47,7 +48,7 @@ include __DIR__ . '/includes/header.php';
 
     #sub-toolbar {
         position: fixed;
-        top: 64px;
+        top: 70px;
         left: 0;
         right: 0;
         height: 48px;
@@ -58,15 +59,16 @@ include __DIR__ . '/includes/header.php';
         -webkit-backdrop-filter: blur(14px);
         display: flex;
         align-items: center;
-        justify-content: center;
-        padding: 0 12px;
+        justify-content: flex-start;
+        padding: 0 8px;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
 
     #canvas-container {
         position: relative;
         width: 100%;
-        height: calc(100vh - 112px);
+        height: calc(100vh - 118px);
+        height: calc(100dvh - 118px);
         overflow: hidden;
         background: #06132C;
         margin-top: 48px;
@@ -196,7 +198,7 @@ include __DIR__ . '/includes/header.php';
 
 <!-- SUB-TOOLBAR: 8 TAHAP ALUR OPERASIONAL (LEGA, UTUH, BEBAS TABRAKAN) -->
 <div id="sub-toolbar">
-    <div class="flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto min-w-0 w-full py-1 px-2" style="scrollbar-width: none; -ms-overflow-style: none;">
+    <div class="flex items-center justify-start lg:justify-center gap-1.5 sm:gap-2 overflow-x-auto min-w-0 w-full py-1 px-1 sm:px-2" style="scrollbar-width: none; -ms-overflow-style: none;">
         <button class="step-chip active flex-shrink-0" id="chip-overview" onclick="goToStep('overview')">
             <i class="fa-solid fa-map text-xs text-sky-300"></i>
             <span>Overview Denah</span>
@@ -238,7 +240,7 @@ include __DIR__ . '/includes/header.php';
     <canvas id="three-canvas"></canvas>
 
     <!-- FLOATING CAMERA PRESET CONTROLS (Top Right of 3D Canvas, Standalone Glass Widget) -->
-    <div class="absolute top-3 right-4 z-20 flex items-center gap-1.5 p-1.5 rounded-xl glass-panel shadow-2xl">
+    <div class="absolute top-2.5 right-2.5 left-2.5 sm:left-auto sm:top-3 sm:right-4 z-20 flex items-center justify-start sm:justify-end gap-1.5 p-1.5 rounded-xl glass-panel shadow-2xl overflow-x-auto max-w-full" style="scrollbar-width: none;">
         <button onclick="setViewPreset('topdown')" id="btn-topdown" class="ctrl-btn" title="Tampak Atas 2D (Sesuai Blueprint)">
             <i class="fa-solid fa-arrows-to-dot text-xs"></i>
             <span class="hidden sm:inline text-xs">Tampak Atas 2D</span>
@@ -280,11 +282,11 @@ include __DIR__ . '/includes/header.php';
     </script>
 
     <!-- BOTTOM LEFT: SIMULATION CONTROLS & STAGE DETAILS PANEL -->
-    <div class="absolute bottom-5 left-5 z-30 flex flex-col gap-3 max-w-sm w-full max-h-[calc(100vh-130px)] overflow-y-auto pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(0, 123, 255, 0.4) transparent;">
+    <div class="absolute bottom-2.5 left-2.5 right-2.5 md:right-auto md:bottom-5 md:left-5 z-30 flex flex-col gap-2 md:gap-3 md:max-w-sm md:w-full max-h-[48dvh] md:max-h-[calc(100vh-130px)] overflow-y-auto pr-0.5 md:pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(0, 123, 255, 0.4) transparent;">
         
         <!-- CARD 1: SIMULASI ALUR KARGO REAL-TIME -->
-        <div class="glass-panel p-3.5 rounded-2xl flex-shrink-0 transition-all duration-300">
-            <div class="flex items-center justify-between pb-1.5 border-b border-white/10 cursor-pointer select-none" onclick="toggleSimCard()" title="Klik untuk Sembunyikan/Tampilkan Panel Simulasi">
+        <div class="glass-panel p-3 sm:p-3.5 rounded-2xl flex-shrink-0 transition-all duration-300">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-white/10 cursor-pointer select-none" onclick="toggleSimCard()" title="Klik untuk Sembunyikan/Tampilkan Panel Simulasi">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span class="text-xs font-black tracking-wider uppercase text-sky-300">Simulasi Alur Kargo</span>
@@ -309,7 +311,7 @@ include __DIR__ . '/includes/header.php';
                             <i class="fa-solid fa-database text-[10px] text-sky-400"></i>
                             Pilih Kargo Input Data:
                         </span>
-                        <a href="cargo_input.php" class="text-[8.5px] px-2 py-0.5 rounded-md bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:opacity-95 text-white font-bold transition-all flex items-center gap-1 shadow-sm" title="Buka Form Input Kargo Baru">
+                        <a href="cargo_input" class="text-[8.5px] px-2 py-0.5 rounded-md bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:opacity-95 text-white font-bold transition-all flex items-center gap-1 shadow-sm" title="Buka Form Input Kargo Baru">
                             <i class="fa-solid fa-plus text-[7px]"></i> Input Baru
                         </a>
                     </div>
@@ -512,7 +514,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="mt-2.5 flex gap-2">
-                    <a href="simulation.php" id="ins-sim-link" class="flex-1 text-center py-1.5 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white text-xs font-bold transition-all shadow-md">
+                    <a href="simulation" id="ins-sim-link" class="flex-1 text-center py-1.5 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white text-xs font-bold transition-all shadow-md">
                         <i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Buka Simulator PoC
                     </a>
                     <button onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all">
@@ -5965,8 +5967,8 @@ function simulateTruckQuarantine(truckNum = 3) {
 // INTEGRASI SIMULASI DATABASE LIVE (INPUT FORM -> SIMULASI 3D REAL-TIME)
 // ─────────────────────────────────────────────────────────────────────────────
 let DB_CARGOS = <?= json_encode($dbCargos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const INITIAL_CARGO_ID = <?= json_encode($selectedCargoId) ?>;
-const INITIAL_XRAY_PARAM = <?= json_encode($initialXrayParam) ?>;
+const INITIAL_CARGO_ID = <?= json_encode((string)$selectedCargoId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+const INITIAL_XRAY_PARAM = <?= json_encode((string)$initialXrayParam, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 let activeDbCargo = null;
 
 function syncLayout3dDbStage(cargo, wp, wpIndex, totalWps) {
@@ -6828,7 +6830,10 @@ canvas.addEventListener('click', e => {
     }
 });
 
-let isInspectorCollapsed = (localStorage.getItem('aircargo_ins_collapsed') === 'true');
+const isMobileLayout3d = (typeof window !== 'undefined' && window.innerWidth < 768);
+let savedInsCol = null;
+try { savedInsCol = localStorage.getItem('aircargo_ins_collapsed'); } catch (e) {}
+let isInspectorCollapsed = (savedInsCol !== null) ? (savedInsCol === 'true') : isMobileLayout3d;
 
 function toggleInspectorCard() {
     isInspectorCollapsed = !isInspectorCollapsed;
@@ -6879,7 +6884,9 @@ function updateInspectorCollapseState() {
     }
 }
 
-let isSimCollapsed = (localStorage.getItem('aircargo_sim_collapsed') === 'true');
+let savedSimCol = null;
+try { savedSimCol = localStorage.getItem('aircargo_sim_collapsed'); } catch (e) {}
+let isSimCollapsed = (savedSimCol !== null) ? (savedSimCol === 'true') : isMobileLayout3d;
 
 function toggleSimCard() {
     isSimCollapsed = !isSimCollapsed;
@@ -6910,6 +6917,9 @@ function updateSimCollapseState() {
     }
 }
 
+updateSimCollapseState();
+updateInspectorCollapseState();
+
 function openInspector(st) {
     if (!st) return;
     const card = document.getElementById('inspector-card');
@@ -6936,10 +6946,10 @@ function openInspector(st) {
         const stageMap = { dock: 1, rfid: 2, xray: 4, quarantine: 4, storage: 4, scale: 5, loading: 7 };
         const stageNum = stageMap[st.id] || 1;
         if (st.id === 'overview') {
-            elSimLink.href = 'simulation.php';
+            elSimLink.href = 'simulation';
             elSimLink.innerHTML = `<i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Buka Simulator PoC`;
         } else {
-            elSimLink.href = `simulation.php?stage=${stageNum}`;
+            elSimLink.href = `simulation?stage=${stageNum}`;
             elSimLink.innerHTML = `<i class="fa-solid fa-play mr-1.5 text-[10px]"></i> Buka Tahap ${stageNum} di Simulator`;
         }
     }

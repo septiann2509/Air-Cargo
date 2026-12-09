@@ -7,7 +7,7 @@ require_once __DIR__ . '/config/database.php';
 $user = getCurrentUser();
 $db = getDb();
 
-$selectedCargoId = $_GET['cargo_id'] ?? '';
+$selectedCargoId = sanitizePlainText($_GET['cargo_id'] ?? '', 64);
 $initialCargo = null;
 if ($selectedCargoId) {
     $cStmt = $db->prepare("
@@ -61,8 +61,9 @@ if (empty($initialCargo['xray_result']) && !empty($initialCargo['cargo_payload']
 }
 
 // Override status X-Ray jika diteruskan via parameter URL (?xray=SUSPECT atau ?xray=CLEARED)
-if (!empty($_GET['xray'])) {
-    $initialCargo['xray_result'] = strtoupper($_GET['xray']);
+$rawXrayOverride = strtoupper(trim((string)($_GET['xray'] ?? '')));
+if (in_array($rawXrayOverride, ['CLEARED', 'SUSPECT'], true)) {
+    $initialCargo['xray_result'] = $rawXrayOverride;
 }
 
 $pageTitle = 'Simulasi Kargo Live — Studio 3D Interaktif';
@@ -84,8 +85,9 @@ include __DIR__ . '/includes/header.php';
     /* Container Split-Screen */
     #studio-container {
         display: flex;
-        height: calc(100vh - 64px);
-        width: 100vw;
+        height: calc(100vh - 70px);
+        height: calc(100dvh - 70px);
+        width: 100%;
         overflow: hidden;
         position: relative;
     }
@@ -392,13 +394,19 @@ include __DIR__ . '/includes/header.php';
     /* Milestone Notification Toast */
     #milestone-banner {
         position: absolute;
-        top: 68px;
+        top: 155px;
         left: 50%;
         transform: translateX(-50%) translateY(-20px);
         opacity: 0;
         pointer-events: none;
         transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         z-index: 50;
+        max-width: calc(100vw - 24px);
+    }
+    @media (min-width: 768px) {
+        #milestone-banner {
+            top: 68px;
+        }
     }
     #milestone-banner.show {
         opacity: 1;
@@ -429,7 +437,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="flex items-center gap-1.5">
-                <a href="cargo_input.php" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-sky-300 hover:text-white border border-blue-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors" title="Input Kargo Baru">
+                <a href="cargo_input" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-sky-300 hover:text-white border border-blue-500/40 text-[10px] font-bold flex items-center gap-1 transition-colors" title="Input Kargo Baru">
                     <i class="fa-solid fa-plus text-[9px]"></i>
                     <span>Input Kargo</span>
                 </a>
@@ -546,141 +554,146 @@ include __DIR__ . '/includes/header.php';
         <!-- 3D Canvas WebGL -->
         <canvas id="three-canvas"></canvas>
 
-        <!-- FLOATING TOP BAR 1: TAHAPAN QUICK-NAV BAR (INTERAKTIF KLIK LANGSUNG) -->
-        <div class="absolute top-3 left-4 z-20 flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-2xl max-w-[calc(100vw-500px)] overflow-x-auto" style="scrollbar-width: none;">
-            <button class="stage-pill active" id="spill-1" onclick="jumpToProcessStep(1)">
-                <i class="fa-solid fa-truck text-xs text-blue-400"></i>
-                <span>1. Truk</span>
-            </button>
-            <button class="stage-pill" id="spill-2" onclick="jumpToProcessStep(2)">
-                <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
-                <span>2. RFID</span>
-            </button>
-            <button class="stage-pill" id="spill-3" onclick="jumpToProcessStep(3)">
-                <i class="fa-solid fa-shield-halved text-xs text-amber-400"></i>
-                <span>3. X-Ray</span>
-            </button>
-            <button class="stage-pill" id="spill-4" onclick="jumpToProcessStep(4)">
-                <i class="fa-solid fa-triangle-exclamation text-xs text-rose-400"></i>
-                <span>3B/4. Karantina / Storage</span>
-            </button>
-            <button class="stage-pill" id="spill-5" onclick="jumpToProcessStep(5)">
-                <i class="fa-solid fa-scale-balanced text-xs text-purple-400"></i>
-                <span>5. Timbangan</span>
-            </button>
-            <button class="stage-pill" id="spill-6" onclick="jumpToProcessStep(6)">
-                <i class="fa-solid fa-plane-departure text-xs text-sky-400"></i>
-                <span>6. Boeing 777F</span>
-            </button>
-        </div>
+        <!-- TOP HUD STACK (Di HP tertata rapi ke bawah; di Desktop tetap mengambang di posisinya) -->
+        <div id="live-top-hud-stack" class="absolute top-2 inset-x-2 z-20 flex flex-col gap-1.5 pointer-events-none md:contents">
 
-        <!-- FLOATING TOP BAR 2: CAMERA PRESETS & FULLSCREEN (POJOK KANAN ATAS) -->
-        <div class="absolute top-3 right-4 z-20 flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-2xl">
-            <button onclick="toggleAudio()" id="btn-audio" class="cam-btn text-white" title="Toggle Efek Audio">
-                <i class="fa-solid fa-volume-high text-sky-300 text-xs"></i>
-            </button>
-            <div class="h-4 w-px bg-white/20 mx-0.5"></div>
-            <button onclick="setCameraView('follow')" id="cam-follow" class="cam-btn active" title="Kamera Otomatis Mengikuti Kargo">
-                <i class="fa-solid fa-video text-sky-300 text-xs"></i>
-                <span class="hidden xl:inline">Ikuti Kargo</span>
-            </button>
-            <button onclick="setCameraView('iso')" id="cam-iso" class="cam-btn" title="Tampak 3D Isometrik Keseluruhan">
-                <i class="fa-solid fa-cube text-xs"></i>
-                <span class="hidden xl:inline">Isometrik</span>
-            </button>
-            <button onclick="setCameraView('dock')" id="cam-dock" class="cam-btn" title="Fokus Area Truk Docking">
-                <i class="fa-solid fa-truck text-xs"></i>
-                <span class="hidden 2xl:inline">Truk</span>
-            </button>
-            <button onclick="setCameraView('rfid')" id="cam-rfid" class="cam-btn" title="Fokus Gerbang Portal RFID">
-                <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
-                <span class="hidden 2xl:inline">RFID</span>
-            </button>
-            <button onclick="setCameraView('xray')" id="cam-xray" class="cam-btn" title="Fokus X-Ray AVSEC &amp; Karantina">
-                <i class="fa-solid fa-shield-halved text-xs"></i>
-                <span class="hidden 2xl:inline">X-Ray</span>
-            </button>
-            <button onclick="setCameraView('scale')" id="cam-scale" class="cam-btn" title="Fokus Timbangan ULD">
-                <i class="fa-solid fa-scale-balanced text-xs"></i>
-                <span class="hidden 2xl:inline">Timbangan</span>
-            </button>
-            <button onclick="setCameraView('plane')" id="cam-plane" class="cam-btn" title="Fokus High-Loader &amp; Boeing 777F">
-                <i class="fa-solid fa-plane-departure text-xs"></i>
-                <span class="hidden 2xl:inline">Boeing 777F</span>
-            </button>
-            <button onclick="setCameraView('toc')" id="cam-toc" class="cam-btn" title="Fokus Ruang Kontrol TOC &amp; AVSEC (Lantai 2)">
-                <i class="fa-solid fa-desktop text-xs text-sky-300"></i>
-                <span class="hidden 2xl:inline">TOC</span>
-            </button>
-            <button onclick="resetCameraAngle()" class="cam-btn" title="Reset Sudut Kamera">
-                <i class="fa-solid fa-house text-slate-300 text-xs"></i>
-            </button>
-            <button onclick="toggleVisualLabels()" id="btn-labels-toggle" class="cam-btn text-sky-300 hover:text-white active" title="Tampilkan/Sembunyikan Marka Lantai &amp; Label Arsitektur">
-                <i class="fa-solid fa-tags text-xs"></i>
-                <span class="hidden 2xl:inline">Marka 3D</span>
-            </button>
-            <button onclick="toggleFullscreen3D()" id="btn-fullscreen-toggle" class="cam-btn text-amber-300 hover:text-white" title="Layar Penuh (Fullscreen 3D)">
-                <i class="fa-solid fa-expand text-xs"></i>
-            </button>
-        </div>
-
-        <!-- FLOATING MOUSE CONTROLS HINT -->
-        <div id="mouse-hint-pill" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-blue-500/35 text-[10.5px] text-slate-200 shadow-2xl pointer-events-auto transition-opacity">
-            <i class="fa-solid fa-computer-mouse text-sky-400"></i>
-            <span><strong class="text-white">Klik Kiri:</strong> Putar 360°</span>
-            <span class="text-sky-400/50">•</span>
-            <span><strong class="text-white">Klik Kanan / Shift+Klik:</strong> Geser (Pan)</span>
-            <span class="text-sky-400/50">•</span>
-            <span><strong class="text-white">Scroll:</strong> Zoom (2m - 650m)</span>
-            <button onclick="document.getElementById('mouse-hint-pill').remove()" class="text-slate-400 hover:text-white ml-1 text-xs cursor-pointer" title="Tutup panduan">&times;</button>
-        </div>
-
-        <!-- FIDS FLIGHT & CARGO GLASS BILLBOARD + PILIHAN TRUK AKTIF -->
-        <div class="absolute top-14 left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-none max-w-[calc(100vw-420px)]">
-            <div class="hud-chip flex items-center gap-3 bg-slate-900/90 border border-blue-500/40">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="hud-pulse-dot"></span>
-                <div>
-                    <div class="text-[9px] text-sky-300 uppercase font-black tracking-wider flex items-center gap-1.5" id="hud-stage-name">
-                        <span>TAHAP 1: KEDATANGAN TRUK</span>
-                        <span class="text-[8px] px-1 py-0.2 rounded bg-blue-500/30 text-blue-200">INBOUND</span>
-                    </div>
-                    <div class="text-xs font-black text-white" id="hud-cargo-title">Memuat antrean kargo live...</div>
-                </div>
-                <div class="pl-3 border-l border-white/20 text-right">
-                    <div class="text-[9px] text-slate-400 flex items-center justify-end gap-1.5">
-                        <span>FLIGHT / AWB</span>
-                        <span id="hud-db-stage-badge" class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono text-[8.5px] font-bold">DB: STAGE 1/7</span>
-                    </div>
-                    <div class="text-[11px] font-mono text-amber-300 font-extrabold" id="hud-awb-code">GA-777F &bull; 126-88492019</div>
-                </div>
-            </div>
-            <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1.5 !px-2.5" title="Fokus ke bay dermaga atau ubah mode simulasi">
-                <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-1 flex items-center"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
-                <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 1</button>
-                <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer">Truk 2</button>
-                <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer">Truk 3</button>
-                <span class="h-3.5 w-px bg-white/20 mx-1"></span>
-                <button type="button" id="hud-top-mode-btn" onclick="toggleLiveSyncMode()" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-400/40 bg-blue-950/90 text-sky-200 hover:bg-amber-500/25 hover:text-amber-200 transition-all cursor-pointer whitespace-nowrap" title="Ubah antara Follow Stage (tunggu klik Tahap 1-7 di simulation.php) dan Autopilot (jalan otomatis 1-7)">
-                    🔗 Follow DB ⇄ Auto
+            <!-- FLOATING TOP BAR 1: TAHAPAN QUICK-NAV BAR (INTERAKTIF KLIK LANGSUNG) -->
+            <div class="pointer-events-auto flex items-center gap-1 sm:gap-1.5 p-1 rounded-xl md:rounded-2xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-xl w-full md:w-auto md:absolute md:top-3 md:left-4 md:max-w-[calc(100vw-500px)] overflow-x-auto" style="scrollbar-width: none;">
+                <button class="stage-pill active flex-shrink-0" id="spill-1" onclick="jumpToProcessStep(1)">
+                    <i class="fa-solid fa-truck text-xs text-blue-400"></i>
+                    <span>1. Truk</span>
+                </button>
+                <button class="stage-pill flex-shrink-0" id="spill-2" onclick="jumpToProcessStep(2)">
+                    <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
+                    <span>2. RFID</span>
+                </button>
+                <button class="stage-pill flex-shrink-0" id="spill-3" onclick="jumpToProcessStep(3)">
+                    <i class="fa-solid fa-shield-halved text-xs text-amber-400"></i>
+                    <span>3. X-Ray</span>
+                </button>
+                <button class="stage-pill flex-shrink-0" id="spill-4" onclick="jumpToProcessStep(4)">
+                    <i class="fa-solid fa-triangle-exclamation text-xs text-rose-400"></i>
+                    <span>3B/4. Karantina / Storage</span>
+                </button>
+                <button class="stage-pill flex-shrink-0" id="spill-5" onclick="jumpToProcessStep(5)">
+                    <i class="fa-solid fa-scale-balanced text-xs text-purple-400"></i>
+                    <span>5. Timbangan</span>
+                </button>
+                <button class="stage-pill flex-shrink-0" id="spill-6" onclick="jumpToProcessStep(6)">
+                    <i class="fa-solid fa-plane-departure text-xs text-sky-400"></i>
+                    <span>6. Boeing 777F</span>
                 </button>
             </div>
-        </div>
 
-        <!-- FLOATING LIVE MULTI-TRUCK QUEUE & DB SYNC HUD (TOP RIGHT) -->
-        <div id="live-queue-panel" class="absolute top-14 right-4 z-20 w-[330px] max-w-[calc(100vw-32px)] rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-blue-500/40 shadow-2xl text-white overflow-hidden">
-            <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-blue-950/90 to-slate-900/90">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span class="text-[10.5px] font-black uppercase tracking-wider text-blue-200">Live Terminal Stream</span>
+            <!-- FLOATING TOP BAR 2: CAMERA PRESETS & FULLSCREEN (POJOK KANAN ATAS) -->
+            <div class="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-blue-500/30 shadow-xl w-full md:w-auto md:absolute md:top-3 md:right-4 overflow-x-auto" style="scrollbar-width: none;">
+                <button onclick="toggleAudio()" id="btn-audio" class="cam-btn text-white flex-shrink-0" title="Toggle Efek Audio">
+                    <i class="fa-solid fa-volume-high text-sky-300 text-xs"></i>
+                </button>
+                <div class="h-4 w-px bg-white/20 mx-0.5 flex-shrink-0"></div>
+                <button onclick="setCameraView('follow')" id="cam-follow" class="cam-btn active flex-shrink-0" title="Kamera Otomatis Mengikuti Kargo">
+                    <i class="fa-solid fa-video text-sky-300 text-xs"></i>
+                    <span class="hidden xl:inline">Ikuti Kargo</span>
+                </button>
+                <button onclick="setCameraView('iso')" id="cam-iso" class="cam-btn flex-shrink-0" title="Tampak 3D Isometrik Keseluruhan">
+                    <i class="fa-solid fa-cube text-xs"></i>
+                    <span class="hidden xl:inline">Isometrik</span>
+                </button>
+                <button onclick="setCameraView('dock')" id="cam-dock" class="cam-btn flex-shrink-0" title="Fokus Area Truk Docking">
+                    <i class="fa-solid fa-truck text-xs"></i>
+                    <span class="hidden 2xl:inline">Truk</span>
+                </button>
+                <button onclick="setCameraView('rfid')" id="cam-rfid" class="cam-btn flex-shrink-0" title="Fokus Gerbang Portal RFID">
+                    <i class="fa-solid fa-wifi text-xs text-sky-300"></i>
+                    <span class="hidden 2xl:inline">RFID</span>
+                </button>
+                <button onclick="setCameraView('xray')" id="cam-xray" class="cam-btn flex-shrink-0" title="Fokus X-Ray AVSEC &amp; Karantina">
+                    <i class="fa-solid fa-shield-halved text-xs"></i>
+                    <span class="hidden 2xl:inline">X-Ray</span>
+                </button>
+                <button onclick="setCameraView('scale')" id="cam-scale" class="cam-btn flex-shrink-0" title="Fokus Timbangan ULD">
+                    <i class="fa-solid fa-scale-balanced text-xs"></i>
+                    <span class="hidden 2xl:inline">Timbangan</span>
+                </button>
+                <button onclick="setCameraView('plane')" id="cam-plane" class="cam-btn flex-shrink-0" title="Fokus High-Loader &amp; Boeing 777F">
+                    <i class="fa-solid fa-plane-departure text-xs"></i>
+                    <span class="hidden 2xl:inline">Boeing 777F</span>
+                </button>
+                <button onclick="setCameraView('toc')" id="cam-toc" class="cam-btn flex-shrink-0" title="Fokus Ruang Kontrol TOC &amp; AVSEC (Lantai 2)">
+                    <i class="fa-solid fa-desktop text-xs text-sky-300"></i>
+                    <span class="hidden 2xl:inline">TOC</span>
+                </button>
+                <button onclick="resetCameraAngle()" class="cam-btn flex-shrink-0" title="Reset Sudut Kamera">
+                    <i class="fa-solid fa-house text-slate-300 text-xs"></i>
+                </button>
+                <button onclick="toggleVisualLabels()" id="btn-labels-toggle" class="cam-btn text-sky-300 hover:text-white active flex-shrink-0" title="Tampilkan/Sembunyikan Marka Lantai &amp; Label Arsitektur">
+                    <i class="fa-solid fa-tags text-xs"></i>
+                    <span class="hidden 2xl:inline">Marka 3D</span>
+                </button>
+                <button onclick="toggleFullscreen3D()" id="btn-fullscreen-toggle" class="cam-btn text-amber-300 hover:text-white flex-shrink-0" title="Layar Penuh (Fullscreen 3D)">
+                    <i class="fa-solid fa-expand text-xs"></i>
+                </button>
+            </div>
+
+            <!-- FLOATING MOUSE CONTROLS HINT -->
+            <div id="mouse-hint-pill" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-blue-500/35 text-[10.5px] text-slate-200 shadow-2xl pointer-events-auto transition-opacity">
+                <i class="fa-solid fa-computer-mouse text-sky-400"></i>
+                <span><strong class="text-white">Klik Kiri:</strong> Putar 360°</span>
+                <span class="text-sky-400/50">•</span>
+                <span><strong class="text-white">Klik Kanan / Shift+Klik:</strong> Geser (Pan)</span>
+                <span class="text-sky-400/50">•</span>
+                <span><strong class="text-white">Scroll:</strong> Zoom (2m - 650m)</span>
+                <button onclick="document.getElementById('mouse-hint-pill').remove()" class="text-slate-400 hover:text-white ml-1 text-xs cursor-pointer" title="Tutup panduan">&times;</button>
+            </div>
+
+            <!-- FIDS FLIGHT & CARGO GLASS BILLBOARD + PILIHAN TRUK AKTIF -->
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2 pointer-events-none w-full md:w-auto md:absolute md:top-14 md:left-4 md:max-w-[calc(100vw-420px)]">
+                <div class="hud-chip flex items-center justify-between sm:justify-start gap-2 sm:gap-3 bg-slate-900/90 border border-blue-500/40 !px-2.5 !py-1.5 md:!px-3.5 md:!py-2 min-w-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" id="hud-pulse-dot"></span>
+                        <div class="min-w-0">
+                            <div class="text-[8.5px] sm:text-[9px] text-sky-300 uppercase font-black tracking-wider flex items-center gap-1.5 flex-wrap" id="hud-stage-name">
+                                <span class="truncate">TAHAP 1: KEDATANGAN TRUK</span>
+                                <span class="text-[8px] px-1 py-0.2 rounded bg-blue-500/30 text-blue-200">INBOUND</span>
+                            </div>
+                            <div class="text-[11px] sm:text-xs font-black text-white truncate" id="hud-cargo-title">Memuat antrean kargo live...</div>
+                        </div>
+                    </div>
+                    <div class="pl-2 sm:pl-3 border-l border-white/20 text-right flex-shrink-0">
+                        <div class="text-[8px] sm:text-[9px] text-slate-400 flex items-center justify-end gap-1">
+                            <span class="hidden sm:inline">FLIGHT / AWB</span>
+                            <span id="hud-db-stage-badge" class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-mono text-[8px] sm:text-[8.5px] font-bold">DB: STAGE 1/7</span>
+                        </div>
+                        <div class="text-[10px] sm:text-[11px] font-mono text-amber-300 font-extrabold whitespace-nowrap" id="hud-awb-code">GA-777F &bull; 126-88492019</div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <span id="live-queue-summary" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-sky-400/30">0 Aktif</span>
-                    <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Minimalkan / Perbesar Panel Antrean">
-                        <i id="live-queue-chevron" class="fa-solid fa-chevron-down"></i>
+                <div class="hud-chip pointer-events-auto flex items-center gap-1 bg-slate-900/90 border border-blue-500/40 !py-1 !px-2 sm:!py-1.5 sm:!px-2.5 overflow-x-auto max-w-full" style="scrollbar-width: none;" title="Fokus ke bay dermaga atau ubah mode simulasi">
+                    <span class="text-[9px] text-sky-300 font-black uppercase tracking-wider mr-0.5 flex items-center flex-shrink-0"><i class="fa-solid fa-truck mr-1"></i>Truk:</span>
+                    <button type="button" onclick="selectSimDock(1)" id="bay-btn-1" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer flex-shrink-0">Truk 1</button>
+                    <button type="button" onclick="selectSimDock(2)" id="bay-btn-2" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-300/60 bg-[#1E4E79] text-white shadow transition-all cursor-pointer flex-shrink-0">Truk 2</button>
+                    <button type="button" onclick="selectSimDock(3)" id="bay-btn-3" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-white/15 bg-white/10 text-white/80 hover:bg-white/20 transition-all cursor-pointer flex-shrink-0">Truk 3</button>
+                    <span class="h-3.5 w-px bg-white/20 mx-0.5 flex-shrink-0"></span>
+                    <button type="button" id="hud-top-mode-btn" onclick="toggleLiveSyncMode()" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-sky-400/40 bg-blue-950/90 text-sky-200 hover:bg-amber-500/25 hover:text-amber-200 transition-all cursor-pointer whitespace-nowrap flex-shrink-0" title="Ubah antara Follow Stage (tunggu klik Tahap 1-7 di simulation) dan Autopilot (jalan otomatis 1-7)">
+                        🔗 Follow DB ⇄ Auto
                     </button>
                 </div>
             </div>
-            <div id="live-queue-body" class="hidden p-2.5 space-y-2 max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
+
+            <!-- FLOATING LIVE MULTI-TRUCK QUEUE & DB SYNC HUD (TOP RIGHT) -->
+            <div id="live-queue-panel" class="pointer-events-auto w-full rounded-xl md:rounded-2xl bg-slate-900/92 backdrop-blur-xl border border-blue-500/40 shadow-2xl text-white overflow-hidden md:absolute md:top-14 md:right-4 md:w-[330px]">
+                <div class="flex items-center justify-between px-3 sm:px-3.5 py-1.5 sm:py-2 border-b border-white/10 bg-gradient-to-r from-blue-950/90 to-slate-900/90">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider text-blue-200">Live Terminal Stream</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span id="live-queue-summary" class="text-[9px] sm:text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-sky-400/30">0 Aktif</span>
+                        <button type="button" onclick="toggleLiveQueueCollapse()" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Minimalkan / Perbesar Panel Antrean">
+                            <i id="live-queue-chevron" class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="live-queue-body" class="hidden p-2.5 space-y-2 max-h-[36dvh] md:max-h-[440px] overflow-y-auto" style="scrollbar-width: thin;">
                 <!-- LIVE SYNC MODE SWITCH (FOLLOW STAGE vs AUTOPILOT) -->
                 <div id="live-sync-mode-bar" class="rounded-xl px-2.5 py-1.5 bg-blue-950/80 border border-sky-400/45 flex items-center justify-between gap-2 shadow-sm">
                     <div class="min-w-0">
@@ -753,17 +766,18 @@ include __DIR__ . '/includes/header.php';
                 <div class="pt-1.5 border-t border-white/10">
                     <div class="flex items-center justify-between text-[9px] uppercase font-bold text-slate-400 mb-1">
                         <span>Log Aktivitas &amp; Sync DB</span>
-                        <a href="cargo_input.php" class="text-sky-300 hover:text-white underline">+ Input Kargo</a>
+                        <a href="cargo_input" class="text-sky-300 hover:text-white underline">+ Input Kargo</a>
                     </div>
                     <div id="hud-mini-log-feed" class="space-y-1 font-mono text-[9.5px] max-h-24 overflow-y-auto pr-1" style="scrollbar-width: thin;">
                         <div class="text-sky-300/80">[READY] Terminal Live siap memproses armada masuk...</div>
                     </div>
                 </div>
             </div>
-        </div>
+            </div>
+        </div><!-- end #live-top-hud-stack -->
 
         <!-- AI AGENT PANEL (AVSEC & LOADMASTER: Perceive → Think → Act) -->
-        <div id="ai-agent-panel" class="hidden absolute top-[122px] left-4 z-20 w-[260px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white" style="scrollbar-width: thin;">
+        <div id="ai-agent-panel" class="hidden absolute bottom-[112px] left-2 right-2 md:bottom-auto md:top-[122px] md:left-4 md:right-auto z-20 md:w-[260px] max-w-[calc(100vw-16px)] max-h-[36dvh] md:max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white" style="scrollbar-width: thin;">
             <div id="ai-agent-header" class="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-violet-900/70 to-slate-900/60 sticky top-0 z-10">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="ai-agent-icon" class="w-6 h-6 rounded-lg bg-violet-500/25 border border-violet-300/40 flex items-center justify-center text-violet-200 text-xs"><i class="fa-solid fa-robot"></i></span>
@@ -798,7 +812,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING KARANTINA 3B DECISION BANNER (MUNCUL SAAT ADA KARGO SUSPECT) -->
-        <div id="quarantine-decision-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[540px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-rose-500/80 shadow-[0_12px_40px_rgba(225,29,72,0.45)] p-3.5 text-white">
+        <div id="quarantine-decision-banner" class="hidden absolute bottom-[112px] md:bottom-24 left-1/2 -translate-x-1/2 z-30 w-[540px] max-w-[calc(100vw-20px)] max-h-[38dvh] md:max-h-none overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-rose-500/80 shadow-[0_12px_40px_rgba(225,29,72,0.45)] p-3 sm:p-3.5 text-white">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-7 h-7 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-300 flex items-center justify-center flex-shrink-0 animate-pulse">
@@ -830,7 +844,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING OVERLOAD / TAHAP 5-6 DECISION BANNER (MUNCUL SAAT KARGO KELEBIHAN MUATAN / TIDAK LAYAK DI SMART SCALE / ULD) -->
-        <div id="overload-decision-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[560px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-amber-500/85 shadow-[0_12px_40px_rgba(245,158,11,0.45)] p-3.5 text-white">
+        <div id="overload-decision-banner" class="hidden absolute bottom-[112px] md:bottom-24 left-1/2 -translate-x-1/2 z-30 w-[560px] max-w-[calc(100vw-20px)] max-h-[38dvh] md:max-h-none overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-amber-500/85 shadow-[0_12px_40px_rgba(245,158,11,0.45)] p-3 sm:p-3.5 text-white">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-7 h-7 rounded-xl bg-amber-500/25 border border-amber-400/60 text-amber-300 flex items-center justify-center flex-shrink-0 animate-pulse">
@@ -858,7 +872,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- FLOATING REPLAY KARGO GAGAL BANNER (KHUSUS RETURNED_TO_TRUCK REPLAY) -->
-        <div id="replay-return-banner" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-30 w-[590px] max-w-[calc(100vw-28px)] rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-orange-500/85 shadow-[0_12px_40px_rgba(234,88,12,0.45)] p-3.5 text-white">
+        <div id="replay-return-banner" class="hidden absolute bottom-[112px] md:bottom-24 left-1/2 -translate-x-1/2 z-30 w-[590px] max-w-[calc(100vw-20px)] max-h-[38dvh] md:max-h-none overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border-2 border-orange-500/85 shadow-[0_12px_40px_rgba(234,88,12,0.45)] p-3 sm:p-3.5 text-white">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-7 h-7 rounded-xl bg-orange-500/25 border border-orange-400/60 text-orange-300 flex items-center justify-center flex-shrink-0">
@@ -908,68 +922,73 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
 
-        <!-- FLOATING TIMELINE SCRUBBER & PLAYBACK CONTROLLER -->
-        <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2 p-2 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-blue-500/35 shadow-2xl max-w-lg w-[calc(100%-32px)] sm:w-auto">
-            <button onclick="togglePauseSimulation()" id="scrub-play-btn" class="w-8 h-8 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white flex items-center justify-center text-xs shadow-md shadow-blue-900/40 hover:scale-105 active:scale-95 transition-all cursor-pointer" title="Play / Pause Simulasi">
-                <i class="fa-solid fa-play text-[11px]" id="scrub-play-icon"></i>
-            </button>
-            <button onclick="resetLiveSimulation()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Reset / Ulangi Simulasi">
-                <i class="fa-solid fa-rotate-left text-[11px] text-amber-300"></i>
-            </button>
-            <div class="flex-1 min-w-[170px] flex flex-col justify-center gap-1">
-                <div class="flex items-center justify-between text-[9.5px] font-mono">
-                    <span id="scrub-stage-label" class="text-sky-300 font-sans font-bold truncate">Tahap 1: Inbound Truk</span>
-                    <span id="scrub-pct-label" class="text-amber-300 font-bold ml-2">0%</span>
-                </div>
-                <div class="relative w-full h-2 bg-slate-800 rounded-full cursor-pointer overflow-hidden border border-white/10" onclick="onTimelineScrubClick(event, this)" title="Klik untuk melompat alur proses">
-                    <div id="timeline-progress-fill" class="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-amber-400 rounded-full transition-all duration-150" style="width: 0%;"></div>
-                </div>
-            </div>
-            <div class="flex items-center gap-1">
-                <button onclick="jumpToProcessStep(Math.max(1, (simPhase || 1) - 1))" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Tahap Sebelumnya">
-                    <i class="fa-solid fa-step-backward text-[10px]"></i>
-                </button>
-                <button onclick="jumpToProcessStep(Math.min(6, (simPhase || 0) + 1))" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Tahap Selanjutnya">
-                    <i class="fa-solid fa-step-forward text-[10px]"></i>
-                </button>
-            </div>
-            <div class="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/10 ml-0.5">
-                <button type="button" onclick="setSpeed(0.5)" id="scrub-spd-05" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="0.5x Mode Detail">0.5x</button>
-                <button type="button" onclick="setSpeed(1)" id="scrub-spd-1" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1E4E79] text-white shadow" title="1x Realistis">1x</button>
-                <button type="button" onclick="setSpeed(2)" id="scrub-spd-2" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="2x Cepat">2x</button>
-                <button type="button" onclick="setSpeed(4)" id="scrub-spd-4" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="4x Kilat">4x</button>
-            </div>
-        </div>
+        <!-- BOTTOM HUD STACK (Di HP tersusun vertikal bebas tabrakan; di Desktop kiri-kanan bawah) -->
+        <div id="live-bottom-hud-stack" class="absolute bottom-2 inset-x-2 z-20 flex flex-col gap-1.5 pointer-events-none md:contents">
 
-        <!-- BOTTOM RIGHT TELEMETRY READOUT -->
-        <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2 pointer-events-none">
-            <div class="hud-chip flex items-center gap-3.5 text-xs bg-slate-900/95 border border-blue-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
-                <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">RFID AIDC</span>
-                    <span id="telemetry-rfid" class="font-black text-emerald-400 font-mono text-xs">STANDBY</span>
-                </div>
-                <div class="h-6 w-px bg-blue-500/30"></div>
-                <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">AVSEC X-RAY</span>
-                    <span id="telemetry-xray" class="font-black text-emerald-400 font-mono text-xs">CLEARED</span>
-                </div>
-                <div class="h-6 w-px bg-blue-500/30"></div>
-                <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">SCALE 15T</span>
-                    <span id="telemetry-scale" class="font-black text-amber-300 font-mono text-xs">0 kg</span>
-                </div>
-                <div class="h-6 w-px bg-blue-500/30"></div>
-                <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">ELEVASI LIFT</span>
-                    <span id="telemetry-elevator" class="font-black text-sky-400 font-mono text-xs">0.55 m</span>
-                </div>
-                <div class="h-6 w-px bg-blue-500/30"></div>
-                <div class="px-1 text-center">
-                    <span class="text-[8.5px] text-sky-300 block font-black uppercase tracking-wider">PINTU PALKA</span>
-                    <span id="telemetry-door" class="font-black text-slate-300 font-mono text-xs">DOOR CLOSED</span>
+            <!-- BOTTOM RIGHT TELEMETRY READOUT (Di HP muncul tepat di atas Playback Bar) -->
+            <div class="order-1 md:order-none md:absolute md:bottom-4 md:right-4 z-20 flex items-center pointer-events-none">
+                <div class="hud-chip w-full md:w-auto grid grid-cols-5 gap-1 !px-2 !py-1.5 md:flex md:items-center md:gap-3.5 md:!px-3.5 md:!py-2 text-[10px] md:text-xs bg-slate-900/95 border border-blue-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                        <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">RFID AIDC</span>
+                        <span id="telemetry-rfid" class="font-black text-emerald-400 font-mono text-[9px] sm:text-xs block truncate">STANDBY</span>
+                    </div>
+                    <div class="h-6 w-px bg-blue-500/30 hidden md:block"></div>
+                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                        <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">AVSEC X-RAY</span>
+                        <span id="telemetry-xray" class="font-black text-emerald-400 font-mono text-[9px] sm:text-xs block truncate">CLEARED</span>
+                    </div>
+                    <div class="h-6 w-px bg-blue-500/30 hidden md:block"></div>
+                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                        <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">SCALE 15T</span>
+                        <span id="telemetry-scale" class="font-black text-amber-300 font-mono text-[9px] sm:text-xs block truncate">0 kg</span>
+                    </div>
+                    <div class="h-6 w-px bg-blue-500/30 hidden md:block"></div>
+                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                        <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">ELEVASI</span>
+                        <span id="telemetry-elevator" class="font-black text-sky-400 font-mono text-[9px] sm:text-xs block truncate">0.55 m</span>
+                    </div>
+                    <div class="h-6 w-px bg-blue-500/30 hidden md:block"></div>
+                    <div class="px-0.5 md:px-1 text-center min-w-0">
+                        <span class="text-[7px] sm:text-[8.5px] text-sky-300 block font-black uppercase tracking-wider truncate">PALKA</span>
+                        <span id="telemetry-door" class="font-black text-slate-300 font-mono text-[9px] sm:text-xs block truncate">CLOSED</span>
+                    </div>
                 </div>
             </div>
-        </div>
+
+            <!-- FLOATING TIMELINE SCRUBBER & PLAYBACK CONTROLLER -->
+            <div class="order-2 md:order-none pointer-events-auto md:absolute md:bottom-4 md:left-4 z-20 flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-slate-900/95 backdrop-blur-md border border-blue-500/35 shadow-2xl w-full md:w-auto md:max-w-lg">
+                <button onclick="togglePauseSimulation()" id="scrub-play-btn" class="w-8 h-8 flex-shrink-0 rounded-xl bg-gradient-to-r from-[#1E4E79] to-[#A1D0F7] hover:from-[#A1D0F7] hover:to-[#1E4E79] text-white flex items-center justify-center text-xs shadow-md shadow-blue-900/40 hover:scale-105 active:scale-95 transition-all cursor-pointer" title="Play / Pause Simulasi">
+                    <i class="fa-solid fa-play text-[11px]" id="scrub-play-icon"></i>
+                </button>
+                <button onclick="resetLiveSimulation()" class="w-8 h-8 flex-shrink-0 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Reset / Ulangi Simulasi">
+                    <i class="fa-solid fa-rotate-left text-[11px] text-amber-300"></i>
+                </button>
+                <div class="flex-1 min-w-[90px] sm:min-w-[170px] flex flex-col justify-center gap-1">
+                    <div class="flex items-center justify-between text-[9px] sm:text-[9.5px] font-mono">
+                        <span id="scrub-stage-label" class="text-sky-300 font-sans font-bold truncate">Tahap 1: Inbound Truk</span>
+                        <span id="scrub-pct-label" class="text-amber-300 font-bold ml-1.5 flex-shrink-0">0%</span>
+                    </div>
+                    <div class="relative w-full h-2 bg-slate-800 rounded-full cursor-pointer overflow-hidden border border-white/10" onclick="onTimelineScrubClick(event, this)" title="Klik untuk melompat alur proses">
+                        <div id="timeline-progress-fill" class="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-amber-400 rounded-full transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button onclick="jumpToProcessStep(Math.max(1, (simPhase || 1) - 1))" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Tahap Sebelumnya">
+                        <i class="fa-solid fa-step-backward text-[10px]"></i>
+                    </button>
+                    <button onclick="jumpToProcessStep(Math.min(6, (simPhase || 0) + 1))" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Tahap Selanjutnya">
+                        <i class="fa-solid fa-step-forward text-[10px]"></i>
+                    </button>
+                </div>
+                <div class="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/10 ml-0.5 flex-shrink-0">
+                    <button type="button" onclick="setSpeed(0.5)" id="scrub-spd-05" class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="0.5x Mode Detail">0.5x</button>
+                    <button type="button" onclick="setSpeed(1)" id="scrub-spd-1" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1E4E79] text-white shadow" title="1x Realistis">1x</button>
+                    <button type="button" onclick="setSpeed(2)" id="scrub-spd-2" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="2x Cepat">2x</button>
+                    <button type="button" onclick="setSpeed(4)" id="scrub-spd-4" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white/70 hover:text-white" title="4x Kilat">4x</button>
+                </div>
+            </div>
+
+        </div><!-- end #live-bottom-hud-stack -->
 
     </div>
 
@@ -1144,17 +1163,17 @@ let simProgress = 0;
 let simCameraMode = 'follow';
 
 const activeCargoData = {
-    cargoId: <?= json_encode(($initialCargo['id'] ?? '') !== 'CRG-DEMO' ? ($initialCargo['id'] ?? '') : '') ?>,
-    name: <?= json_encode($initialCargo['description'] ?? 'Vaksin & Peralatan Medis Biofarma') ?>,
-    commodity: <?= json_encode($initialCargo['commodity_type'] ?? 'PHARMA') ?>,
+    cargoId: <?= json_encode(($initialCargo['id'] ?? '') !== 'CRG-DEMO' ? ($initialCargo['id'] ?? '') : '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    name: <?= json_encode($initialCargo['description'] ?? 'Vaksin & Peralatan Medis Biofarma', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    commodity: <?= json_encode($initialCargo['commodity_type'] ?? 'PHARMA', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
     qty: <?= (int)($initialCargo['quantity'] ?? 48) ?>,
     weight: <?= (float)($initialCargo['declared_weight_kg'] ?? 350.0) ?>,
     maxWeight: 1588.0,
-    xrayResult: <?= json_encode($initialCargo['xray_result'] ?? 'CLEARED') ?>,
-    truckPlate: <?= json_encode($initialCargo['truck_plate'] ?? 'B 9482 KXA') ?>,
-    driver: <?= json_encode($initialCargo['driver_name'] ?? 'Suryadi Pratama') ?>,
-    dockSlot: <?= json_encode($initialCargo['dock_slot'] ?? 'DOCK-02') ?>,
-    awb: <?= json_encode($initialCargo['awb_number'] ?? '126-88492019') ?>
+    xrayResult: <?= json_encode($initialCargo['xray_result'] ?? 'CLEARED', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    truckPlate: <?= json_encode($initialCargo['truck_plate'] ?? 'B 9482 KXA', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    driver: <?= json_encode($initialCargo['driver_name'] ?? 'Suryadi Pratama', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    dockSlot: <?= json_encode($initialCargo['dock_slot'] ?? 'DOCK-02', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    awb: <?= json_encode($initialCargo['awb_number'] ?? '126-88492019', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10746,7 +10765,7 @@ function parseDockNum(slot) {
     const m = String(slot || '').match(/([1-3])/);
     return m ? parseInt(m[1], 10) : 2;
 }
-let activeBayNum = parseDockNum(<?= json_encode($_GET['bay'] ?? ($_GET['dock'] ?? ($initialCargo['dock_slot'] ?? 'DOCK-02'))) ?>);
+let activeBayNum = parseDockNum(<?= json_encode(sanitizePlainText($_GET['bay'] ?? ($_GET['dock'] ?? ($initialCargo['dock_slot'] ?? 'DOCK-02')), 20), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 let activeBayX = BAY_X_COORDS[activeBayNum] ?? -5.0;
 
 function setActiveDockBay(bayNum) {
@@ -10842,7 +10861,7 @@ let livePollingTimer = null;
 let liveQueueFetching = false;
 let liveQueueRefetchQueued = false;
 let liveChannel = null;
-const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($_GET['cargo_id'] ?? '') ?>;
+const INITIAL_PRIORITY_CARGO_ID = <?= json_encode($selectedCargoId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const HAS_AUTOSTART_PARAM = (() => {
     try {
         return new URLSearchParams(window.location.search).get('autostart') === '1';
@@ -10865,11 +10884,11 @@ foreach ((gethostbynamel(gethostname()) ?: []) as $candIp) {
         break;
     }
 }
-$effectiveServerHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$effectiveServerHost = sanitizePlainText($_SERVER['HTTP_HOST'] ?? 'localhost', 120);
 $lanUrlHint = $detectedLanIp ? ("http://{$detectedLanIp}" . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\') . '/') : ("http://{$effectiveServerHost}/");
 ?>
-const SERVER_LAN_HINT = <?= json_encode($lanUrlHint) ?>;
-const SERVER_CURRENT_HOST = <?= json_encode($effectiveServerHost) ?>;
+const SERVER_LAN_HINT = <?= json_encode($lanUrlHint, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+const SERVER_CURRENT_HOST = <?= json_encode($effectiveServerHost, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 let lastDbPollCounts = { total: 0, pending: 0, loaded: 0, suspect: 0 };
 let lastDbSyncTimeStr = '';
 const INITIAL_SYNC_MODE = (() => {
@@ -11926,7 +11945,7 @@ function renderLiveQueueHud() {
                 <div class="text-slate-300 font-semibold text-[10.5px]">Belum ada kargo aktif (${lastDbPollCounts.total ?? 0} total di DB ${agentEsc(SERVER_CURRENT_HOST)}).</div>
                 <div class="text-[9px] text-slate-400 leading-relaxed">Jika memakai 2 laptop, buka <span class="font-mono text-sky-300 select-all">${agentEsc(SERVER_LAN_HINT)}</span> di kedua laptop agar memakai database yang sama.</div>
                 <div class="flex items-center justify-center gap-2 pt-1">
-                    <a href="cargo_input.php" class="px-2.5 py-1 rounded-lg bg-[#1E4E79] hover:bg-[#A1D0F7] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
+                    <a href="cargo_input" class="px-2.5 py-1 rounded-lg bg-[#1E4E79] hover:bg-[#A1D0F7] text-white font-bold text-[10px]">+ Input Kargo Baru</a>
                     <button type="button" onclick="runFallbackDemoJob()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] cursor-pointer">▶ Simulasi Demo</button>
                 </div>
             </div>`;

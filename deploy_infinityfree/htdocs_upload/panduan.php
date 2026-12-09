@@ -1,6 +1,6 @@
 <?php
 // panduan.php
-header("Location: index.php");
+header("Location: ./");
 exit;
 require_once __DIR__ . '/config/database.php';
 $user = getCurrentUser();
@@ -30,7 +30,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="flex items-center space-x-2.5">
-            <a href="simulation.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
+            <a href="simulation" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
                 <i class="fa-solid fa-play mr-2 text-xs"></i>
                 <span>Buka Simulator</span>
             </a>
@@ -283,28 +283,28 @@ Tolong bantu saya untuk:
                             <td class="py-3 px-3 font-bold text-[#0F2942]">Web / Server Input Kargo Error (HTTP 503 / Offline)</td>
                             <td class="py-3 px-3 text-slate-600">Antrean truk macet di gerbang &amp; data input berisiko hilang saat server down.</td>
                             <td class="py-3 px-3 text-slate-700"><strong>Edge Offline Buffer (<code class="font-mono text-[10px]">localStorage</code>) + <code class="font-mono text-[10px]">Idempotency-Key</code>:</strong> Data disimpan lokal saat error; saat normal disinkronkan otomatis tanpa dobel.</td>
-                            <td class="py-3 px-3"><a href="cargo_input.php#bcp-resilience-panel" class="text-[#1E4E79] font-bold hover:underline">Uji Web Error &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="cargo_input#bcp-resilience-panel" class="text-[#1E4E79] font-bold hover:underline">Uji Web Error &rarr;</a></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-3 font-bold text-[#1E4E79]">2</td>
                             <td class="py-3 px-3 font-bold text-[#0F2942]">Retry / Klik Ganda Saat Input Kargo &amp; Tahap 1&ndash;7</td>
                             <td class="py-3 px-3 text-slate-600">Data kargo masuk 2 baris, berat ULD bertambah ganda, atau log audit dobel.</td>
                             <td class="py-3 px-3 text-slate-700">Kunci tombol antrean + deteksi data duplikat + penjaga <code class="font-mono text-[10px]">Idempotency-Key</code> pada <code class="font-mono text-[10px]">api/cargo_input.php</code> &amp; <code class="font-mono text-[10px]">api/simulate.php</code> memblokir input ulang data yang sama maupun klik ganda sehingga DB tetap 1 data.</td>
-                            <td class="py-3 px-3"><a href="cargo_input.php?focus=anti-double#bcp-resilience-panel" class="text-[#1E4E79] font-bold hover:underline">Uji Klik Ganda &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="cargo_input?focus=anti-double#bcp-resilience-panel" class="text-[#1E4E79] font-bold hover:underline">Uji Klik Ganda &rarr;</a></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-3 font-bold text-[#1E4E79]">3</td>
                             <td class="py-3 px-3 font-bold text-[#0F2942]">Server AI (LangGraph / Cloud Gemini) Offline</td>
                             <td class="py-3 px-3 text-slate-600">Screening keamanan AVSEC &amp; Loadmaster terhenti.</td>
                             <td class="py-3 px-3 text-slate-700"><strong>Hybrid Auto-Fallback:</strong> PHP otomatis mengambil alih dengan aturan deterministik IATA + pengecekan kepadatan fisik tanpa menunggu server eksternal.</td>
-                            <td class="py-3 px-3"><a href="cargo_input.php#live-ai-prescreen-box" class="text-[#1E4E79] font-bold hover:underline">Cek Hybrid AI &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="cargo_input#live-ai-prescreen-box" class="text-[#1E4E79] font-bold hover:underline">Cek Hybrid AI &rarr;</a></td>
                         </tr>
                         <tr>
                             <td class="py-3 px-3 font-bold text-[#1E4E79]">4</td>
                             <td class="py-3 px-3 font-bold text-[#0F2942]">Data Buruk, DG Tersembunyi, &amp; Overload (Simulasi Live 3D)</td>
                             <td class="py-3 px-3 text-slate-600">Risiko kebakaran/kerusakan kabin &amp; ketidakseimbangan CoG.</td>
                             <td class="py-3 px-3 text-slate-700">Deteksi AI langsung mengarahkan <code class="font-mono text-[10px]">SUSPECT</code> ke Karantina Zone 3B di Simulasi Live 3D; Loadmaster memblokir AKE &gt; 1.588 kg (retur ke truk) &amp; menagih surcharge HEA &ge; 0.90 m&sup3;.</td>
-                            <td class="py-3 px-3"><a href="simulation_live.php" class="text-[#1E4E79] font-bold hover:underline">Simulasi Live 3D &rarr;</a></td>
+                            <td class="py-3 px-3"><a href="simulation_live" class="text-[#1E4E79] font-bold hover:underline">Simulasi Live 3D &rarr;</a></td>
                         </tr>
                     </tbody>
                 </table>

@@ -528,6 +528,9 @@ try {
 
     if ($action === 'create' && $method === 'POST') {
         $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            jsonResponse(['success' => false, 'message' => 'Body JSON tidak valid'], 400);
+        }
 
         // Generate ID & Data
         $suffix3 = str_pad((string)random_int(100, 999), 3, '0', STR_PAD_LEFT);
@@ -545,21 +548,26 @@ try {
         $checkDigit = (10 - ($sum % 10)) % 10;
         $sscc = $ssccRaw . $checkDigit;
 
-        $gtin = $input['gtin'] ?? ('0899' . random_int(1000000000, 9999999999));
-        $batchNo = $input['batch_no'] ?? ('LOT-GEN-' . random_int(1000, 9999));
-        $expiryDate = $input['expiry_date'] ?? date('Y-m-d', strtotime('+1 year'));
-        $shipper = $input['shipper'] ?? 'PT Logistik Ekspor Nusantara';
-        $consignee = $input['consignee'] ?? 'Bali Global Distribution Center';
-        $description = $input['description'] ?? 'Paket Kargo Umum Terkonsolidasi';
-        $commodityType = $input['commodity_type'] ?? 'GENERAL_CARGO';
-        $quantity = (int)($input['quantity'] ?? 50);
-        $declaredWeight = (float)($input['declared_weight_kg'] ?? 350.0);
+        $validCommodities = ['GENERAL_CARGO', 'PERISHABLE', 'DANGEROUS_GOODS', 'VALUABLE', 'PHARMA'];
+        $rawGtin = preg_replace('/[^0-9]/', '', (string)($input['gtin'] ?? ''));
+        $gtin = ($rawGtin !== '') ? substr($rawGtin, 0, 14) : ('0899' . random_int(1000000000, 9999999999));
+        $batchNo = sanitizePlainText($input['batch_no'] ?? '', 40) ?: ('LOT-GEN-' . random_int(1000, 9999));
+        $rawExpiry = trim((string)($input['expiry_date'] ?? ''));
+        $expiryDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawExpiry) ? $rawExpiry : date('Y-m-d', strtotime('+1 year'));
+        $shipper = sanitizePlainText($input['shipper'] ?? '', 100) ?: 'PT Logistik Ekspor Nusantara';
+        $consignee = sanitizePlainText($input['consignee'] ?? '', 100) ?: 'Bali Global Distribution Center';
+        $description = sanitizePlainText($input['description'] ?? '', 255) ?: 'Paket Kargo Umum Terkonsolidasi';
+        $commodityType = in_array($input['commodity_type'] ?? '', $validCommodities, true) ? $input['commodity_type'] : 'GENERAL_CARGO';
+        $quantity = max(1, min(100000, (int)($input['quantity'] ?? 50)));
+        $declaredWeight = round(max(1.0, min(100000.0, (float)($input['declared_weight_kg'] ?? 350.0))), 2);
 
         $truckId = 'TRK-' . date('Ymd') . '-' . $timeTag . '-' . random_int(10, 99);
-        $plate = !empty($input['truck_plate']) ? strtoupper(trim($input['truck_plate'])) : ('B ' . random_int(1000, 9999) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90)));
+        $rawPlate = strtoupper(sanitizePlainText($input['truck_plate'] ?? '', 20));
+        $plate = $rawPlate !== '' ? $rawPlate : ('B ' . random_int(1000, 9999) . ' ' . chr(random_int(65, 90)) . chr(random_int(65, 90)));
         $validDocks = ['DOCK-01', 'DOCK-02', 'DOCK-03'];
-        $dock = in_array($input['dock_slot'] ?? '', $validDocks) ? $input['dock_slot'] : 'DOCK-02';
-        $transporter = !empty($input['transporter_company']) ? trim($input['transporter_company']) : 'PT Intermodal Logistik Sejahtera';
+        $dock = in_array($input['dock_slot'] ?? '', $validDocks, true) ? $input['dock_slot'] : 'DOCK-02';
+        $driverName = sanitizePlainText($input['driver_name'] ?? '', 80) ?: 'Suryadi Pratama';
+        $transporter = sanitizePlainText($input['transporter_company'] ?? '', 100) ?: 'PT Intermodal Logistik Sejahtera';
         $bookingCode = 'TAS-SLOT-' . random_int(1000, 9999);
 
         $db->beginTransaction();
@@ -571,7 +579,7 @@ try {
         $stmtTruck->execute([
             $truckId,
             $plate,
-            $input['driver_name'] ?? 'Suryadi Pratama',
+            $driverName,
             $transporter,
             $dock,
             $bookingCode,
