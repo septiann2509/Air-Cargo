@@ -49,62 +49,65 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- KONTEN UTAMA DATABASE VIEWER (Tengah) -->
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8">
     
     <!-- Top Header (InJourney White Card) -->
-    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <div class="flex items-center space-x-2.5">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Database Viewer &amp; Schema Explorer</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider">
-                    MySQL Relational
-                </span>
+    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div class="min-w-0">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <span class="w-2 sm:w-2.5 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight leading-snug">Database Viewer &amp; Schema Explorer</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider flex-shrink-0">
+                        MySQL Relational
+                    </span>
+                </div>
             </div>
-            <p class="text-xs lg:text-sm text-slate-500 mt-1 pl-5">
+            <p class="text-xs lg:text-sm text-slate-500 mt-1.5 pl-0 sm:pl-5 leading-relaxed">
                 Transparansi 11 tabel relasional, audit keputusan AI Agent, slot palka pesawat, &amp; pengguna pada terminal kargo terintegrasi.
             </p>
         </div>
 
-        <div class="flex items-center space-x-2.5">
-            <a href="simulation_live" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 text-xs font-extrabold shadow-md shadow-sky-500/20 transition-all flex items-center border border-sky-300/40">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto flex-shrink-0">
+            <a href="simulation_live" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 text-[11px] sm:text-xs font-extrabold shadow-md shadow-sky-500/20 transition-all flex items-center justify-center">
                 <i class="fa-solid fa-gamepad mr-1.5 text-[#0F2942]"></i>
                 <span>Simulasi Live</span>
             </a>
-            <a href="cargo_input" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center">
+            <a href="cargo_input" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-[11px] sm:text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center justify-center">
                 <i class="fa-solid fa-plus mr-1.5 text-[#1E4E79]"></i>
                 <span>Input Kargo</span>
             </a>
-            <button onclick="confirmResetData()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-rose-600 text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center">
+            <button onclick="confirmResetData()" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-rose-600 text-[11px] sm:text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center justify-center cursor-pointer">
                 <i class="fa-solid fa-rotate-left mr-1.5 text-rose-500"></i>
-                <span>Reset Demo State</span>
+                <span>Reset Demo</span>
             </button>
-            <button onclick="loadTableData()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] border border-gray-300 text-xs shadow-sm transition-colors" title="Muat Ulang Tabel">
+            <button onclick="loadTableData()" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] border border-gray-300 text-[11px] sm:text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer" title="Muat Ulang Tabel">
                 <i class="fa-solid fa-arrows-rotate"></i>
+                <span class="sm:hidden">Muat Ulang</span>
             </button>
         </div>
     </div>
 
     <!-- 11-Table Navigation Tabs (InJourney Clean Pills) -->
-    <div class="flex flex-wrap gap-2 pb-1">
+    <div class="flex flex-wrap gap-1.5 sm:gap-2 pb-1">
         <?php foreach ($allowedTables as $tblKey => $tblMeta): ?>
             <?php $isActive = ($activeTable === $tblKey); ?>
-            <a href="database_viewer?table=<?= urlencode($tblKey) ?>" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 border-transparent shadow-md shadow-sky-500/20 transform -translate-y-0.5' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#1E4E79] shadow-sm' ?>">
-                <i class="fa-solid <?= $tblMeta['icon'] ?> text-xs <?= $isActive ? 'text-white' : 'text-slate-400' ?>"></i>
+            <a href="database_viewer?table=<?= urlencode($tblKey) ?>" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-all flex items-center space-x-1.5 sm:space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border-white/80 shadow-md shadow-sky-500/20' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#1E4E79] shadow-sm' ?>">
+                <i class="fa-solid <?= $tblMeta['icon'] ?> text-xs <?= $isActive ? 'text-[#0F2942]' : 'text-slate-400' ?>"></i>
                 <span><?= $tblMeta['name'] ?></span>
             </a>
         <?php endforeach; ?>
     </div>
 
     <!-- Search & Action Bar (InJourney White Card) -->
-    <div class="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-200/90 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         <div class="relative w-full sm:w-80">
             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-xs">
                 <i class="fa-solid fa-magnifying-glass"></i>
             </span>
             <input type="text" id="tableSearchInput" onkeyup="handleSearch(event)" placeholder="Cari dalam tabel `<?= htmlspecialchars($activeTable) ?>`..." class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs text-[#0F2942] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#A1D0F7] focus:border-[#A1D0F7] font-medium shadow-inner">
         </div>
-        <div class="flex items-center space-x-2.5 text-xs w-full sm:w-auto justify-between sm:justify-end flex-wrap gap-y-2">
+        <div class="flex items-center gap-2 text-xs w-full sm:w-auto justify-between sm:justify-end flex-wrap">
             <button type="button" id="bulkDeleteBtn" onclick="deleteSelectedRows()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 shadow-sm transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer">
                 <i class="fa-solid fa-trash-can"></i>
                 <span id="bulkDeleteLabel">Hapus Terpilih (0)</span>
@@ -141,26 +144,26 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Modal Inspect Payload / Cell Detail (InJourney White Popup) -->
-<div id="cellModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-2xl rounded-2xl border border-gray-200 p-6 shadow-2xl relative flex flex-col max-h-[85vh]">
-        <button onclick="closeCellModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#0F2942] text-lg w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
+<div id="cellModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-2xl relative flex flex-col max-h-[88vh] sm:max-h-[85vh]">
+        <button onclick="closeCellModal()" class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 text-slate-400 hover:text-[#0F2942] text-lg w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
             <i class="fa-solid fa-xmark"></i>
         </button>
-        <h3 id="cellModalTitle" class="text-sm font-bold text-[#0F2942] mb-1 flex items-center">
-            <i class="fa-solid fa-code text-[#1E4E79] mr-2"></i>
-            Detail Konten Kolom
+        <h3 id="cellModalTitle" class="text-sm font-bold text-[#0F2942] mb-1 pr-8 flex items-center">
+            <i class="fa-solid fa-code text-[#1E4E79] mr-2 flex-shrink-0"></i>
+            <span class="truncate">Detail Konten Kolom</span>
         </h3>
         <p class="text-[11px] text-slate-500 mb-2">Representasi terformat dari data JSON yang tersimpan di kolom database.</p>
         
-        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl text-xs font-mono p-4 my-2 text-emerald-300 shadow-inner">
-            <pre id="cellModalContent" class="leading-relaxed text-[11px] whitespace-pre-wrap break-words"></pre>
+        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl text-xs font-mono p-3 sm:p-4 my-2 text-emerald-300 shadow-inner">
+            <pre id="cellModalContent" class="leading-relaxed text-[10.5px] sm:text-[11px] whitespace-pre-wrap break-words"></pre>
         </div>
         
-        <div class="flex items-center justify-between pt-3 border-t border-gray-100 mt-2">
-            <button onclick="copyModalJson()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-colors flex items-center">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-100 mt-2">
+            <button onclick="copyModalJson()" class="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-gray-200 transition-colors flex items-center">
                 <i class="fa-solid fa-copy mr-1.5 text-[#1E4E79]"></i> Salin JSON
             </button>
-            <button onclick="closeCellModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-md shadow-sky-500/20 transition-all">
+            <button onclick="closeCellModal()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] text-xs font-bold shadow-md shadow-sky-500/20 transition-all">
                 Tutup
             </button>
         </div>

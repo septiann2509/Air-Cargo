@@ -63,23 +63,25 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- KONTEN UTAMA SIMULASI (Tengah) -->
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
     
         <!-- Top Bar: Title & Cargo Selector (InJourney White Card) -->
-        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex items-center space-x-2.5 flex-wrap gap-y-2">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Laboratorium Simulasi Aliran Data (PoC)</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider">
-                    Interactive Engine
-                </span>
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                <span class="w-1.5 sm:w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79] flex-shrink-0 mt-0.5 sm:mt-0"></span>
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight leading-snug">Laboratorium Simulasi Aliran Data (PoC)</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider whitespace-nowrap">
+                        Interactive Engine
+                    </span>
+                </div>
             </div>
 
             <!-- Selector & Global Action Buttons -->
-            <div class="flex flex-wrap items-center gap-3">
-                <div class="flex items-center space-x-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-gray-200 shadow-inner">
-                    <label for="cargoSelect" class="text-xs text-slate-500 font-bold">Pilih Kargo:</label>
-                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="bg-transparent text-xs font-bold text-[#0F2942] focus:outline-none cursor-pointer">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto min-w-0">
+                <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-gray-200 shadow-inner w-full sm:w-auto sm:max-w-[360px] lg:max-w-[380px] min-w-0 overflow-hidden">
+                    <label for="cargoSelect" class="text-[11px] sm:text-xs text-slate-500 font-bold whitespace-nowrap flex-shrink-0">Pilih Kargo:</label>
+                    <select id="cargoSelect" onchange="changeCargo(this.value)" class="flex-1 min-w-0 w-full max-w-full bg-transparent text-xs font-bold text-[#0F2942] focus:outline-none cursor-pointer truncate">
                         <?php if (empty($cargos)): ?>
                             <option value="" class="bg-white text-slate-500">Belum ada kargo (0 data)</option>
                         <?php else: ?>
@@ -92,66 +94,69 @@ include __DIR__ . '/includes/header.php';
                     </select>
                 </div>
 
-                <!-- Auto-Run Demo Button -->
-                <button onclick="triggerAutoRun()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-lg shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>
-                    <span>Auto-Run Demo (1-Click)</span>
-                </button>
+                <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                    <!-- Auto-Run Demo Button -->
+                    <button onclick="triggerAutoRun()" class="px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-[11px] sm:text-xs shadow-lg shadow-sky-500/25 transition-all flex items-center justify-center text-center transform hover:-translate-y-0.5 cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1.5 flex-shrink-0"></i>
+                        <span class="truncate">Auto-Run Demo <span class="hidden sm:inline">(1-Click)</span></span>
+                    </button>
 
-                <!-- Reset Button -->
-                <button onclick="confirmResetData()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-rose-600 text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center">
-                    <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Demo
-                </button>
+                    <!-- Reset Button -->
+                    <button onclick="confirmResetData()" class="px-3 sm:px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-rose-600 text-[11px] sm:text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-rotate-left mr-1.5 flex-shrink-0"></i>
+                        <span>Reset Demo</span>
+                    </button>
+                </div>
             </div>
         </div>
 
         <!-- Active Cargo Header Banner -->
-        <div id="cargoHeaderCard" class="bg-white p-5 rounded-2xl border border-gray-200/90 shadow-sm relative overflow-hidden">
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
-                <div>
+        <div id="cargoHeaderCard" class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/90 shadow-sm relative overflow-hidden">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 text-xs">
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Nomor Air Waybill</span>
-                    <span id="card-awb" class="text-[#0F2942] font-mono font-black text-sm tracking-tight">-</span>
+                    <span id="card-awb" class="text-[#0F2942] font-mono font-black text-xs sm:text-sm tracking-tight break-all block">-</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">GS1 SSCC (18-Digit)</span>
-                    <span id="card-sscc" class="text-[#1E4E79] font-mono font-bold">-</span>
+                    <span id="card-sscc" class="text-[#1E4E79] font-mono font-bold text-[11px] sm:text-xs break-all block">-</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Shipper &amp; Penerima</span>
                     <span id="card-shipper" class="text-slate-700 truncate block font-medium">-</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Komoditas &amp; Koli</span>
-                    <span id="card-commodity" class="text-slate-700 block font-semibold">-</span>
+                    <span id="card-commodity" class="text-slate-700 block font-semibold break-words">-</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Berat (Deklarasi / Timbang)</span>
-                    <span id="card-weight" class="text-slate-700 font-mono block font-semibold">-</span>
+                    <span id="card-weight" class="text-slate-700 font-mono block font-semibold break-words">-</span>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Status Operasional</span>
-                    <span id="card-status-badge" class="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+                    <span id="card-status-badge" class="inline-block max-w-full px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 break-words">
                         <?= empty($cargos) ? 'KOSONG · 0 DATA' : 'LOADING...' ?>
                     </span>
                 </div>
             </div>
 
             <!-- Master Cargo JSON Payload Sub-Banner (Hardware Surrogate PoC) -->
-            <div class="mt-3.5 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex items-center space-x-2">
-                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#1E4E79] font-bold text-[11px] flex items-center gap-1.5">
-                        <i class="fa-solid fa-microchip text-[#A1D0F7]"></i>
+            <div class="mt-3.5 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#1E4E79] font-bold text-[11px] flex flex-wrap items-center gap-1.5 max-w-full">
+                        <i class="fa-solid fa-microchip text-[#A1D0F7] flex-shrink-0"></i>
                         <span>Kode JSON Payload Kargo:</span>
-                        <span id="card-payload-id" class="font-mono font-black text-[#0F2942]">-</span>
+                        <span id="card-payload-id" class="font-mono font-black text-[#0F2942] break-all">-</span>
                     </span>
                     <span class="text-[11px] text-slate-500 hidden sm:inline">&bull; 1 Dokumen JSON Terpadu Pengganti Hardware Lapangan (Tahap 1 s/d 7)</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="openMasterCargoPayloadModal()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#1E4E79] font-bold text-[11px] border border-gray-200 hover:border-sky-300 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="openMasterCargoPayloadModal()" class="flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#1E4E79] font-bold text-[11px] border border-gray-200 hover:border-sky-300 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
                         <i class="fa-solid fa-code text-[#1E4E79]"></i>
                         <span>Lihat Master JSON Kargo</span>
                     </button>
-                    <button type="button" onclick="copyMasterPayloadJson()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold border border-gray-200 transition-all cursor-pointer" title="Salin Master JSON Kargo">
+                    <button type="button" onclick="copyMasterPayloadJson()" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold border border-gray-200 transition-all cursor-pointer flex-shrink-0" title="Salin Master JSON Kargo">
                         <i class="fa-solid fa-copy"></i>
                     </button>
                 </div>
@@ -205,31 +210,31 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Active Indicator Pill -->
-            <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/80 flex-shrink-0 self-start xl:self-auto">
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-gray-200/80 flex-shrink-0 self-start xl:self-auto max-w-full">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
-                <span id="activeSystemIndicatorText" class="font-bold text-[#0F2942] whitespace-nowrap">Alur Terpadu End-to-End</span>
+                <span id="activeSystemIndicatorText" class="font-bold text-[#0F2942] truncate">Alur Terpadu End-to-End</span>
             </div>
         </div>
 
         <!-- ========================================================================= -->
         <!-- VIEW 1: ALUR TERPADU 7-TAHAP (DEFAULT MASTER FLOW VIEW)                    -->
         <!-- ========================================================================= -->
-        <div id="view-system-all" class="system-view space-y-6">
+        <div id="view-system-all" class="system-view space-y-4 sm:space-y-6">
             
             <!-- 7-Stage Interactive Progress Bar -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
                     <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                        <i class="fa-solid fa-arrows-split-up-and-left text-[#1E4E79] mr-2 text-sm"></i>
-                        Progres 7 Tahapan Perpindahan Data Kargo
+                        <i class="fa-solid fa-arrows-split-up-and-left text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
+                        <span>Progres 7 Tahapan Perpindahan Data Kargo</span>
                     </h3>
-                    <span id="currentStageBadge" class="text-[11px] font-mono px-3 py-1 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold">
+                    <span id="currentStageBadge" class="text-[10.5px] sm:text-[11px] font-mono px-3 py-1 rounded-full bg-sky-50 text-[#1E4E79] border border-sky-200 font-bold self-start sm:self-auto max-w-full">
                         Tahap Aktif: 1
                     </span>
                 </div>
 
                 <!-- Visual Stepper -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2.5" id="stepperContainer">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-2.5" id="stepperContainer">
                     <?php
                     $stagesConfig = [
                         1 => ['icon' => 'fa-truck', 'name' => '1. Kedatangan Truk', 'sub' => 'TMS / TAS Gate'],
@@ -242,16 +247,16 @@ include __DIR__ . '/includes/header.php';
                     ];
                     foreach ($stagesConfig as $num => $stg):
                     ?>
-                        <button type="button" onclick="selectStageView(<?= $num ?>)" id="step-btn-<?= $num ?>" class="stage-step-card text-left p-3.5 rounded-xl border border-gray-200 bg-slate-50/70 hover:border-[#A1D0F7] hover:bg-sky-50/30 transition-all flex flex-col justify-between">
-                            <div class="flex items-center justify-between mb-2">
+                        <button type="button" onclick="selectStageView(<?= $num ?>)" id="step-btn-<?= $num ?>" class="stage-step-card <?= $num === 7 ? 'col-span-2 sm:col-span-1' : '' ?> text-left p-2.5 sm:p-3.5 rounded-xl border border-gray-200 bg-slate-50/70 hover:border-[#A1D0F7] hover:bg-sky-50/30 transition-all flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-1.5 sm:mb-2">
                                 <span id="step-circle-<?= $num ?>" class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center font-mono">
                                     <?= $num ?>
                                 </span>
                                 <i class="fa-solid <?= $stg['icon'] ?> text-slate-400 text-xs" id="step-icon-<?= $num ?>"></i>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="text-[11px] font-bold text-slate-700 leading-snug" id="step-title-<?= $num ?>"><?= $stg['name'] ?></div>
-                                <div class="text-[10px] text-slate-500 mt-0.5"><?= $stg['sub'] ?></div>
+                                <div class="text-[10px] text-slate-500 mt-0.5 truncate"><?= $stg['sub'] ?></div>
                             </div>
                         </button>
                     <?php endforeach; ?>
@@ -259,25 +264,25 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Main Workspace: Stage Action Simulator & JSON Payload Inspector -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                 
                 <!-- Left Column: Stage Visualizer & Interactive Triggers (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- Stage Detail & Execution Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <!-- Stage Header -->
-                        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-5 border-b border-gray-100">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-4 mb-4 sm:mb-5 border-b border-gray-100">
                             <div class="flex items-center space-x-3 min-w-0">
-                                <div id="activeStageIconWrap" class="w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0 rounded-xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-lg sm:text-xl shadow-sm">
+                                <div id="activeStageIconWrap" class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-base sm:text-xl shadow-sm">
                                     <i id="activeStageIcon" class="fa-solid fa-truck"></i>
                                 </div>
                                 <div class="min-w-0">
                                     <span id="activeStageNumber" class="text-[10px] font-mono uppercase tracking-wider text-[#1E4E79] font-bold">Tahap 1 dari 7</span>
-                                    <h2 id="activeStageTitle" class="text-base lg:text-lg font-bold text-[#0F2942]">Kedatangan Truk &amp; Booking Slot (TMS/TAS)</h2>
+                                    <h2 id="activeStageTitle" class="text-sm sm:text-base lg:text-lg font-bold text-[#0F2942] leading-snug">Kedatangan Truk &amp; Booking Slot (TMS/TAS)</h2>
                                 </div>
                             </div>
-                            <span id="stageCompleteBadge" class="text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">
+                            <span id="stageCompleteBadge" class="text-[11px] sm:text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-auto flex-shrink-0">
                                 Status: Pending
                             </span>
                         </div>
@@ -300,12 +305,12 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Interactive Stage Visual Graphics -->
-                        <div id="stageVisualGraphic" class="p-6 rounded-xl bg-gradient-to-br from-slate-50 to-sky-50/30 border border-gray-200 mb-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[175px] shadow-inner">
+                        <div id="stageVisualGraphic" class="p-3.5 sm:p-6 rounded-xl bg-gradient-to-br from-slate-50 to-sky-50/30 border border-gray-200 mb-5 sm:mb-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[140px] sm:min-h-[175px] shadow-inner">
                             <!-- Dynamic Graphic inserted via JS -->
                         </div>
 
                         <!-- Stage Explanation / Advisory Recommendation -->
-                        <div class="mb-6 p-4 rounded-xl bg-sky-50/50 border border-sky-100 text-xs">
+                        <div class="mb-5 sm:mb-6 p-3.5 sm:p-4 rounded-xl bg-sky-50/50 border border-sky-100 text-xs">
                             <h4 class="text-[#0F2942] font-bold mb-1 flex items-center text-xs">
                                 <i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>
                                 Penjelasan Konsultan (To-Be Architecture):
@@ -316,23 +321,23 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Action Buttons Container -->
-                        <div id="stageActionButtons" class="pt-2 flex flex-wrap items-center gap-3">
+                        <div id="stageActionButtons" class="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                             <!-- Dynamic Buttons rendered via JS based on current stage -->
                         </div>
 
                         <!-- Anti-Duplicate & Idempotency Guard Strip -->
-                        <div id="resilienceLabStrip" class="mt-4 p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
+                        <div id="resilienceLabStrip" class="mt-4 p-3 sm:p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2942] flex items-center gap-1.5">
-                                    <i class="fa-solid fa-fingerprint text-[#1E4E79]"></i>
-                                    Penjaga Klik Ganda &amp; Anti-Duplikat (Idempotency-Key)
+                                    <i class="fa-solid fa-fingerprint text-[#1E4E79] flex-shrink-0"></i>
+                                    <span>Penjaga Klik Ganda &amp; Anti-Duplikat (Idempotency-Key)</span>
                                 </span>
                                 <span id="resilienceStatusBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
                                     Idempotent Strict Lock &middot; Zero Double Write
                                 </span>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] border border-sky-300 text-[11px] font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+                                <button type="button" id="btn-resilience-idemp" onclick="runIdempotencyDuplicateTest()" class="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#1E4E79] border border-sky-300 text-[11px] font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-fingerprint"></i>
                                     <span>Uji Klik Ganda / Anti-Duplikat (2x Request)</span>
                                 </button>
@@ -344,29 +349,31 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Quick Stage Navigation Toolbar -->
-                        <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                            <button type="button" onclick="navigateStep(-1)" id="btnNavPrev" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Kembali ke Tahap Sebelumnya">
-                                <i class="fa-solid fa-arrow-left text-[11px]"></i>
-                                <span>Tahap Sebelumnya</span>
-                            </button>
-                            <div class="flex items-center gap-1 font-mono text-[11px]">
+                        <div class="mt-5 pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 text-xs">
+                            <div class="grid grid-cols-2 gap-2 sm:contents">
+                                <button type="button" onclick="navigateStep(-1)" id="btnNavPrev" class="px-3 sm:px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-slate-50 text-slate-700 font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer" title="Kembali ke Tahap Sebelumnya">
+                                    <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                                    <span>Sebelumnya</span>
+                                </button>
+                                <button type="button" onclick="navigateStep(1)" id="btnNavNext" class="sm:order-3 px-3 sm:px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#1E4E79] font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer" title="Lanjut ke Tahap Selanjutnya">
+                                    <span>Selanjutnya</span>
+                                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                                </button>
+                            </div>
+                            <div class="sm:order-2 flex items-center justify-center flex-wrap gap-1 font-mono text-[11px]">
                                 <span class="text-[10px] uppercase font-bold text-slate-400 mr-1 font-sans">Lompat:</span>
                                 <?php for($i = 1; $i <= 7; $i++): ?>
-                                    <button type="button" onclick="selectStageView(<?= $i ?>)" id="quick-stage-<?= $i ?>" class="w-8 h-8 rounded-xl border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center" title="Buka Langsung Tahap <?= $i ?>">
+                                    <button type="button" onclick="selectStageView(<?= $i ?>)" id="quick-stage-<?= $i ?>" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center cursor-pointer" title="Buka Langsung Tahap <?= $i ?>">
                                         <?= $i ?>
                                     </button>
                                 <?php endfor; ?>
                             </div>
-                            <button type="button" onclick="navigateStep(1)" id="btnNavNext" class="px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-[#1E4E79] font-bold flex items-center gap-1.5 shadow-sm transition-all" title="Lanjut ke Tahap Selanjutnya">
-                                <span>Tahap Selanjutnya</span>
-                                <i class="fa-solid fa-arrow-right text-[11px]"></i>
-                            </button>
                         </div>
                     </div>
 
                     <!-- GS1 e-Label Anatomy Visualization -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0F2942] flex items-center">
                                 <i class="fa-solid fa-tag text-[#1E4E79] mr-2"></i>
                                 Anatomi Standar GS1 e-Label (Pallet &amp; Cargo Unit)
@@ -374,26 +381,26 @@ include __DIR__ . '/includes/header.php';
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-semibold">GS1-128 / SSCC-18</span>
                         </div>
                         
-                        <div class="bg-white text-slate-900 p-4 rounded-xl font-mono text-[11px] shadow-sm border-2 border-dashed border-gray-300">
-                            <div class="border-b border-gray-200 pb-2 mb-2 grid grid-cols-2 gap-2 text-[10px]">
-                                <div>
+                        <div class="bg-white text-slate-900 p-3 sm:p-4 rounded-xl font-mono text-[11px] shadow-sm border-2 border-dashed border-gray-300">
+                            <div class="border-b border-gray-200 pb-2 mb-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-[10px]">
+                                <div class="min-w-0 break-words">
                                     <strong class="text-slate-800">SHIP TO:</strong> <span id="label-dest" class="text-slate-700">DPS - DENPASAR</span><br>
                                     <strong class="text-slate-800">CONSIGNEE:</strong> <span id="label-consignee" class="text-slate-700">-</span>
                                 </div>
-                                <div class="text-right">
+                                <div class="sm:text-right min-w-0 break-words">
                                     <strong class="text-slate-800">AWB:</strong> <span id="label-awb" class="text-slate-700">-</span><br>
                                     <strong class="text-slate-800">PIECES:</strong> <span id="label-qty" class="text-slate-700">-</span> | <strong class="text-slate-800">WEIGHT:</strong> <span id="label-weight" class="text-slate-700">-</span>
                                 </div>
                             </div>
                             <div class="border-b border-gray-200 pb-2 mb-2 text-center">
                                 <div class="h-8 barcode-stripe rounded w-full mb-1"></div>
-                                <div class="text-[9px] text-slate-600 font-bold">
+                                <div class="text-[9px] text-slate-600 font-bold break-all">
                                     (01) <span id="label-gtin">-</span> (10) <span id="label-batch">-</span> (17) <span id="label-exp">-</span>
                                 </div>
                             </div>
                             <div class="text-center pt-1">
                                 <div class="h-10 barcode-stripe rounded w-full mb-1"></div>
-                                <div class="text-xs font-black tracking-widest text-[#0F2942]">
+                                <div class="text-[11px] sm:text-xs font-black tracking-wider sm:tracking-widest text-[#0F2942] break-all">
                                     (00) <span id="label-sscc">-</span>
                                 </div>
                                 <span class="text-[8px] text-slate-500 uppercase tracking-tighter block mt-0.5">Serial Shipping Container Code (SSCC) — Primary Key Unit Logistik</span>
@@ -404,40 +411,40 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Live JSON Payload Inspector & Transaction Logs (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- JSON Payload Inspector Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[420px] sm:h-[520px] min-w-0">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[360px] sm:h-[520px] min-w-0">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
                                 <h3 class="text-xs font-bold text-[#0F2942]">REST API &amp; JSON Payload Inspector</h3>
                             </div>
-                            <button onclick="copyPayloadToClipboard()" class="text-[10px] text-slate-600 hover:text-[#1E4E79] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-gray-200 transition-colors font-semibold flex items-center">
+                            <button onclick="copyPayloadToClipboard()" class="text-[10px] text-slate-600 hover:text-[#1E4E79] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-gray-200 transition-colors font-semibold flex items-center cursor-pointer">
                                 <i class="fa-solid fa-copy mr-1.5 text-[#1E4E79]"></i> Salin JSON
                             </button>
                         </div>
 
                         <!-- Sub-Tabs: Request vs Response vs Master JSON -->
-                        <div class="flex space-x-1.5 mb-3">
-                            <button id="tabBtnRequest" onclick="switchPayloadTab('request')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] shadow-sm transition-all flex items-center justify-center cursor-pointer">
-                                <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[11px]"></i> Request
+                        <div class="flex gap-1.5 mb-3">
+                            <button id="tabBtnRequest" onclick="switchPayloadTab('request')" class="flex-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] shadow-sm transition-all flex items-center justify-center cursor-pointer whitespace-nowrap">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1 text-[10px] sm:text-[11px]"></i> Request
                             </button>
-                            <button id="tabBtnResponse" onclick="switchPayloadTab('response')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:text-slate-800 border border-gray-200 transition-all flex items-center justify-center cursor-pointer">
-                                <i class="fa-solid fa-arrow-down-left-and-up-right-to-center mr-1 text-[11px]"></i> Response
+                            <button id="tabBtnResponse" onclick="switchPayloadTab('response')" class="flex-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-600 hover:text-slate-800 border border-gray-200 transition-all flex items-center justify-center cursor-pointer whitespace-nowrap">
+                                <i class="fa-solid fa-arrow-down-left-and-up-right-to-center mr-1 text-[10px] sm:text-[11px]"></i> Response
                             </button>
-                            <button id="tabBtnMaster" onclick="switchPayloadTab('master')" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-100 text-[#1E4E79] hover:bg-sky-50 hover:text-[#0F2942] border border-gray-200 transition-all flex items-center justify-center font-bold cursor-pointer" title="Lihat Satu Dokumen JSON Terpadu untuk Kargo Ini">
-                                <i class="fa-solid fa-box-open mr-1 text-[11px]"></i> Master JSON
+                            <button id="tabBtnMaster" onclick="switchPayloadTab('master')" class="flex-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-[#1E4E79] hover:bg-sky-50 hover:text-[#0F2942] border border-gray-200 transition-all flex items-center justify-center font-bold cursor-pointer whitespace-nowrap" title="Lihat Satu Dokumen JSON Terpadu untuk Kargo Ini">
+                                <i class="fa-solid fa-box-open mr-1 text-[10px] sm:text-[11px]"></i> Master JSON
                             </button>
                         </div>
 
                         <!-- Code Container with Scrollbar -->
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="jsonPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat data JSON payload...</pre>
                         </div>
 
                         <!-- Standard Compliance Indicator -->
-                        <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                        <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                             <span class="text-slate-500 font-medium">Standar Protokol:</span>
                             <span id="payloadStandardBadge" class="font-mono text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 text-[10px]">
                                 GS1 AIDC / JSON Schema
@@ -446,8 +453,8 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Transaction Audit Trail Logs (Timeline) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0F2942] flex items-center">
                                 <i class="fa-solid fa-clock-rotate-left text-[#1E4E79] mr-2"></i>
                                 Audit Trail Perpindahan Data (Database Log)
@@ -469,24 +476,24 @@ include __DIR__ . '/includes/header.php';
         <!-- ========================================================================= -->
         <!-- VIEW 2: DASHBOARD TMS (TRANSPORT MANAGEMENT SYSTEM & TAS GATE - TAHAP 1) -->
         <!-- ========================================================================= -->
-        <div id="view-system-tms" class="system-view space-y-6 hidden">
+        <div id="view-system-tms" class="system-view space-y-4 sm:space-y-6 hidden">
             
             <!-- TMS System Header Banner -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-start sm:items-center space-x-3 sm:space-x-3.5 min-w-0">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                             <i class="fa-solid fa-truck"></i>
                         </div>
-                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Transport Management System &amp; TAS Gate</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942] leading-snug">Transport Management System &amp; TAS Gate</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 whitespace-nowrap">
                                 Tahap 1 Operasional
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 self-start md:self-auto">
+                        <span class="text-[11px] sm:text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                             TAS Portal Online
                         </span>
@@ -494,20 +501,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- 4-Layer Architecture Pill Strip -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mt-4 text-[11px]">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Long-Range RFID &amp; Boom Barrier</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Wi-Fi 6 Industrial &amp; Fiber Optic</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Intermodal TMS / TAS Web Portal</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
                         <span class="font-bold text-[#1E4E79] block mt-0.5">EDIFACT / REST API Ingest</span>
                     </div>
@@ -515,61 +522,61 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- TMS Live KPI Strip -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Truk Terjadwal Hari Ini</span>
-                        <span id="tms-total-trucks-kpi" class="text-2xl font-black text-[#0F2942] font-mono mt-1 block"><?= $totalTrucksCount ?> <span class="text-xs text-slate-500 font-sans font-normal">Armada</span></span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 text-xs">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Truk Terjadwal Hari Ini</span>
+                        <span id="tms-total-trucks-kpi" class="text-lg sm:text-2xl font-black text-[#0F2942] font-mono mt-1 block leading-tight"><?= $totalTrucksCount ?> <span class="text-[11px] sm:text-xs text-slate-500 font-sans font-normal">Armada</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-truck-moving"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Alokasi Dock Slot</span>
-                        <span id="tms-dock-summary-stat" class="text-2xl font-black text-emerald-600 font-mono mt-1 block">0/3 Terisi <span class="text-xs text-slate-500 font-sans font-normal">3 Kosong</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Alokasi Dock Slot</span>
+                        <span id="tms-dock-summary-stat" class="text-base sm:text-2xl font-black text-emerald-600 font-mono mt-1 block leading-tight">0/3 Terisi <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">3 Kosong</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-warehouse"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Efisiensi Dwell Time</span>
-                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">-81% <span class="text-xs text-emerald-600 font-sans font-bold">15 mnt</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Efisiensi Dwell Time</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#1E4E79] font-mono mt-1 block leading-tight">-81% <span class="block sm:inline text-[11px] sm:text-xs text-emerald-600 font-sans font-bold">15 mnt</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-gauge-high"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Status Barrier Gate</span>
-                        <span id="tms-barrier-status-kpi" class="text-2xl font-black text-emerald-700 font-mono mt-1 block">READY <span class="text-xs text-slate-500 font-sans font-normal">1.2s Boom</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Status Barrier Gate</span>
+                        <span id="tms-barrier-status-kpi" class="text-base sm:text-2xl font-black text-emerald-700 font-mono mt-1 block leading-tight">READY <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">1.2s Boom</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-torii-gate"></i>
                     </div>
                 </div>
             </div>
 
             <!-- TMS Main Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                 <!-- Left Column: Dock Management & Auto-Synced Truck Console (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- Visual Dock Allocation Cards -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div>
+                            <div class="min-w-0">
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                                    <i class="fa-solid fa-dolly text-[#1E4E79] mr-2 text-sm"></i>
-                                    Status Live Terminal Cargo Docks (Inbound Unloading Bay)
+                                    <i class="fa-solid fa-dolly text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
+                                    <span>Status Live Terminal Cargo Docks (Inbound Unloading Bay)</span>
                                 </h3>
                                 <p class="text-[10px] text-slate-500 mt-0.5">Alokasi dock otomatis tersinkron dari database <code class="font-mono text-[#1E4E79]">truck_arrivals</code> &mdash; klik kartu untuk inspeksi detail armada</p>
                             </div>
-                            <div class="flex items-center space-x-2">
+                            <div class="flex items-center space-x-2 flex-shrink-0">
                                 <span id="tms-dock-occupied-badge" class="text-[10px] font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 font-bold">0 Terisi</span>
                                 <span id="tms-dock-available-badge" class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-bold">3 Kosong</span>
                             </div>
@@ -595,11 +602,11 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Auto-Synced TMS Truck Arrival Console (Zero Re-Entry Read-Only View) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
                         
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                                <i class="fa-solid fa-id-card-clip text-[#1E4E79] text-base"></i>
+                            <div class="flex items-center gap-2 flex-wrap min-w-0">
+                                <i class="fa-solid fa-id-card-clip text-[#1E4E79] text-base flex-shrink-0"></i>
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Data Kedatangan Truk di TMS (Auto-Sync)
                                 </h3>
@@ -607,7 +614,7 @@ include __DIR__ . '/includes/header.php';
                                     Zero Re-entry &bull; Khusus TMS
                                 </span>
                             </div>
-                            <div class="flex items-center space-x-2">
+                            <div class="flex items-center space-x-2 flex-shrink-0">
                                 <span id="tms-cargo-stage-badge" class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 font-bold">
                                     Tahap 1: SCHEDULED
                                 </span>
@@ -615,17 +622,17 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Zero Re-entry & Data Filtering Info Strip -->
-                        <div class="mb-4 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="space-y-0.5">
+                        <div class="mb-4 p-3 sm:p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/90 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-0.5 min-w-0">
                                 <div class="font-bold text-[#0F2942] flex items-center gap-1.5">
-                                    <i class="fa-solid fa-diagram-project text-[#1E4E79]"></i>
+                                    <i class="fa-solid fa-diagram-project text-[#1E4E79] flex-shrink-0"></i>
                                     <span>Sinkronisasi Otomatis dari Input Kargo (Single Entry Point)</span>
                                 </div>
                                 <p class="text-[11px] text-slate-600 leading-relaxed">
                                     Tidak ada pengisian ulang data di TMS. Sistem hanya menerima atribut transportasi &amp; slot dock yang dibutuhkan modul TMS (detail komoditas, berat, &amp; SSCC tetap di CMS/W&amp;B).
                                 </p>
                             </div>
-                            <a href="cargo_input" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs transition-all">
+                            <a href="cargo_input" class="w-full sm:w-auto flex-shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs transition-all">
                                 <i class="fa-solid fa-plus"></i>
                                 <span>Input Kargo Baru</span>
                             </a>
@@ -691,36 +698,36 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Papan Instruksi LED VMS Gerbang Masuk untuk Supir Truk -->
-                        <div id="tms-driver-vms-banner" class="mb-4 p-3.5 rounded-xl bg-[#0F2942] text-white border border-slate-700 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-2.5">
+                        <div id="tms-driver-vms-banner" class="mb-4 p-3 sm:p-3.5 rounded-xl bg-[#0F2942] text-white border border-slate-700 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div class="flex items-start sm:items-center gap-2.5 min-w-0">
                                 <span class="w-8 h-8 rounded-lg bg-[#1E4E79]/30 border border-sky-400/40 text-sky-300 flex items-center justify-center text-sm shrink-0">
                                     <i class="fa-solid fa-tv"></i>
                                 </span>
-                                <div>
+                                <div class="min-w-0">
                                     <span class="text-[9.5px] uppercase font-mono font-bold text-sky-300 tracking-wider block">Papan LED VMS Gerbang Masuk (Panduan Supir Truk)</span>
-                                    <span id="tms-driver-vms-text" class="font-mono font-bold text-amber-300 text-xs block mt-0.5">Menunggu Check-In ANPR / Scan TAS di Gerbang...</span>
+                                    <span id="tms-driver-vms-text" class="font-mono font-bold text-amber-300 text-xs block mt-0.5 break-words">Menunggu Check-In ANPR / Scan TAS di Gerbang...</span>
                                 </div>
                             </div>
-                            <span id="tms-driver-vms-badge" class="text-[9.5px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 font-bold shrink-0">PRE-GATE</span>
+                            <span id="tms-driver-vms-badge" class="text-[9.5px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 font-bold shrink-0 self-start sm:self-center">PRE-GATE</span>
                         </div>
 
                         <!-- TMS Operational Action Buttons (Hanya Trigger Gate Verification, Tanpa Re-entry Form) -->
-                        <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" id="btn-tms-verify-gate" onclick="submitTMSCheckIn()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                                    <i id="btn-tms-verify-icon" class="fa-solid fa-torii-gate mr-2"></i>
+                        <div class="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 border-t border-gray-100">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                                <button type="button" id="btn-tms-verify-gate" onclick="submitTMSCheckIn()" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center justify-center text-center transform hover:-translate-y-0.5 cursor-pointer">
+                                    <i id="btn-tms-verify-icon" class="fa-solid fa-torii-gate mr-2 flex-shrink-0"></i>
                                     <span id="btn-tms-verify-text">Verifikasi Kedatangan Truk di Gate (Tahap 1)</span>
                                 </button>
                             </div>
-                            <button type="button" onclick="switchSystemDashboard('cms')" class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] text-xs font-bold border border-sky-200 shadow-sm transition-all flex items-center cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('cms')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] text-xs font-bold border border-sky-200 shadow-sm transition-all flex items-center justify-center text-center cursor-pointer">
                                 <span>Lanjut ke Cargo Management System &amp; Inbound AIDC</span>
-                                <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+                                <i class="fa-solid fa-arrow-right ml-1.5 text-xs flex-shrink-0"></i>
                             </button>
                         </div>
                     </div>
 
                     <!-- Inbound Trucks Feed Table -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3.5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3.5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                             <div>
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
@@ -825,24 +832,24 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: TMS Dedicated Payload Inspector & Advisory (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- TMS JSON Payload Inspector -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[340px] sm:h-[460px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
                                 <h3 class="text-xs font-bold text-[#0F2942]">TMS Inbound Gate API Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">TMS-ONLY FILTERED</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="tmsPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON TMS Gate Ingest...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
                             <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be TMS/TAS &amp; Zero Re-entry):</span>
@@ -866,24 +873,24 @@ include __DIR__ . '/includes/header.php';
         <!-- ========================================================================= -->
         <!-- VIEW 3: DASHBOARD CMS (CARGO MANAGEMENT SYSTEM & INBOUND AIDC - TAHAP 2-3)-->
         <!-- ========================================================================= -->
-        <div id="view-system-cms" class="system-view space-y-6 hidden">
+        <div id="view-system-cms" class="system-view space-y-4 sm:space-y-6 hidden">
             
             <!-- CMS Header Banner -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-start sm:items-center space-x-3 sm:space-x-3.5 min-w-0">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                             <i class="fa-solid fa-laptop-code"></i>
                         </div>
-                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Cargo Management System &amp; Inbound AIDC</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942] leading-snug">Cargo Management System &amp; Inbound AIDC</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 whitespace-nowrap">
                                 Tahap 2 &amp; 3 Operasional
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 self-start md:self-auto">
+                        <span class="text-[11px] sm:text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                             CMS Core Active
                         </span>
@@ -891,20 +898,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- 4-Layer Architecture Pill Strip -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mt-4 text-[11px]">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Ingest Format)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">JSON Payload (AIDC Inbound)</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Industrial Ethernet (REST / MQTT)</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">CMS Core &amp; Inbound Edge Service</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
                         <span class="font-bold text-[#1E4E79] block mt-0.5">GS1 AI (00) SSCC &amp; IATA e-AWB</span>
                     </div>
@@ -912,89 +919,89 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- CMS Live KPI Strip -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Format Stream Ingest</span>
-                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">JSON <span class="text-xs text-slate-500 font-sans font-normal">Payload</span></span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 text-xs">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Format Stream Ingest</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#0F2942] font-mono mt-1 block leading-tight">JSON <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">Payload</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-code"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">GS1 SSCC Validasi</span>
-                        <span class="text-2xl font-black text-emerald-600 font-mono mt-1 block">100% <span class="text-xs text-slate-500 font-sans font-normal">Captured</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">GS1 SSCC Validasi</span>
+                        <span class="text-lg sm:text-2xl font-black text-emerald-600 font-mono mt-1 block leading-tight">100% <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">Captured</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-barcode"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">e-AWB Match Rate</span>
-                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">100% <span class="text-xs text-emerald-600 font-sans font-bold">Matched</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">e-AWB Match Rate</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#1E4E79] font-mono mt-1 block leading-tight">100% <span class="block sm:inline text-[11px] sm:text-xs text-emerald-600 font-sans font-bold">Matched</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-file-circle-check"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Routing Alur Keamanan</span>
-                        <span class="text-2xl font-black text-emerald-700 font-mono mt-1 block">LANE-02 <span class="text-xs text-slate-500 font-sans font-normal">AVSEC</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Routing Alur Keamanan</span>
+                        <span class="text-base sm:text-2xl font-black text-emerald-700 font-mono mt-1 block leading-tight">LANE-02 <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">AVSEC</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-arrows-turn-to-dots"></i>
                     </div>
                 </div>
             </div>
 
             <!-- CMS Main Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                 <!-- Left Column (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- Scanner & e-AWB Workstation Card (JSON Ingestion) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-code text-[#1E4E79] text-base"></i>
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <i class="fa-solid fa-code text-[#1E4E79] text-base flex-shrink-0"></i>
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Pemindaian Inbound Data Ingest (JSON) &amp; Pencocokan e-AWB
                                 </h3>
                             </div>
-                            <span id="cms-scanner-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide">
+                            <span id="cms-scanner-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide self-start sm:self-auto flex-shrink-0">
                                 <i class="fa-solid fa-hourglass-start mr-1"></i>Menunggu Ingest JSON
                             </span>
                         </div>
 
                         <!-- JSON Ingestion Stream Console (Menggantikan Hardware Fisik RFID dengan Data JSON) -->
-                        <div class="p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
-                            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
-                                <div class="flex items-center space-x-2">
-                                    <span class="flex h-2.5 w-2.5 relative">
+                        <div class="p-3 sm:p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                                    <span class="flex h-2.5 w-2.5 relative flex-shrink-0">
                                         <span id="cms-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                         <span id="cms-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
                                     </span>
-                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: AIDC_INBOUND_INGEST.json</span>
+                                    <span class="text-slate-200 font-bold text-[10.5px] sm:text-[11px] tracking-wide break-all">STREAM: AIDC_INBOUND_INGEST.json</span>
                                     <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">application/json</span>
                                 </div>
-                                <div class="flex items-center space-x-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     <span id="cms-json-status-tag" class="text-[10px] font-mono text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800/80">STANDBY - WAITING JSON INGEST</span>
                                     <span class="hidden sm:inline-block text-[10px] font-mono text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded border border-slate-700">REST API / MQTT</span>
                                 </div>
                             </div>
 
                             <!-- JSON Raw Viewer -->
-                            <pre id="cms-json-payload-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-52 scrollbar-thin select-all"><code>// Memuat stream JSON pemindaian...</code></pre>
+                            <pre id="cms-json-payload-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3 sm:p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-52 scrollbar-thin select-all"><code>// Memuat stream JSON pemindaian...</code></pre>
 
                             <!-- Console Bottom Metadata -->
                             <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
-                                <div class="flex items-center space-x-2">
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                                     <span class="text-slate-400 text-[11px]">Primary Key (SSCC):</span>
-                                    <span id="cms-captured-sscc" class="text-slate-400 font-semibold bg-slate-800/80 px-2.5 py-0.5 rounded border border-slate-700 font-mono italic text-[11px]">[ Menunggu Ingest JSON ]</span>
+                                    <span id="cms-captured-sscc" class="text-slate-400 font-semibold bg-slate-800/80 px-2.5 py-0.5 rounded border border-slate-700 font-mono italic text-[11px] break-all">[ Menunggu Ingest JSON ]</span>
                                 </div>
                                 <div id="cms-gs1-pill-strip" class="hidden flex flex-wrap items-center gap-2 text-[10.5px]">
                                     <span class="bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/70 text-emerald-400 font-mono">AI (01) GTIN: <strong id="cms-gs1-gtin">-</strong></span>
@@ -1004,22 +1011,22 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Sequential Action Buttons: Step 1 (Ingest JSON) -> Step 2 (Validate e-AWB) -->
-                        <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100">
-                            <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 border-t border-gray-100">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
                                 <!-- Tombol Tahap 2: Ingest Data Pemindaian JSON -->
-                                <button type="button" id="btn-cms-scan-rfid" onclick="executeStage2Scan()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
-                                    <i class="fa-solid fa-code mr-2 text-sm"></i>
+                                <button type="button" id="btn-cms-scan-rfid" onclick="executeStage2Scan()" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center justify-center text-center transform hover:-translate-y-0.5 cursor-pointer">
+                                    <i class="fa-solid fa-code mr-2 text-sm flex-shrink-0"></i>
                                     <span id="btn-cms-scan-text">Kirim / Ingest Payload JSON (Tahap 2)</span>
                                 </button>
 
                                 <!-- Tombol Tahap 3: Validasi e-AWB (Awalnya Terkunci) -->
-                                <button type="button" id="btn-cms-validate-awb" onclick="executeStage3Validate()" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center transition-all opacity-70">
-                                    <i id="btn-cms-validate-icon" class="fa-solid fa-lock mr-2 text-slate-400"></i>
+                                <button type="button" id="btn-cms-validate-awb" onclick="executeStage3Validate()" class="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center justify-center text-center transition-all opacity-70">
+                                    <i id="btn-cms-validate-icon" class="fa-solid fa-lock mr-2 text-slate-400 flex-shrink-0"></i>
                                     <span id="btn-cms-validate-text">Validasi &amp; Registrasi e-AWB (Terkunci - Ingest JSON Dulu)</span>
                                 </button>
                             </div>
 
-                            <button type="button" onclick="switchSystemDashboard('tms')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center">
+                            <button type="button" onclick="switchSystemDashboard('tms')" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center justify-center cursor-pointer">
                                 <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                                 <span>Kembali ke TMS</span>
                             </button>
@@ -1034,16 +1041,16 @@ include __DIR__ . '/includes/header.php';
                     ?>
 
                     <!-- Inbound Cargo Ingestion Queue Table -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100">
                             <div>
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                                    <i class="fa-solid fa-boxes-stacked text-[#1E4E79] mr-2 text-sm"></i>
-                                    Antrean Masuk Kargo di CMS (Database: cargo_shipments)
+                                    <i class="fa-solid fa-boxes-stacked text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
+                                    <span>Antrean Masuk Kargo di CMS (Database: cargo_shipments)</span>
                                 </h3>
                                 <p class="text-[10px] text-slate-500 mt-0.5">Kargo otomatis masuk ke antrean ini setelah divalidasi dan registrasi di e-AWB (Tahap 3)</p>
                             </div>
-                            <span id="cms-cargo-count-badge" class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-gray-200 font-bold"><?= count($cmsRegisteredCargos) ?> Shipment</span>
+                            <span id="cms-cargo-count-badge" class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-gray-200 font-bold self-start sm:self-auto flex-shrink-0"><?= count($cmsRegisteredCargos) ?> Shipment</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
@@ -1092,24 +1099,24 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Dedicated Payload Inspector & Recommendations (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- CMS JSON Payload Inspector -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[340px] sm:h-[460px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
                                 <h3 class="text-xs font-bold text-[#0F2942]">CMS AIDC &amp; e-AWB JSON Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">GS1 / IATA e-AWB</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="cmsPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON CMS Ingest...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
                             <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Inbound AIDC):</span>
@@ -1137,24 +1144,24 @@ include __DIR__ . '/includes/header.php';
         <!-- ========================================================================= -->
         <!-- VIEW 4: DASHBOARD AVSEC SYSTEM (AVIATION SECURITY & SCREENING - TAHAP 4)   -->
         <!-- ========================================================================= -->
-        <div id="view-system-avsec" class="system-view space-y-6 hidden">
+        <div id="view-system-avsec" class="system-view space-y-4 sm:space-y-6 hidden">
             
             <!-- AVSEC Header Banner -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-start sm:items-center space-x-3 sm:space-x-3.5 min-w-0">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                             <i class="fa-solid fa-shield-halved"></i>
                         </div>
-                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Aviation Security &amp; Screening</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942] leading-snug">Aviation Security &amp; Screening</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 whitespace-nowrap">
                                 Tahap 4 Operasional
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 self-start md:self-auto">
+                        <span class="text-[11px] sm:text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 font-bold flex items-center gap-1.5 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                             ICAO Annex 17 Active
                         </span>
@@ -1162,20 +1169,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- 4-Layer Architecture Pill Strip -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-[11px]">
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mt-4 text-[11px]">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 1 (Hardware)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Dual-View X-Ray (180x180cm, 320kV)</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 2 (Network)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Secure AVSEC Industrial Network</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 3 (Software)</span>
                         <span class="font-bold text-[#0F2942] block mt-0.5">Aviation Security System (AVSEC)</span>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-gray-200">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-gray-200 min-w-0 break-words">
                         <span class="text-[9px] uppercase font-bold text-slate-400 block tracking-wider">Layer 4 (Protocol)</span>
                         <span class="font-bold text-[#1E4E79] block mt-0.5">ICAO CSD Certificate &amp; REST Alert</span>
                     </div>
@@ -1183,95 +1190,95 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- AVSEC Live KPI Strip -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Penetrasi Baja X-Ray</span>
-                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">80 <span class="text-xs text-slate-500 font-sans font-normal">mm Baja 320kV</span></span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 text-xs">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Penetrasi Baja X-Ray</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#0F2942] font-mono mt-1 block leading-tight">80 <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">mm Baja 320kV</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-atom"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Tingkat Kelolosan (Pass)</span>
-                        <span class="text-2xl font-black text-emerald-600 font-mono mt-1 block">98.5% <span class="text-xs text-slate-500 font-sans font-normal">CLEARED</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Tingkat Kelolosan (Pass)</span>
+                        <span class="text-lg sm:text-2xl font-black text-emerald-600 font-mono mt-1 block leading-tight">98.5% <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">CLEARED</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-shield-check"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Sertifikat CSD Digital</span>
-                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">ACTIVE <span class="text-xs text-emerald-600 font-sans font-bold">Encrypted</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Sertifikat CSD Digital</span>
+                        <span class="text-base sm:text-2xl font-black text-[#1E4E79] font-mono mt-1 block leading-tight">ACTIVE <span class="block sm:inline text-[11px] sm:text-xs text-emerald-600 font-sans font-bold">Encrypted</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-certificate"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Protokol Karantina</span>
-                        <span class="text-2xl font-black text-rose-600 font-mono mt-1 block">AUTO-LOCK <span class="text-xs text-slate-500 font-sans font-normal">Spur Vault</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Protokol Karantina</span>
+                        <span class="text-base sm:text-2xl font-black text-rose-600 font-mono mt-1 block leading-tight">AUTO-LOCK <span class="block sm:inline text-[11px] sm:text-xs text-slate-500 font-sans font-normal">Spur Vault</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm sm:text-lg">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
                 </div>
             </div>
 
             <!-- AVSEC Main Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                 <!-- Left Column: Dual-View Console & CSD Certificate (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- AVSEC X-Ray Screening Stream Console (Menggantikan Hardware Fisik dengan Data JSON) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-shield-halved text-[#1E4E79] text-base"></i>
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <i class="fa-solid fa-shield-halved text-[#1E4E79] text-base flex-shrink-0"></i>
                                 <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
                                     Pemeriksaan Keamanan AVSEC (Data Stream JSON &amp; Sertifikasi CSD)
                                 </h3>
                             </div>
-                            <span id="avsec-status-indicator" class="text-[10px] font-mono px-3 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span id="avsec-status-indicator" class="text-[10px] font-mono px-3 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto max-w-full">
                                 STATUS: CLEARED
                             </span>
                         </div>
 
                         <!-- Dark JSON Stream Console for AVSEC -->
-                        <div class="p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
-                            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
-                                <div class="flex items-center space-x-2">
-                                    <span class="flex h-2.5 w-2.5 relative">
+                        <div class="p-3 sm:p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                                    <span class="flex h-2.5 w-2.5 relative flex-shrink-0">
                                         <span id="avsec-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                         <span id="avsec-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                                     </span>
-                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: AVSEC_XRAY_SECURITY_EVALUATION.json</span>
+                                    <span class="text-slate-200 font-bold text-[10.5px] sm:text-[11px] tracking-wide break-all">STREAM: AVSEC_XRAY_SECURITY_EVALUATION.json</span>
                                     <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">ICAO Annex 17 / JSON</span>
                                 </div>
-                                <div class="flex items-center space-x-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     <span id="avsec-json-status-tag" class="text-[10px] font-mono text-emerald-300 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/80">LIVE SCREENING ACTIVE</span>
                                 </div>
                             </div>
 
                             <!-- JSON Raw Viewer for AVSEC -->
-                            <pre id="avsec-json-stream-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-56 scrollbar-thin select-all"><code>// Memuat stream data keamanan AVSEC...</code></pre>
+                            <pre id="avsec-json-stream-display" class="font-mono text-[11px] leading-relaxed text-emerald-400 bg-[#060D1A] p-3 sm:p-3.5 rounded-xl border border-slate-800/90 overflow-x-auto max-h-56 scrollbar-thin select-all"><code>// Memuat stream data keamanan AVSEC...</code></pre>
                         </div>
 
                         <!-- AI Agent AVSEC Reasoning Card (LangGraph Perceive → Think → Act) -->
-                        <div id="avsec-ai-agent-box" class="hidden p-4 rounded-2xl border border-violet-200 bg-violet-50/75 shadow-sm mb-5 space-y-2.5">
+                        <div id="avsec-ai-agent-box" class="hidden p-3.5 sm:p-4 rounded-2xl border border-violet-200 bg-violet-50/75 shadow-sm mb-5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-violet-200/70">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-7 h-7 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-robot"></i></span>
-                                    <div>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-7 h-7 flex-shrink-0 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-robot"></i></span>
+                                    <div class="min-w-0">
                                         <h4 class="text-xs font-black text-[#0F2942]">Penalaran Otonom AI Agent AVSEC</h4>
                                         <p class="text-[10px] text-slate-500">Perceive (Manifes &amp; X-Ray) &rarr; Think (DGR / ICAO Annex 17) &rarr; Act (Karantina &amp; CSD)</p>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-1.5 text-[10px] font-mono">
+                                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                                     <span id="avsec-agent-engine-badge" class="px-2 py-0.5 rounded-full font-bold bg-violet-100 text-violet-800 border border-violet-200">langgraph-js</span>
                                     <span id="avsec-agent-metrics" class="px-2 py-0.5 rounded-full font-bold bg-white text-slate-700 border border-slate-200">Risiko 0% &bull; Keyakinan 0%</span>
                                 </div>
@@ -1281,23 +1288,23 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Interactive CSD Certificate Card (Ditampilkan saat CLEARED) -->
-                        <div id="avsec-certificate-wrap" class="p-5 rounded-2xl border border-emerald-300 bg-emerald-50/50 shadow-sm mb-5">
-                            <div class="flex items-start justify-between">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shadow-sm">
+                        <div id="avsec-certificate-wrap" class="p-4 sm:p-5 rounded-2xl border border-emerald-300 bg-emerald-50/50 shadow-sm mb-5">
+                            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                                <div class="flex items-center space-x-3 min-w-0">
+                                    <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                                         <i class="fa-solid fa-file-shield"></i>
                                     </div>
-                                    <div>
-                                        <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-700 font-bold">ICAO Standard Security Document</span>
-                                        <h4 class="text-sm font-black text-[#0F2942]">Consignment Security Declaration (CSD)</h4>
-                                        <span id="avsec-csd-number" class="text-xs font-mono font-bold text-emerald-800">CSD-ID-20261017-9482</span>
+                                    <div class="min-w-0">
+                                        <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-700 font-bold block">ICAO Standard Security Document</span>
+                                        <h4 class="text-sm font-black text-[#0F2942] leading-snug">Consignment Security Declaration (CSD)</h4>
+                                        <span id="avsec-csd-number" class="text-xs font-mono font-bold text-emerald-800 break-all block">CSD-ID-20261017-9482</span>
                                     </div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-200 text-emerald-800 uppercase tracking-wider">
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-200 text-emerald-800 uppercase tracking-wider self-start flex-shrink-0">
                                     SPX - CARGO AIRCRAFT ONLY
                                 </span>
                             </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4 pt-3 border-t border-emerald-200/80 text-[11px] text-slate-700">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4 pt-3 border-t border-emerald-200/80 text-[11px] text-slate-700">
                                 <div><span class="text-slate-400 block text-[9px] font-bold">PETUGAS SCREENER:</span> <strong id="avsec-inspector-id">AVSEC-OPR-07</strong></div>
                                 <div><span class="text-slate-400 block text-[9px] font-bold">METODE SCREENING:</span> <strong>XRY (Dual-View 320kV)</strong></div>
                                 <div><span class="text-slate-400 block text-[9px] font-bold">WAKTU CLEARANCE:</span> <strong id="avsec-clearance-time">LIVE VALIDATED</strong></div>
@@ -1305,10 +1312,10 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Suspect Warning & Ruang Khusus Karantina Box (Ditampilkan saat SUSPECT) -->
-                        <div id="avsec-suspect-warning-wrap" class="p-5 rounded-2xl border-2 border-rose-400 bg-rose-50 shadow-md mb-5 hidden">
+                        <div id="avsec-suspect-warning-wrap" class="p-4 sm:p-5 rounded-2xl border-2 border-rose-400 bg-rose-50 shadow-md mb-5 hidden">
                             <div class="flex items-start space-x-3 text-rose-700 mb-3">
-                                <i class="fa-solid fa-triangle-exclamation text-3xl mt-0.5 animate-bounce"></i>
-                                <div>
+                                <i class="fa-solid fa-triangle-exclamation text-2xl sm:text-3xl mt-0.5 animate-bounce flex-shrink-0"></i>
+                                <div class="min-w-0">
                                     <h4 class="text-sm font-black text-rose-800">PERINGATAN AVSEC: KARGO DIKUNCI DI RUANG KHUSUS KARANTINA</h4>
                                     <p class="text-xs text-rose-600 mt-0.5">Terdeteksi anomali kepadatan tinggi (Z &gt; 20). Kargo diisolasi otomatis di ruang karantina dan dilarang masuk apron!</p>
                                 </div>
@@ -1325,13 +1332,13 @@ include __DIR__ . '/includes/header.php';
                             </div>
 
                             <!-- Tombol Penanganan Khusus Karantina -->
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" onclick="executeStageAction(4, 'RELEASE')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all flex items-center">
-                                    <i class="fa-solid fa-user-shield mr-1.5"></i>
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                                <button type="button" onclick="executeStageAction(4, 'RELEASE')" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center text-center cursor-pointer">
+                                    <i class="fa-solid fa-user-shield mr-1.5 flex-shrink-0"></i>
                                     <span>Pemeriksaan Fisik Sekunder (Hand Search / ETD) &rarr; Rilis CLEARED</span>
                                 </button>
-                                <button type="button" onclick="executeStageAction(4, 'RETURN_TO_TRUCK')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-xs shadow-sm transition-all flex items-center">
-                                    <i class="fa-solid fa-truck-arrow-right mr-1.5"></i>
+                                <button type="button" onclick="executeStageAction(4, 'RETURN_TO_TRUCK')" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center text-center cursor-pointer">
+                                    <i class="fa-solid fa-truck-arrow-right mr-1.5 flex-shrink-0"></i>
                                     <span>Tolak &amp; Kembalikan Barang ke Truk Semula</span>
                                 </button>
                             </div>
@@ -1350,11 +1357,11 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- AVSEC Security Inspection Log Table -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-clipboard-check text-[#1E4E79] mr-2 text-sm"></i>
-                                Audit Pemeriksaan AVSEC (Database: security_checks)
+                                <i class="fa-solid fa-clipboard-check text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
+                                <span>Audit Pemeriksaan AVSEC (Database: security_checks)</span>
                             </h3>
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($secChecks) ?> Record</span>
                         </div>
@@ -1393,24 +1400,24 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: AVSEC Dedicated Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-4 sm:space-y-6">
                     
                     <!-- AVSEC JSON Payload Inspector -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[340px] sm:h-[460px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
                                 <h3 class="text-xs font-bold text-[#0F2942]">AVSEC Screening &amp; CSD JSON Payload</h3>
                             </div>
                             <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">ICAO CSD</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="avsecPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON AVSEC Screening...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
                             <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be AVSEC Protocol):</span>
@@ -1438,24 +1445,24 @@ include __DIR__ . '/includes/header.php';
         <!-- ================================================================================== -->
         <!-- VIEW 5: DASHBOARD LOAD & BALANCE — SMART SCALE & ULD BUILD-UP (TAHAP 5 & 6)        -->
         <!-- ================================================================================== -->
-        <div id="view-system-load_balance" class="system-view space-y-6 hidden">
+        <div id="view-system-load_balance" class="system-view space-y-5 sm:space-y-6 hidden">
             
             <!-- Load & Balance Header Banner -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-2xl shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-start sm:items-center space-x-3 sm:space-x-3.5 min-w-0">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                             <i class="fa-solid fa-scale-balanced"></i>
                         </div>
-                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942] leading-snug">Load &amp; Balance — Smart Scale &amp; ULD Build-Up</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1E4E79] border border-sky-200 flex-shrink-0">
                                 Tahap 5 &amp; 6 Operasional
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span id="lb-flight-ops-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="lb-flight-ops-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold inline-flex items-center gap-1.5">
                             <span id="lb-flight-ops-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                             <span id="lb-flight-ops-text">Menunggu Penimbangan</span>
                         </span>
@@ -1484,71 +1491,71 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Load & Balance Live KPI Strip (Tahap 5-6) -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Akurasi Smart Floor Scale</span>
-                        <span class="text-2xl font-black text-[#0F2942] font-mono mt-1 block">&plusmn;1 <span class="text-xs text-slate-500 font-sans font-normal">kg OIML R76</span></span>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-xs">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Akurasi Smart Floor Scale</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#0F2942] font-mono mt-1 block">&plusmn;1 <span class="text-[11px] sm:text-xs text-slate-500 font-sans font-normal block sm:inline">kg OIML R76</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-base sm:text-lg">
                         <i class="fa-solid fa-weight-scale"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Center of Gravity (% MAC)</span>
-                        <span class="text-2xl font-black text-emerald-600 font-mono mt-1 block">28.4% <span class="text-xs text-slate-500 font-sans font-normal">Trim Safe</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Center of Gravity (% MAC)</span>
+                        <span class="text-lg sm:text-2xl font-black text-emerald-600 font-mono mt-1 block">28.4% <span class="text-[11px] sm:text-xs text-slate-500 font-sans font-normal block sm:inline">Trim Safe</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-lg">
                         <i class="fa-solid fa-crosshairs"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Batas Beban ULD AKE / PMC</span>
-                        <span class="text-2xl font-black text-[#1E4E79] font-mono mt-1 block">1.588 <span class="text-xs text-emerald-600 font-sans font-bold">kg AKE</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Batas Beban ULD AKE / PMC</span>
+                        <span class="text-lg sm:text-2xl font-black text-[#1E4E79] font-mono mt-1 block">1.588 <span class="text-[11px] sm:text-xs text-emerald-600 font-sans font-bold block sm:inline">kg AKE</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-base sm:text-lg">
                         <i class="fa-solid fa-boxes-packing"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Ambang Heavy Cargo (HEA)</span>
-                        <span class="text-2xl font-black text-amber-600 font-mono mt-1 block">&ge; 150 <span class="text-xs text-slate-500 font-sans font-normal">kg / 0.90 m&sup3;</span></span>
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                    <div class="min-w-0">
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Ambang Heavy Cargo (HEA)</span>
+                        <span class="text-lg sm:text-2xl font-black text-amber-600 font-mono mt-1 block">&ge; 150 <span class="text-[11px] sm:text-xs text-slate-500 font-sans font-normal block sm:inline">kg / 0.90 m&sup3;</span></span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base sm:text-lg">
                         <i class="fa-solid fa-weight-hanging"></i>
                     </div>
                 </div>
             </div>
 
             <!-- Load & Balance Main Grid (Tahap 5-6) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                 <!-- Left Column: Workstation & Controls (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
                     
                     <!-- Smart Floor Scale & ULD Build-Up Workstation Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-scale-balanced text-[#1E4E79] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
+                            <div class="flex items-start sm:items-center space-x-2 min-w-0">
+                                <i class="fa-solid fa-scale-balanced text-[#1E4E79] text-base mt-0.5 sm:mt-0 flex-shrink-0"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider leading-snug">
                                     Penimbangan Smart Scale (Tahap 5) &amp; Konsolidasi ULD / CoG (Tahap 6)
                                 </h3>
                             </div>
-                            <span class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold">Tahap 5 &amp; 6</span>
+                            <span class="self-start sm:self-auto text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold flex-shrink-0">Tahap 5 &amp; 6</span>
                         </div>
 
                         <!-- Dark JSON Stream Console for Smart Scale -->
-                        <div class="p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
-                            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
-                                <div class="flex items-center space-x-2">
-                                    <span class="flex h-2.5 w-2.5 relative">
+                        <div class="p-3 sm:p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                    <span class="flex h-2.5 w-2.5 relative flex-shrink-0">
                                         <span id="lb-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                                         <span id="lb-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
                                     </span>
-                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: SMART_SCALE_ULD_BALANCE.json</span>
+                                    <span class="text-slate-200 font-bold text-[10.5px] sm:text-[11px] tracking-wide break-all">STREAM: SMART_SCALE_ULD_BALANCE.json</span>
                                     <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">OIML R76 / WCS</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
@@ -1766,22 +1773,22 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Interactive Action Triggers STRICTLY for Stages 5 & 6 -->
-                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button id="lb-btn-weigh-stage5" onclick="executeStageAction(5, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#BAE9F4] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                        <div class="pt-1 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                                <button id="lb-btn-weigh-stage5" onclick="executeStageAction(5, 'CLEARED')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] to-[#1E4E79] hover:from-[#BAE9F4] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all flex items-center text-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-robot mr-1.5"></i>
                                     <span>Timbang Otomatis AI Loadmaster (Tahap 5)</span>
                                 </button>
-                                <button id="lb-btn-buildup-stage6" onclick="executeStageAction(6, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] hover:text-[#A1D0F7] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="lb-btn-buildup-stage6" onclick="executeStageAction(6, 'CLEARED')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] hover:text-[#A1D0F7] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center text-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-boxes-packing mr-1.5"></i>
                                     <span>Konsolidasi ULD &amp; Weight Balance (Tahap 6)</span>
                                 </button>
-                                <button id="lb-btn-go-dispatch" type="button" onclick="switchSystemDashboard('flight_dispatch')" class="px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer">
+                                <button id="lb-btn-go-dispatch" type="button" onclick="switchSystemDashboard('flight_dispatch')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center text-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-plane-departure"></i>
                                     <span>Buka Flight Dispatch (Tahap 7)</span>
                                 </button>
                             </div>
-                            <button id="lb-btn-tolerance-test" onclick="openToleranceTestModal()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-[11px] font-bold border border-gray-200 hover:border-amber-300 transition-all flex items-center cursor-pointer" title="Opsional: Mode penguji untuk mensimulasikan kasus deviasi >5% atau overload ULD">
+                            <button id="lb-btn-tolerance-test" onclick="openToleranceTestModal()" class="w-full sm:w-auto justify-center px-3 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-800 text-[11px] font-bold border border-gray-200 hover:border-amber-300 transition-all flex items-center cursor-pointer" title="Opsional: Mode penguji untuk mensimulasikan kasus deviasi >5% atau overload ULD">
                                 <i class="fa-solid fa-flask mr-1.5 text-amber-600"></i>
                                 <span>Mode Uji Skenario</span>
                             </button>
@@ -1789,13 +1796,13 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- ULD Containers Table -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-boxes-packing text-[#1E4E79] mr-2 text-sm"></i>
+                                <i class="fa-solid fa-boxes-packing text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
                                 Status Kontainer ULD &amp; Kompartemen (Database: uld_containers)
                             </h3>
-                            <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($ulds) ?> ULD</span>
+                            <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold flex-shrink-0"><?= count($ulds) ?> ULD</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
@@ -1835,24 +1842,24 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Dedicated Weight & ULD Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-5 sm:space-y-6">
                     
                     <!-- Weight & Balance JSON Payload Inspector -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
-                            <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
-                                <h3 class="text-xs font-bold text-[#0F2942]">Weight &amp; Balance JSON Payload (Tahap 5-6)</h3>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[340px] sm:h-[460px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <span class="w-2.5 h-2.5 flex-shrink-0 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942] truncate">Weight &amp; Balance JSON Payload (Tahap 5-6)</h3>
                             </div>
-                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">OIML / IATA ULD</span>
+                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold flex-shrink-0">OIML / IATA ULD</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="lbPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Weight & Balance & ULD...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
                             <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Weight &amp; ULD Engineering):</span>
@@ -1880,24 +1887,24 @@ include __DIR__ . '/includes/header.php';
         <!-- ================================================================================== -->
         <!-- VIEW 6: DASHBOARD FLIGHT DISPATCH, CEISA 4.0 & ERP SETTLEMENT (TAHAP 7 DEDICATED)  -->
         <!-- ================================================================================== -->
-        <div id="view-system-flight_dispatch" class="system-view space-y-6 hidden">
+        <div id="view-system-flight_dispatch" class="system-view space-y-5 sm:space-y-6 hidden">
 
             <!-- Flight Dispatch Header Banner -->
-            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div class="flex items-center space-x-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-[#0F2942]/5 border border-[#0F2942]/20 text-[#0F2942] flex items-center justify-center text-2xl shadow-sm">
+            <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-start sm:items-center space-x-3 sm:space-x-3.5 min-w-0">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-2xl bg-[#0F2942]/5 border border-[#0F2942]/20 text-[#0F2942] flex items-center justify-center text-xl sm:text-2xl shadow-sm">
                             <i class="fa-solid fa-plane-departure text-[#1E4E79]"></i>
                         </div>
-                        <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30">
+                        <div class="flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942] leading-snug">Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 flex-shrink-0">
                                 Tahap 7 Finalisasi &amp; Airside Dispatch
                             </span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span id="fd-dispatch-status-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="fd-dispatch-status-badge" class="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-gray-200 font-bold inline-flex items-center gap-1.5">
                             <span id="fd-dispatch-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                             <span id="fd-dispatch-text">Menunggu Tahap 6 (Build-Up ULD)</span>
                         </span>
@@ -1926,73 +1933,73 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Flight Dispatch Live KPI Strip (Tahap 7) -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-xs">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
                     <div class="min-w-0">
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Nomor Loadsheet (EFB)</span>
-                        <span id="fd-kpi-loadsheet" class="text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Menunggu Tahap 7</span>
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Nomor Loadsheet (EFB)</span>
+                        <span id="fd-kpi-loadsheet" class="text-sm sm:text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Menunggu Tahap 7</span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-lg shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-50 text-[#1E4E79] flex items-center justify-center text-base sm:text-lg shrink-0">
                         <i class="fa-solid fa-tablet-screen-button"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
                     <div class="min-w-0">
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Ref. Kepabeanan CEISA 4.0</span>
-                        <span id="fd-kpi-ceisa" class="text-sm lg:text-base font-black text-[#1E4E79] font-mono mt-1 block truncate">-</span>
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Ref. Kepabeanan CEISA 4.0</span>
+                        <span id="fd-kpi-ceisa" class="text-xs sm:text-sm lg:text-base font-black text-[#1E4E79] font-mono mt-1 block truncate">-</span>
                         <span id="fd-kpi-ceisa-sub" class="text-[10px] text-slate-500 block truncate">Status Dokumen Pabean</span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-lg shrink-0">
                         <i class="fa-solid fa-landmark"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
                     <div class="min-w-0">
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Auto-Invoice ERP Finance</span>
-                        <span id="fd-kpi-erp-total" class="text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Rp 0</span>
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Auto-Invoice ERP Finance</span>
+                        <span id="fd-kpi-erp-total" class="text-sm sm:text-base lg:text-lg font-black text-[#0F2942] font-mono mt-1 block truncate">Rp 0</span>
                         <span id="fd-kpi-erp-inv" class="text-[10px] text-slate-500 font-mono block truncate">INV-ERP-...</span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base sm:text-lg shrink-0">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                     </div>
                 </div>
-                <div class="bg-white p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between">
+                <div class="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
                     <div class="min-w-0">
-                        <span class="text-slate-400 text-[10px] font-bold uppercase tracking-wider block">Penerbangan &amp; Status Ramp</span>
-                        <span id="fd-kpi-flight" class="text-base lg:text-lg font-black text-emerald-700 font-mono mt-1 block truncate">GA-707</span>
+                        <span class="text-slate-400 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider block leading-tight">Penerbangan &amp; Status Ramp</span>
+                        <span id="fd-kpi-flight" class="text-sm sm:text-base lg:text-lg font-black text-emerald-700 font-mono mt-1 block truncate">GA-707</span>
                         <span id="fd-kpi-aircraft-status" class="text-[10px] text-slate-500 block truncate">Boeing 737-800F</span>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-base sm:text-lg shrink-0">
                         <i class="fa-solid fa-plane"></i>
                     </div>
                 </div>
             </div>
 
             <!-- Flight Dispatch Main Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                 <!-- Left Column: Stage 7 Execution & Flight Manifests (7 cols) -->
-                <div class="lg:col-span-7 min-w-0 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
 
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
-                            <div class="flex items-center space-x-2">
-                                <i class="fa-solid fa-plane-departure text-[#1E4E79] text-base"></i>
-                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider">
+                            <div class="flex items-start sm:items-center space-x-2 min-w-0">
+                                <i class="fa-solid fa-plane-departure text-[#1E4E79] text-base mt-0.5 sm:mt-0 flex-shrink-0"></i>
+                                <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider leading-snug">
                                     Finalisasi Manifes Penerbangan, CEISA 4.0 &amp; Auto-Billing ERP
                                 </h3>
                             </div>
-                            <span class="text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold">Tahap 7</span>
+                            <span class="self-start sm:self-auto text-[10px] font-mono text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-bold flex-shrink-0">Tahap 7</span>
                         </div>
 
                         <!-- Dark JSON Stream Console for Stage 7 Flight Manifest Finalization -->
-                        <div class="p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
-                            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
-                                <div class="flex items-center space-x-2">
-                                    <span class="flex h-2.5 w-2.5 relative">
+                        <div class="p-3 sm:p-4 rounded-xl bg-[#0A1628] border border-slate-800 mb-5 shadow-inner relative overflow-hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                    <span class="flex h-2.5 w-2.5 relative flex-shrink-0">
                                         <span id="fd-json-indicator-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                                         <span id="fd-json-indicator-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
                                     </span>
-                                    <span class="text-slate-200 font-bold text-[11px] tracking-wide">STREAM: FLIGHT_MANIFEST_FINALIZATION.json</span>
+                                    <span class="text-slate-200 font-bold text-[10.5px] sm:text-[11px] tracking-wide break-all">STREAM: FLIGHT_MANIFEST_FINALIZATION.json</span>
                                     <span class="text-[10px] text-sky-400 bg-teal-950/60 px-1.5 py-0.5 rounded border border-sky-800/60">DCS / CEISA / ERP</span>
                                 </div>
                                 <div class="flex items-center space-x-2">
@@ -2098,18 +2105,18 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <!-- Stage 7 Interactive Action Buttons -->
-                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button id="fd-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                        <div class="pt-1 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                                <button id="fd-btn-finalize-stage7" onclick="executeStageAction(7, 'CLEARED')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center text-center transform hover:-translate-y-0.5 cursor-pointer">
                                     <i class="fa-solid fa-plane-departure mr-1.5"></i>
                                     <span>Finalisasi Manifes, CEISA &amp; ERP (Tahap 7)</span>
                                 </button>
-                                <button id="fd-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim &amp; membuka Simulasi Live 3D">
+                                <button id="fd-btn-open-live" type="button" onclick="sendAndOpenLiveSimulation()" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center text-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:transform-none" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);" title="Selesaikan Tahap 1-6 terlebih dahulu untuk mengirim &amp; membuka Simulasi Live 3D">
                                     <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                                     <span id="fd-btn-open-live-label">Kirim &amp; Buka Simulasi Live (All-in-One)</span>
                                 </button>
                             </div>
-                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-200 transition-all flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="switchSystemDashboard('load_balance')" class="w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-200 transition-all flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-arrow-left text-[11px]"></i>
                                 <span>Kembali ke Tahap 5-6</span>
                             </button>
@@ -2117,13 +2124,13 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Flight Manifests Table (Database: flight_manifests) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100">
                             <h3 class="text-xs font-bold text-[#0F2942] uppercase tracking-wider flex items-center">
-                                <i class="fa-solid fa-plane-up text-[#1E4E79] mr-2 text-sm"></i>
+                                <i class="fa-solid fa-plane-up text-[#1E4E79] mr-2 text-sm flex-shrink-0"></i>
                                 Jadwal &amp; Manifes Penerbangan Kargo (Database: flight_manifests)
                             </h3>
-                            <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($flights) ?> Flight</span>
+                            <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold flex-shrink-0"><?= count($flights) ?> Flight</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
@@ -2163,24 +2170,24 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Stage 7 Dedicated Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 min-w-0 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-5 sm:space-y-6">
 
                     <!-- Flight Dispatch JSON Payload Inspector -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
-                            <div class="flex items-center space-x-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
-                                <h3 class="text-xs font-bold text-[#0F2942]">Flight Loadsheet, CEISA &amp; ERP Payload (Tahap 7)</h3>
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[340px] sm:h-[460px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <span class="w-2.5 h-2.5 flex-shrink-0 rounded-full bg-[#1E4E79]"></span>
+                                <h3 class="text-xs font-bold text-[#0F2942] truncate">Flight Loadsheet, CEISA &amp; ERP Payload (Tahap 7)</h3>
                             </div>
-                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">IATA / CEISA 4.0</span>
+                            <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold flex-shrink-0">IATA / CEISA 4.0</span>
                         </div>
-                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-4 text-xs font-mono relative shadow-inner">
+                        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner">
                             <pre id="fdPayloadDisplay" class="text-emerald-300 leading-relaxed text-[11px]">// Memuat JSON Flight Dispatch Tahap 7...</pre>
                         </div>
                     </div>
 
                     <!-- To-Be Consultant Recommendation Card (Stage 7) -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 space-y-3">
                         <div class="flex items-center space-x-2 text-xs font-bold text-[#0F2942]">
                             <i class="fa-solid fa-graduation-cap text-[#1E4E79]"></i>
                             <span>Rekomendasi Konsultan (To-Be Airside Dispatch &amp; Settlement):</span>
@@ -2210,40 +2217,42 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Modal Master Cargo JSON Payload (Hardware Replacement Surrogate PoC) -->
-<div id="masterCargoPayloadModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-4xl rounded-2xl border border-gray-200 p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
-        <button onclick="closeMasterCargoPayloadModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 text-lg transition-colors cursor-pointer" title="Tutup Modal">
+<div id="masterCargoPayloadModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white w-full max-w-4xl rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-2xl relative flex flex-col max-h-[92vh] sm:max-h-[90vh]">
+        <button onclick="closeMasterCargoPayloadModal()" class="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-lg transition-colors cursor-pointer" title="Tutup Modal">
             <i class="fa-solid fa-xmark"></i>
         </button>
         
-        <div class="pb-3 border-b border-gray-100 mb-4">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                <h3 class="text-base font-extrabold text-[#0F2942]">
-                    Master JSON Payload Kargo (Hardware Surrogate PoC)
-                </h3>
-                <span id="modal-payload-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
-                    CMP-...
-                </span>
+        <div class="pb-3 border-b border-gray-100 mb-3 sm:mb-4 pr-8">
+            <div class="flex items-start sm:items-center gap-2">
+                <span class="w-2 sm:w-2.5 h-5 sm:h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <h3 class="text-sm sm:text-base font-extrabold text-[#0F2942] leading-snug">
+                        Master JSON Payload Kargo (Hardware Surrogate PoC)
+                    </h3>
+                    <span id="modal-payload-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-50 text-[#1E4E79] border border-sky-200">
+                        CMP-...
+                    </span>
+                </div>
             </div>
-            <p class="text-xs text-slate-500 mt-1 pl-4">
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1.5 pl-0 sm:pl-4 leading-relaxed">
                 Satu dokumen JSON terintegrasi per kargo yang merepresentasikan pembacaan 7 perangkat sensor Layer 1 &amp; riwayat perpindahan data di seluruh tahapan terminal.
             </p>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
-            <div class="flex items-center space-x-2 text-[11px] text-slate-600">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] text-slate-600">
                 <span class="font-bold">Standar:</span>
-                <span class="font-mono bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-lg border border-emerald-200 font-semibold text-[10.5px]">GS1 SSCC-18 / JSON Schema</span>
-                <span class="text-slate-300">|</span>
-                <span class="text-slate-500">Kargo Aktif: <strong id="modal-cargo-awb" class="text-[#0F2942] font-mono">-</strong></span>
+                <span class="font-mono bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-lg border border-emerald-200 font-semibold text-[10px] sm:text-[10.5px]">GS1 SSCC-18 / JSON Schema</span>
+                <span class="text-slate-300 hidden sm:inline">|</span>
+                <span class="text-slate-500">Kargo: <strong id="modal-cargo-awb" class="text-[#0F2942] font-mono">-</strong></span>
             </div>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="copyMasterPayloadJson()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-gray-200 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button type="button" onclick="copyMasterPayloadJson()" class="flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-gray-200 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="fa-solid fa-copy text-[#1E4E79]"></i>
                     <span>Salin JSON</span>
                 </button>
-                <button type="button" onclick="downloadMasterPayloadJson()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="downloadMasterPayloadJson()" class="flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-download"></i>
                     <span>Download .json</span>
                 </button>
@@ -2251,13 +2260,13 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Scrollable Code Box -->
-        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700 rounded-xl p-4 text-xs font-mono relative shadow-inner min-h-[350px]">
-            <pre id="modalJsonDisplay" class="text-emerald-300 leading-relaxed text-[11px] whitespace-pre">// Memuat data Master JSON Payload kargo...</pre>
+        <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700 rounded-xl p-3 sm:p-4 text-xs font-mono relative shadow-inner min-h-[220px] sm:min-h-[350px]">
+            <pre id="modalJsonDisplay" class="text-emerald-300 leading-relaxed text-[10.5px] sm:text-[11px] whitespace-pre">// Memuat data Master JSON Payload kargo...</pre>
         </div>
 
-        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-slate-500">
+        <div class="mt-3 sm:mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
             <span>Proof of Concept &bull; PT Aerospace Consultant Advisory &bull; ITL Trisakti</span>
-            <button type="button" onclick="closeMasterCargoPayloadModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-gray-200 transition-all cursor-pointer">
+            <button type="button" onclick="closeMasterCargoPayloadModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-gray-200 transition-all cursor-pointer">
                 Tutup
             </button>
         </div>

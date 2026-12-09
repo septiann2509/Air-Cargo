@@ -466,7 +466,7 @@ function updateStepperState(completedStage, status) {
 
         if (!btn || !circle) continue;
 
-        btn.className = 'stage-step-card text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between ';
+        btn.className = 'stage-step-card text-left p-2.5 sm:p-3.5 rounded-xl border transition-all flex flex-col justify-between ' + (s === 7 ? 'col-span-2 sm:col-span-1 ' : '');
 
         if (isFullyLoaded || s < currentStage) {
             // Sudah lewat (Selesai Dilalui) -> HIJAU DENGAN CHECKMARK
@@ -588,9 +588,9 @@ function selectStageView(stage) {
         const qBtn = document.getElementById(`quick-stage-${s}`);
         if (qBtn) {
             if (s === stage) {
-                qBtn.className = 'w-7 h-7 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-black text-[11px] shadow-sm flex items-center justify-center';
+                qBtn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-black text-[11px] shadow-sm flex items-center justify-center';
             } else {
-                qBtn.className = 'w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center text-[11px]';
+                qBtn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-gray-200 bg-white hover:bg-sky-50 hover:border-sky-300 hover:text-[#1E4E79] font-bold text-slate-700 transition-all flex items-center justify-center text-[11px]';
             }
         }
     }
@@ -622,61 +622,61 @@ function renderStageGraphic(stage) {
 
     if (stage === 1) {
         wrap.innerHTML = `
-            <div class="flex items-center justify-center space-x-6">
-                <div class="text-center">
-                    <div class="w-16 h-16 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-3xl text-[#1E4E79] mb-2 shadow-md">
+            <div class="flex items-center justify-center gap-3 sm:gap-6 flex-wrap sm:flex-nowrap w-full">
+                <div class="text-center min-w-0">
+                    <div class="w-12 h-12 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-2xl sm:text-3xl text-[#1E4E79] mb-1.5 sm:mb-2 shadow-md">
                         <i class="fa-solid fa-truck"></i>
                     </div>
-                    <span class="text-xs font-mono font-bold text-[#0F2942]">${c.truck_plate || 'B 9482 KXT'}</span>
+                    <span class="text-xs font-mono font-bold text-[#0F2942] block">${c.truck_plate || 'B 9482 KXT'}</span>
                     <span class="text-[10px] text-slate-500 block font-medium">${c.driver_name || 'Supir Terdaftar'}</span>
                 </div>
                 <div class="flex flex-col items-center">
-                    <span class="text-[10px] text-emerald-600 font-mono font-bold mb-1">Time-Slot Booked</span>
-                    <i class="fa-solid fa-arrow-right-long text-[#1E4E79] text-xl animate-pulse"></i>
+                    <span class="text-[9.5px] sm:text-[10px] text-emerald-600 font-mono font-bold mb-1">Time-Slot Booked</span>
+                    <i class="fa-solid fa-arrow-right-long text-[#1E4E79] text-lg sm:text-xl animate-pulse"></i>
                     <span class="text-[9px] text-slate-500 font-medium">TAS Auto Gate</span>
                 </div>
-                <div class="text-center">
-                    <div class="w-16 h-16 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-3xl text-[#1E4E79] mb-2 shadow-md">
+                <div class="text-center min-w-0">
+                    <div class="w-12 h-12 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-2xl sm:text-3xl text-[#1E4E79] mb-1.5 sm:mb-2 shadow-md">
                         <i class="fa-solid fa-warehouse"></i>
                     </div>
-                    <span class="text-xs font-mono font-bold text-emerald-700">${c.dock_slot || 'DOCK-02'}</span>
+                    <span class="text-xs font-mono font-bold text-emerald-700 block">${c.dock_slot || 'DOCK-02'}</span>
                     <span class="text-[10px] text-slate-500 block font-medium">Dock Alokasi Truk</span>
                 </div>
             </div>
         `;
     } else if (stage === 2) {
         wrap.innerHTML = `
-            <div class="flex flex-col items-center justify-center">
-                <div class="relative w-80 h-16 rounded-xl bg-white border-2 border-[#A1D0F7] flex items-center justify-between px-4 overflow-hidden mb-3 shadow-md">
+            <div class="flex flex-col items-center justify-center w-full">
+                <div class="relative w-full max-w-[320px] h-14 sm:h-16 rounded-xl bg-white border-2 border-[#A1D0F7] flex items-center justify-between gap-2 px-3 sm:px-4 overflow-hidden mb-3 shadow-md">
                     <div class="absolute inset-x-0 h-0.5 bg-[#A1D0F7] shadow-[0_0_10px_#A1D0F7] animate-pulse"></div>
-                    <div class="flex items-center space-x-2 text-[#1E4E79] text-xs font-bold">
-                        <i class="fa-solid fa-barcode text-lg"></i>
-                        <span>RFID UHF Antenna (865MHz)</span>
+                    <div class="flex items-center space-x-2 text-[#1E4E79] text-[11px] sm:text-xs font-bold min-w-0">
+                        <i class="fa-solid fa-barcode text-base sm:text-lg flex-shrink-0"></i>
+                        <span class="truncate">RFID UHF Antenna (865MHz)</span>
                     </div>
-                    <span class="text-[10px] font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">2.5 m/s TUNNEL</span>
+                    <span class="text-[9.5px] sm:text-[10px] font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex-shrink-0">2.5 m/s TUNNEL</span>
                 </div>
-                <div class="flex items-center space-x-3 text-xs font-mono">
+                <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-3 text-xs font-mono text-center">
                     <span class="text-slate-500 font-medium">Captured SSCC:</span>
-                    <span class="text-[#1E4E79] font-bold bg-white px-2.5 py-1 rounded-lg border border-sky-200 shadow-sm">${c.sscc}</span>
+                    <span class="text-[#1E4E79] font-bold bg-white px-2.5 py-1 rounded-lg border border-sky-200 shadow-sm break-all">${c.sscc}</span>
                 </div>
             </div>
         `;
     } else if (stage === 3) {
         wrap.innerHTML = `
-            <div class="flex items-center justify-center space-x-6">
-                <div class="text-center">
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-gray-200 flex items-center justify-center text-2xl text-slate-700 mb-1 shadow-sm">
+            <div class="flex items-center justify-center gap-3 sm:gap-6 flex-wrap sm:flex-nowrap w-full">
+                <div class="text-center min-w-0">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-2xl bg-white border border-gray-200 flex items-center justify-center text-xl sm:text-2xl text-slate-700 mb-1 shadow-sm">
                         <i class="fa-solid fa-file-invoice"></i>
                     </div>
-                    <span class="text-[11px] font-mono text-[#1E4E79] font-bold">${c.awb_number}</span>
+                    <span class="text-[11px] font-mono text-[#1E4E79] font-bold break-all block">${c.awb_number}</span>
                     <span class="text-[10px] text-slate-500 block font-medium">Digital e-AWB</span>
                 </div>
-                <i class="fa-solid fa-arrows-rotate text-[#1E4E79] text-xl animate-spin" style="animation-duration: 6s;"></i>
-                <div class="text-center">
-                    <div class="w-14 h-14 rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-2xl text-[#1E4E79] mb-1 shadow-sm">
+                <i class="fa-solid fa-arrows-rotate text-[#1E4E79] text-lg sm:text-xl animate-spin" style="animation-duration: 6s;"></i>
+                <div class="text-center min-w-0">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-2xl bg-white border border-sky-200 flex items-center justify-center text-xl sm:text-2xl text-[#1E4E79] mb-1 shadow-sm">
                         <i class="fa-solid fa-server"></i>
                     </div>
-                    <span class="text-[11px] font-bold text-[#0F2942]">CMS Central</span>
+                    <span class="text-[11px] font-bold text-[#0F2942] block">CMS Central</span>
                     <span class="text-[10px] text-emerald-700 font-semibold block">AWB MATCHED</span>
                 </div>
             </div>
@@ -713,18 +713,18 @@ function renderStageGraphic(stage) {
                 : (isCleared ? 'bg-emerald-200 text-emerald-800' : 'bg-violet-200 text-violet-800'));
         const badgeText = isSuspect ? 'BLOCKED' : (isReturned ? 'EXPELLED' : (isCleared ? 'AVSEC PASS' : 'AI AUTO'));
         wrap.innerHTML = `
-            <div class="flex flex-col items-center justify-center">
-                <div class="w-96 max-w-full p-4 rounded-xl border ${boxClass} flex items-center justify-between gap-2">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-12 h-12 rounded-lg ${iconWrap} flex items-center justify-center text-2xl shrink-0">
+            <div class="flex flex-col items-center justify-center w-full">
+                <div class="w-full max-w-sm sm:w-96 p-3.5 sm:p-4 rounded-xl border ${boxClass} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg ${iconWrap} flex items-center justify-center text-xl sm:text-2xl shrink-0">
                             <i class="fa-solid ${iconCls}"></i>
                         </div>
-                        <div class="text-left">
-                            <div class="text-xs font-bold text-[#0F2942]">Dual-View 320kV Sinar-X + Hybrid AI Agent</div>
-                            <div class="text-[10px] ${statusColor}">${statusText}</div>
+                        <div class="text-left min-w-0">
+                            <div class="text-xs font-bold text-[#0F2942] leading-snug">Dual-View 320kV Sinar-X + Hybrid AI Agent</div>
+                            <div class="text-[10px] ${statusColor} leading-snug mt-0.5">${statusText}</div>
                         </div>
                     </div>
-                    <span class="text-[10px] font-mono px-2 py-1 rounded ${badgeClass} font-bold shrink-0">
+                    <span class="self-start sm:self-auto text-[10px] font-mono px-2 py-1 rounded ${badgeClass} font-bold shrink-0">
                         ${badgeText}
                     </span>
                 </div>
@@ -740,19 +740,19 @@ function renderStageGraphic(stage) {
         const sign = diff >= 0 ? '+' : '';
 
         wrap.innerHTML = `
-            <div class="flex flex-col items-center justify-center">
-                <div class="p-4 rounded-2xl bg-[#0F2942] border border-slate-700 flex items-center space-x-6 shadow-xl">
-                    <div class="text-center">
+            <div class="flex flex-col items-center justify-center w-full">
+                <div class="w-full max-w-md p-3.5 sm:p-4 rounded-2xl bg-[#0F2942] border border-slate-700 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-6 shadow-xl">
+                    <div class="text-center flex-shrink-0">
                         <span class="text-[9px] text-sky-300 uppercase tracking-widest block font-bold">Smart Floor Scale 15T</span>
-                        <div class="text-3xl font-black text-amber-400 font-mono tracking-wider mt-0.5">
-                            ${actual.toFixed(1)} <span class="text-sm text-slate-300">KG</span>
+                        <div class="text-2xl sm:text-3xl font-black text-amber-400 font-mono tracking-wider mt-0.5">
+                            ${actual.toFixed(1)} <span class="text-xs sm:text-sm text-slate-300">KG</span>
                         </div>
                         <span class="text-[9px] text-emerald-400 font-mono">OIML R76 Class III &bull; &plusmn;1kg</span>
                     </div>
-                    <div class="border-l border-slate-700 pl-4 text-left text-[10px] space-y-1">
+                    <div class="border-t sm:border-t-0 sm:border-l border-slate-700 pt-3 sm:pt-0 sm:pl-4 text-center sm:text-left text-[10px] space-y-1 min-w-0">
                         <div class="text-slate-300">Deklarasi e-AWB: <strong class="text-white">${declared.toFixed(1)} kg</strong></div>
                         <div class="text-slate-300">Selisih: <span class="font-mono ${isWithinTol ? 'text-emerald-400' : 'text-amber-400'} font-bold">${sign}${diff.toFixed(1)} kg (${sign}${diffPct}%)</span></div>
-                        <div class="flex items-center gap-1.5 pt-0.5">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-0.5">
                             <span class="text-[9px] font-bold px-2 py-0.5 rounded ${isWithinTol ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/80' : 'bg-amber-950/80 text-amber-300 border border-amber-700/80'}">
                                 ${isWithinTol ? 'Toleransi IATA &plusmn;5% : VALID' : 'Melebihi Toleransi &plusmn;5% (CCA Req)'}
                             </span>
@@ -771,12 +771,12 @@ function renderStageGraphic(stage) {
         const utilPct = ((gross / maxGross) * 100).toFixed(1);
 
         wrap.innerHTML = `
-            <div class="flex items-center justify-center space-x-6">
-                <div class="w-16 h-16 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-3xl ${isOverload ? 'text-rose-600' : 'text-[#1E4E79]'} shadow-md">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 w-full">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 flex-shrink-0 rounded-xl bg-white border border-sky-200 flex items-center justify-center text-2xl sm:text-3xl ${isOverload ? 'text-rose-600' : 'text-[#1E4E79]'} shadow-md">
                     <i class="fa-solid ${isOverload ? 'fa-triangle-exclamation' : 'fa-boxes-packing'}"></i>
                 </div>
-                <div class="text-left text-xs space-y-0.5">
-                    <div class="flex items-center gap-2">
+                <div class="text-center sm:text-left text-xs space-y-0.5 min-w-0">
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                         <span class="font-black text-[#0F2942] font-mono text-sm">${c.uld_code || 'AKE-12345-GA'}</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isOverload ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-sky-50 text-[#1E4E79] border border-sky-200'}">
                             ${isOverload ? 'OVERLOAD AKE' : 'AKE / LD3'}
@@ -785,7 +785,7 @@ function renderStageGraphic(stage) {
                     <div class="text-[11px] text-slate-700">
                         Net: <strong class="font-mono">${netCargo.toFixed(1)} kg</strong> + Tare: <span class="font-mono text-slate-500">75.0 kg</span> = Gross: <strong class="font-mono ${isOverload ? 'text-rose-600' : 'text-emerald-700'}">${gross} kg</strong>
                     </div>
-                    <div class="text-[10px] text-slate-500">
+                    <div class="text-[10px] text-slate-500 leading-relaxed">
                         Kapasitas: ${maxGross.toFixed(0)} kg (${utilPct}% Terisi) &bull; CoG: <span class="text-emerald-600 font-bold">28.4% MAC (Safe Envelope)</span>
                     </div>
                 </div>
@@ -796,19 +796,19 @@ function renderStageGraphic(stage) {
         const flightNum = c.flight_number || 'GA-707';
         const uldName = c.uld_code || 'AKE-12345-GA';
         wrap.innerHTML = `
-            <div class="flex flex-col items-center justify-center text-center">
-                <div class="w-16 h-16 rounded-2xl ${isFlightLoaded ? 'bg-gradient-to-tr from-emerald-500 to-sky-600 shadow-emerald-500/30' : 'bg-gradient-to-tr from-[#BAE9F4] to-[#1E4E79] shadow-sky-500/25'} flex items-center justify-center text-3xl text-white mb-2 shadow-lg">
+            <div class="flex flex-col items-center justify-center text-center w-full">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl ${isFlightLoaded ? 'bg-gradient-to-tr from-emerald-500 to-sky-600 shadow-emerald-500/30' : 'bg-gradient-to-tr from-[#BAE9F4] to-[#1E4E79] shadow-sky-500/25'} flex items-center justify-center text-2xl sm:text-3xl text-white mb-2 shadow-lg">
                     <i class="fa-solid ${isFlightLoaded ? 'fa-plane-circle-check' : 'fa-plane-departure'}"></i>
                 </div>
-                <span class="text-sm font-extrabold text-[#0F2942]">${escapeHtml(flightNum)} (Garuda Indonesia Cargo) &bull; ${escapeHtml(uldName)}</span>
+                <span class="text-xs sm:text-sm font-extrabold text-[#0F2942]">${escapeHtml(flightNum)} (Garuda Indonesia Cargo) &bull; ${escapeHtml(uldName)}</span>
                 ${isFlightLoaded
-                    ? `<span class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-300 font-bold">
+                    ? `<span class="mt-1.5 inline-flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl sm:rounded-full border border-emerald-300 font-bold max-w-full">
                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                           SUDAH TERKIRIM KE KOKPIT (EFB) &amp; DIMUAT KE PESAWAT (SELESAI)
+                           <span>SUDAH TERKIRIM KE KOKPIT (EFB) &amp; DIMUAT KE PESAWAT (SELESAI)</span>
                        </span>`
-                    : `<span class="mt-1 inline-flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 font-bold">
+                    : `<span class="mt-1.5 inline-flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl sm:rounded-full border border-amber-200 font-bold max-w-full">
                            <i class="fa-solid fa-clock text-amber-600"></i>
-                           MENUNGGU FINALISASI MANIFES &amp; PEMUATAN RAMP
+                           <span>MENUNGGU FINALISASI MANIFES &amp; PEMUATAN RAMP</span>
                        </span>`
                 }
             </div>
@@ -830,9 +830,9 @@ function renderStageActionButtons(stage) {
     if (isReturned) {
         const rejInfo = getCargoRejectionInfo(c);
         const passedBeforeReject = stage < rejInfo.stage ? `
-            <div class="w-full mb-1 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
+            <div class="w-full mb-1 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span class="font-bold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Tahap ${stage} Sudah Dilalui Sebelum Penolakan di Tahap ${rejInfo.stage}</span>
-                <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">PASSED</span>
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold flex-shrink-0">PASSED</span>
             </div>` : '';
         container.innerHTML = passedBeforeReject + buildReturnedCompletionBannerHtml(c, stage);
         return;
@@ -845,7 +845,7 @@ function renderStageActionButtons(stage) {
                 <span class="font-bold"><i class="fa-solid fa-lock text-rose-600 mr-1.5"></i> Diblokir: Kargo berstatus SUSPECT &amp; dikunci di Ruang Karantina AVSEC (Tahap 4).</span>
                 <span class="text-[10px] bg-rose-200/70 text-rose-900 px-2 py-0.5 rounded font-mono font-bold">QUARANTINE LOCK</span>
             </div>
-            <button onclick="selectStageView(4)" class="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+            <button onclick="selectStageView(4)" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-shield-halved"></i>
                 <span>Buka Tahap 4 (Keputusan AVSEC)</span>
             </button>
@@ -868,12 +868,12 @@ function renderStageActionButtons(stage) {
                         <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono font-bold">CLEARED</span>
                     </div>
                 </div>
-                <button onclick="selectStageView(5)" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="selectStageView(5)" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-scale-balanced mr-2 text-sm"></i>
                     <span>Lanjut ke Tahap 5 (Penimbangan Smart Scale)</span>
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
                 </button>
-                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(3)" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap 3</span>
                 </button>
@@ -885,15 +885,15 @@ function renderStageActionButtons(stage) {
                     <span class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-rose-600 animate-pulse"></i> AI Agent AVSEC Memblokir Kargo (SUSPECT Otonom) &mdash; Dikunci di Ruang Khusus Karantina Zone 3B</span>
                     <span class="text-[10px] bg-rose-200/80 px-2 py-0.5 rounded font-mono font-bold text-rose-800">VAULT LOCKOUT</span>
                 </div>
-                <button onclick="executeStageAction(4, 'RELEASE')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="executeStageAction(4, 'RELEASE')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-user-shield mr-1.5"></i>
                     <span>Pemeriksaan Fisik Sekunder (ETD) &rarr; Rilis CLEARED</span>
                 </button>
-                <button onclick="executeStageAction(4, 'RETURN_TO_TRUCK')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-xs shadow-md shadow-slate-900/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="executeStageAction(4, 'RETURN_TO_TRUCK')" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-black text-white font-bold text-xs shadow-md shadow-slate-900/20 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <i class="fa-solid fa-truck-arrow-right mr-1.5 text-amber-400"></i>
                     <span>Tolak &amp; Kembalikan Kargo ke Truk Semula</span>
                 </button>
-                <button onclick="selectStageView(3)" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(3)" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap 3</span>
                 </button>
@@ -905,7 +905,7 @@ function renderStageActionButtons(stage) {
                     <span class="font-semibold"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1.5"></i> Menunggu Tahap 3 (Registrasi CMS). Setelah CMS terverifikasi, AI Agent AVSEC akan berjalan otomatis mendeteksi status kargo dari data input.</span>
                     <span class="text-[10px] bg-white text-amber-800 px-2 py-0.5 rounded font-mono font-bold border border-amber-200">AUTO ON ENTRY</span>
                 </div>
-                <button onclick="selectStageView(${currentCargoStage})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center cursor-pointer">
+                <button onclick="selectStageView(${currentCargoStage})" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-sky-300 shadow-sm transition-all flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs text-[#1E4E79]"></i>
                     <span>Buka Tahap Aktif (${currentCargoStage})</span>
                 </button>
@@ -937,7 +937,7 @@ function renderStageActionButtons(stage) {
         Boolean(currentLoadmasterDecision && currentLoadmasterDecision.uld_overload)
     );
     const rejectBtnHtml = (stage === 6) ? `
-        <button onclick="executeStageAction(6, 'RETURN_TO_TRUCK')" class="${isStage6Overload ? 'px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold shadow-md shadow-rose-900/20' : 'px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-bold shadow-sm'} text-xs transition-all flex items-center cursor-pointer">
+        <button onclick="executeStageAction(6, 'RETURN_TO_TRUCK')" class="w-full sm:w-auto justify-center ${isStage6Overload ? 'px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold shadow-md shadow-rose-900/20' : 'px-3.5 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-bold shadow-sm'} text-xs transition-all flex items-center cursor-pointer">
             <i class="fa-solid fa-truck-arrow-right mr-1.5 ${isStage6Overload ? 'text-amber-300' : 'text-rose-600'}"></i>
             <span>${isStage6Overload ? 'Tolak Overload (Thp 6) &amp; Kembalikan ke Truk' : 'Tolak &amp; Kembalikan ke Truk'}</span>
         </button>
@@ -956,32 +956,32 @@ function renderStageActionButtons(stage) {
         // TAHAP SUDAH SELESAI DILALUI
         const isStage7Final = (stage === 7 && isLoaded);
         container.innerHTML = `
-            <div class="w-full mb-1 p-3 rounded-xl bg-emerald-50 border ${isStage7Final ? 'border-emerald-300 shadow-sm' : 'border-emerald-200'} text-emerald-900 text-xs flex items-center justify-between gap-2">
-                <div>
+            <div class="w-full mb-1 p-3 rounded-xl bg-emerald-50 border ${isStage7Final ? 'border-emerald-300 shadow-sm' : 'border-emerald-200'} text-emerald-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
                     <span class="font-bold block"><i class="fa-solid ${isStage7Final ? 'fa-paper-plane text-emerald-600' : 'fa-circle-check text-emerald-600'} mr-1.5"></i> ${isStage7Final ? 'SELURUH ALUR SELESAI — Kargo Sudah Terkirim &amp; Dimuat ke Pesawat!' : `Tahap ${stage} Telah Selesai Dilalui`}</span>
-                    ${isStage7Final ? `<span class="text-[11px] text-emerald-700 block mt-0.5 pl-5">Electronic Loadsheet resmi terkirim ke Kokpit EFB (${escapeHtml(c.flight_number || 'GA-707')}) &bull; ULD ${escapeHtml(c.uld_code || 'AKE-12345-GA')} berada di kompartemen ${escapeHtml(c.compartment || 'AFT-LOWER-1')}.</span>` : ''}
+                    ${isStage7Final ? `<span class="text-[11px] text-emerald-700 block mt-0.5 pl-0 sm:pl-5">Electronic Loadsheet resmi terkirim ke Kokpit EFB (${escapeHtml(c.flight_number || 'GA-707')}) &bull; ULD ${escapeHtml(c.uld_code || 'AKE-12345-GA')} berada di kompartemen ${escapeHtml(c.compartment || 'AFT-LOWER-1')}.</span>` : ''}
                 </div>
                 <span class="text-[10px] ${isStage7Final ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'} px-2.5 py-0.5 rounded font-mono font-bold flex-shrink-0">${isStage7Final ? 'TERKIRIM &amp; SELESAI' : 'COMPLETED'}</span>
             </div>
             ${stage < 7 ? `
-                <button onclick="selectStageView(${stage + 1})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+                <button onclick="selectStageView(${stage + 1})" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                     <span>Lanjut ke Tahap ${stage + 1}</span>
                     <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
                 </button>
             ` : ''}
             ${!isLoaded && stage === 6 ? rejectBtnHtml : ''}
             ${isStage7Final ? `
-                <button type="button" onclick="openLiveSimulationForCargo()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
+                <button type="button" onclick="openLiveSimulationForCargo()" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                     <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                     <span>Buka Simulasi Live (All-in-One)</span>
                 </button>
             ` : ''}
-            <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center cursor-pointer">
+            <button onclick="executeStageAction(${stage}, 'CLEARED')" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center cursor-pointer">
                 <i class="fa-solid fa-rotate mr-1.5 text-xs text-slate-400"></i>
                 <span>${isStage7Final ? 'Kirim Ulang Sync Loadsheet' : `Jalankan Ulang Tahap ${stage}`}</span>
             </button>
             ${stage > 1 ? `
-                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(${stage - 1})" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap ${stage - 1}</span>
                 </button>
@@ -993,16 +993,16 @@ function renderStageActionButtons(stage) {
     if (stage > currentCargoStage) {
         // TAHAP MENDATANG / TERKUNCI
         container.innerHTML = `
-            <div class="w-full mb-1 p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs flex items-center justify-between">
+            <div class="w-full mb-1 p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span class="font-medium"><i class="fa-solid fa-lock text-slate-400 mr-1.5"></i> Tahap ${stage} Terkunci &mdash; Selesaikan Tahap ${currentCargoStage} Terlebih Dahulu</span>
-                <span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono font-bold">LOCKED</span>
+                <span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono font-bold flex-shrink-0">LOCKED</span>
             </div>
-            <button onclick="selectStageView(${currentCargoStage})" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+            <button onclick="selectStageView(${currentCargoStage})" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
                 <i class="fa-solid fa-arrow-left mr-2"></i>
                 <span>Buka Tahap Aktif (${currentCargoStage})</span>
             </button>
             ${stage > 1 ? `
-                <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+                <button onclick="selectStageView(${stage - 1})" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                     <span>Lihat Tahap ${stage - 1}</span>
                 </button>
@@ -1023,25 +1023,25 @@ function renderStageActionButtons(stage) {
 
     container.innerHTML = `
         ${overloadAlertBanner}
-        <button onclick="executeStageAction(${stage}, 'CLEARED')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
+        <button onclick="executeStageAction(${stage}, 'CLEARED')" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer">
             <i class="fa-solid ${btnIcon} mr-2"></i>
             <span>${btnText}</span>
         </button>
         ${rejectBtnHtml}
         ${stage === 7 ? `
-            <button type="button" onclick="sendAndOpenLiveSimulation()" class="px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
+            <button type="button" onclick="sendAndOpenLiveSimulation()" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-extrabold text-white shadow-xl shadow-sky-900/25 hover:opacity-95 transition-all text-xs flex items-center gap-2 cursor-pointer ring-2 ring-sky-400/40 transform hover:-translate-y-0.5" style="background: linear-gradient(135deg, #A1D0F7 0%, #1E4E79 50%, #0F2942 100%);">
                 <i class="fa-solid fa-gamepad text-amber-300 text-sm"></i>
                 <span>Kirim &amp; Buka Simulasi Live (All-in-One)</span>
             </button>
         ` : ''}
         ${stage < 7 ? `
-            <button onclick="selectStageView(${stage + 1})" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+            <button onclick="selectStageView(${stage + 1})" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                 <span>Lihat Tahap ${stage + 1}</span>
                 <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
             </button>
         ` : ''}
         ${stage > 1 ? `
-            <button onclick="selectStageView(${stage - 1})" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
+            <button onclick="selectStageView(${stage - 1})" class="w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-colors flex items-center cursor-pointer">
                 <i class="fa-solid fa-arrow-left mr-1.5 text-xs"></i>
                 <span>Lihat Tahap ${stage - 1}</span>
             </button>
@@ -2027,10 +2027,10 @@ function switchSystemDashboard(systemKey, updateUrl = true) {
         if (btn) {
             const pill = btn.querySelector('span:last-child');
             if (k === systemKey) {
-                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15';
-                if (pill) pill.className = 'text-[9px] px-2 py-0.5 rounded-full bg-white/20 text-white font-extrabold tracking-wide uppercase';
+                btn.className = 'system-tab-btn flex-shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer';
+                if (pill) pill.className = 'text-[9px] px-2 py-0.5 rounded-full bg-white/80 text-[#0F2942] border border-white font-extrabold tracking-wide uppercase';
             } else {
-                btn.className = 'system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200';
+                btn.className = 'system-tab-btn flex-shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200 cursor-pointer';
                 if (pill) pill.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold';
             }
         }
@@ -2764,11 +2764,11 @@ function renderTMSDashboard(c, tmsData = currentTmsData, trucksList = recentTruc
     const verifyText = document.getElementById('btn-tms-verify-text');
     if (verifyBtn) {
         if (gateVerified) {
-            verifyBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200 flex items-center cursor-default';
+            verifyBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200 flex items-center text-center cursor-default';
             if (verifyIcon) verifyIcon.className = 'fa-solid fa-circle-check mr-2 text-emerald-600';
             if (verifyText) verifyText.textContent = 'Gate TMS Terverifikasi (Tahap 1 Selesai)';
         } else {
-            verifyBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
+            verifyBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center text-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
             if (verifyIcon) verifyIcon.className = 'fa-solid fa-torii-gate mr-2';
             if (verifyText) verifyText.textContent = 'Verifikasi Kedatangan Truk di Gate (Tahap 1)';
         }
@@ -3195,11 +3195,11 @@ function renderCMSDashboard(c) {
             if (gBatch) gBatch.textContent = c.batch_no || '-';
         }
         if (scanBtn) {
-            scanBtn.className = 'px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs border border-amber-300 transition-all flex items-center cursor-pointer';
+            scanBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs border border-amber-300 transition-all flex items-center text-center cursor-pointer';
         }
         if (scanText) scanText.textContent = 'Menunggu Gate TMS (Klik untuk Cek Tahap 1)';
         if (valBtn) {
-            valBtn.className = 'px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center transition-all opacity-70';
+            valBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center text-center transition-all opacity-70';
         }
         if (valIcon) valIcon.className = 'fa-solid fa-lock mr-2 text-slate-400';
         if (valText) valText.textContent = 'Validasi & Registrasi e-AWB (Terkunci - Gate TMS Dulu)';
@@ -3267,12 +3267,12 @@ function renderCMSDashboard(c) {
         }
 
         if (scanBtn) {
-            scanBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
+            scanBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-500/25 transition-all flex items-center text-center transform hover:-translate-y-0.5 cursor-pointer animate-pulse';
         }
         if (scanText) scanText.textContent = `Kirim / Ingest Payload JSON ${c.truck_plate || 'Truk'} (Tahap 2)`;
 
         if (valBtn) {
-            valBtn.className = 'px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center transition-all opacity-70';
+            valBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold border border-gray-200 cursor-not-allowed shadow-none flex items-center text-center transition-all opacity-70';
         }
         if (valIcon) {
             valIcon.className = 'fa-solid fa-lock mr-2 text-slate-400';
@@ -3341,13 +3341,13 @@ function renderCMSDashboard(c) {
         }
 
         if (scanBtn) {
-            scanBtn.className = 'px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center cursor-pointer';
+            scanBtn.className = 'w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center text-center cursor-pointer';
         }
         if (scanText) scanText.textContent = 'JSON Terpindai (Kirim Ulang)';
 
         // Tombol 2 terbuka dan berkedip hijau siap diklik!
         if (valBtn) {
-            valBtn.className = 'px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/25 transition-all flex items-center transform hover:-translate-y-0.5 animate-pulse cursor-pointer';
+            valBtn.className = 'w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-xs shadow-md shadow-emerald-500/25 transition-all flex items-center text-center transform hover:-translate-y-0.5 animate-pulse cursor-pointer';
         }
         if (valIcon) {
             valIcon.className = 'fa-solid fa-laptop-code mr-2 text-sm';
@@ -3403,12 +3403,12 @@ function renderCMSDashboard(c) {
         }
 
         if (scanBtn) {
-            scanBtn.className = 'px-4 py-2.5 rounded-xl bg-slate-50 text-slate-500 text-xs font-medium border border-gray-200 transition-all flex items-center cursor-pointer';
+            scanBtn.className = 'w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-slate-50 text-slate-500 text-xs font-medium border border-gray-200 transition-all flex items-center text-center cursor-pointer';
         }
         if (scanText) scanText.textContent = 'JSON Terverifikasi';
 
         if (valBtn) {
-            valBtn.className = 'px-4 py-2.5 rounded-xl bg-sky-50 text-[#1E4E79] text-xs font-bold border border-sky-200 transition-all flex items-center cursor-default';
+            valBtn.className = 'w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-sky-50 text-[#1E4E79] text-xs font-bold border border-sky-200 transition-all flex items-center text-center cursor-default';
         }
         if (valIcon) {
             valIcon.className = 'fa-solid fa-circle-check mr-2 text-sky-600';
@@ -4003,8 +4003,8 @@ function renderLoadBalanceDashboard(c) {
         btnGoDispatch.classList.toggle('opacity-45', lockLbActions);
         btnGoDispatch.classList.toggle('pointer-events-none', lockLbActions);
         btnGoDispatch.className = canDispatch
-            ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
-            : ('px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 ' + (lockLbActions ? 'opacity-45 pointer-events-none' : 'transform hover:-translate-y-0.5 cursor-pointer'));
+            ? 'w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md transition-all flex items-center text-center gap-1.5 transform hover:-translate-y-0.5 cursor-pointer'
+            : ('w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all flex items-center text-center gap-1.5 ' + (lockLbActions ? 'opacity-45 pointer-events-none' : 'transform hover:-translate-y-0.5 cursor-pointer'));
     }
 
     if (Array.isArray(currentUldsList) && currentUldsList.length) {

@@ -174,12 +174,12 @@ $companyShort   = 'AC';
 
     <!-- Top Navigation Bar (Pastel Harmony Gradient: #A1D0F7 -> #BAE9F4 -> #F7F7ED -> #FFDCA9) -->
     <header class="sticky top-0 z-50 text-[#0F2942] shadow-md shadow-[#1E4E79]/10 border-b border-white/80 transition-all duration-300" style="background: linear-gradient(108deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%) !important;">
-        <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-[70px] gap-3">
+        <div class="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-[70px] gap-2 sm:gap-3">
 
                 <!-- Kiri: Tombol Strip 3 Menu + Logo & Brand + Indikator Halaman Aktif -->
-                <div class="inline-flex items-center gap-3 sm:gap-4 min-w-0">
-                    <button type="button" id="leftNavToggleBtn" onclick="toggleNavSidebar()" aria-expanded="false" aria-controls="leftNavSidebar" title="Buka Menu Navigasi" class="px-3 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-white text-[#0F2942] shadow-sm backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer flex-shrink-0 group">
+                <div class="inline-flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
+                    <button type="button" id="leftNavToggleBtn" onclick="toggleNavSidebar()" aria-expanded="false" aria-controls="leftNavSidebar" title="Buka Menu Navigasi" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-white text-[#0F2942] shadow-sm backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer flex-shrink-0 group">
                         <span class="flex flex-col gap-[3px] w-3.5 items-start" aria-hidden="true">
                             <span class="w-3.5 h-[2px] rounded-full bg-[#0F2942] transition-all duration-200 group-hover:w-3"></span>
                             <span class="w-2.5 h-[2px] rounded-full bg-[#1E4E79] transition-all duration-200 group-hover:w-3.5"></span>
@@ -188,13 +188,13 @@ $companyShort   = 'AC';
                         <span class="hidden sm:inline text-xs font-extrabold tracking-wide uppercase">Menu</span>
                     </button>
 
-                    <a href="./" class="flex items-center space-x-2.5 group cursor-pointer select-none min-w-0">
+                    <a href="./" class="flex items-center gap-2 sm:gap-2.5 group cursor-pointer select-none min-w-0 flex-1 sm:flex-initial">
                         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED] to-[#BAE9F4] text-[#0F2942] flex items-center justify-center font-black shadow-md shadow-[#1E4E79]/15 ring-1 ring-white group-hover:scale-105 transition-transform flex-shrink-0">
                             <span class="text-xs font-black tracking-tight text-[#0F2942]">AC</span>
                         </div>
-                        <div class="leading-tight min-w-0">
-                            <div class="flex items-center space-x-1.5">
-                                <span class="font-extrabold text-xs sm:text-sm tracking-tight text-[#0F2942] whitespace-nowrap truncate"><?= $companyName ?></span>
+                        <div class="leading-tight min-w-0 flex-1 sm:flex-initial">
+                            <div class="flex items-center space-x-1.5 min-w-0">
+                                <span class="font-extrabold text-xs sm:text-sm tracking-tight text-[#0F2942] whitespace-nowrap truncate block"><?= $companyName ?></span>
                             </div>
                             <p class="text-[9px] text-[#1E4E79] font-bold tracking-wider uppercase whitespace-nowrap hidden lg:block"><?= $companyTagline ?></p>
                         </div>

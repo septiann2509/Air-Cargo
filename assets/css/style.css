@@ -309,6 +309,45 @@ html, body {
         min-width: 0;
     }
 
+    select {
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    /* SweetAlert2 mobile safety: prevent wide fixed widths or <pre> blocks from overflowing */
+    .swal2-popup {
+        max-width: calc(100vw - 1.25rem) !important;
+        padding: 1rem !important;
+    }
+
+    .swal2-title {
+        font-size: 1.1rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .swal2-html-container {
+        margin: 0.65rem 0 0.25rem !important;
+        overflow-x: hidden !important;
+        word-break: break-word;
+    }
+
+    .swal2-html-container pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-x: auto;
+        max-width: 100%;
+    }
+
+    .swal2-actions {
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+        width: 100%;
+    }
+
+    .swal2-actions button {
+        margin: 0 !important;
+    }
+
     pre#jsonPayloadDisplay,
     pre#tmsPayloadDisplay,
     pre#cmsPayloadDisplay,
@@ -410,7 +449,12 @@ html, body {
         max-width: 100% !important;
     }
 
-    table.mobile-card-table td [class*="justify-end"] {
+    table.mobile-card-table td [class*="justify-end"],
+    table.mobile-card-table td [class*="justify-center"] {
         justify-content: flex-start !important;
+    }
+
+    table.mobile-card-table td [class*="flex-col"][class*="items-center"] {
+        align-items: flex-start !important;
     }
 }

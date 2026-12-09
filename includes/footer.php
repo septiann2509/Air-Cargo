@@ -4,11 +4,11 @@
     </main>
 
     <!-- Footer Pastel Harmony Gradient Design System -->
-    <footer class="bg-sexy-blue-mesh text-[#0F2942] mt-20 pt-14 pb-8 text-xs select-none shadow-lg border-t border-white relative overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative z-10">
+    <footer class="bg-sexy-blue-mesh text-[#0F2942] mt-12 sm:mt-20 pt-10 sm:pt-14 pb-6 sm:pb-8 text-xs select-none shadow-lg border-t border-white relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10 relative z-10">
             
             <!-- 4-Column Footer Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#0F2942]/15">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 pb-8 sm:pb-10 border-b border-[#0F2942]/15">
                 
                 <!-- Col 1: Profil Perusahaan PT Aerospace Consultant -->
                 <div class="space-y-3.5">

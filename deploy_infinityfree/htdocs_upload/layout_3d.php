@@ -282,7 +282,7 @@ include __DIR__ . '/includes/header.php';
     </script>
 
     <!-- BOTTOM LEFT: SIMULATION CONTROLS & STAGE DETAILS PANEL -->
-    <div class="absolute bottom-2.5 left-2.5 right-2.5 md:right-auto md:bottom-5 md:left-5 z-30 flex flex-col gap-2 md:gap-3 md:max-w-sm md:w-full max-h-[48dvh] md:max-h-[calc(100vh-130px)] overflow-y-auto pr-0.5 md:pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(0, 123, 255, 0.4) transparent;">
+    <div class="absolute bottom-2.5 left-2.5 right-2.5 md:right-auto md:bottom-5 md:left-5 z-30 flex flex-col gap-2 md:gap-3 md:max-w-sm md:w-full max-h-[42dvh] md:max-h-[calc(100vh-130px)] overflow-y-auto pr-0.5 md:pr-1" style="scrollbar-width: thin; scrollbar-color: rgba(0, 123, 255, 0.4) transparent;">
         
         <!-- CARD 1: SIMULASI ALUR KARGO REAL-TIME -->
         <div class="glass-panel p-3 sm:p-3.5 rounded-2xl flex-shrink-0 transition-all duration-300">
@@ -447,7 +447,7 @@ include __DIR__ . '/includes/header.php';
                     <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
                         <div id="bar-flow-progress" class="bg-gradient-to-r from-[#1E4E79] via-[#A1D0F7] to-[#10B981] h-1.5 rounded-full transition-all duration-300" style="width: 15%;"></div>
                     </div>
-                    <div class="flex justify-between text-[9px] text-white/50 mt-1 font-mono">
+                    <div class="flex justify-between gap-1 text-[8px] sm:text-[9px] text-white/50 mt-1 font-mono">
                         <span>1. Truk</span>
                         <span>2. RFID</span>
                         <span>3. X-Ray</span>

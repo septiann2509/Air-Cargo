@@ -138,7 +138,7 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      HEADER & NAVBAR (Menyatu Sempurna & Terang Mengikuti Video Beranda)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<header id="main-header" class="fixed top-0 left-0 right-0 z-50 px-6 lg:px-16 2xl:px-32 pt-4 sm:pt-5 lg:pt-6 pb-3 text-white transition-all duration-300" style="background: linear-gradient(to bottom, rgba(6, 19, 44, 0.45) 0%, rgba(10, 30, 70, 0.14) 65%, transparent 100%);">
+<header id="main-header" class="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-16 2xl:px-32 pt-3.5 sm:pt-5 lg:pt-6 pb-3 text-white transition-all duration-300" style="background: linear-gradient(to bottom, rgba(6, 19, 44, 0.45) 0%, rgba(10, 30, 70, 0.14) 65%, transparent 100%);">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
 
         <!-- Kiri: Menu Strip-3 + Logo & Brand -->
@@ -182,15 +182,15 @@ $companyShort   = 'AC';
      - Overlay tipis transparan agar video terlihat jernih
      - Signature curved cutout InJourney tetap ada di sudut kanan bawah
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="relative h-screen overflow-hidden bg-[#A1D0F7] select-none">
+<section class="relative min-h-[100svh] flex items-center overflow-hidden bg-[#A1D0F7] select-none">
     
     <!-- Background Video Lokal -->
-    <div class="relative w-full h-screen">
+    <div class="absolute inset-0 w-full h-full z-0">
         <!-- Overlay ringan bernuansa pastel agar video bandara tampak cerah, terang & teks tetap tajam di HP -->
         <div class="absolute inset-0 bg-gradient-to-b from-[#0F2942]/45 via-[#0F2942]/25 to-[#0F2942]/40 sm:bg-gradient-to-r sm:from-[#0F2942]/28 sm:via-[#A1D0F7]/10 sm:to-transparent z-10 pointer-events-none"></div>
         <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#BAE9F4]/20 to-transparent z-10 pointer-events-none"></div>
         
-        <video id="hero-video" class="object-cover w-full h-screen" style="filter: brightness(1.88) contrast(1.08) saturate(1.16);" width="100%" loop autoplay muted playsinline preload="auto">
+        <video id="hero-video" class="object-cover w-full h-full" style="filter: brightness(1.88) contrast(1.08) saturate(1.16);" width="100%" loop autoplay muted playsinline preload="auto">
 <?php if (file_exists(__DIR__ . '/assets/video/injourney_hero.mp4')): ?>
             <source src="assets/video/injourney_hero.mp4" type="video/mp4">
 <?php endif; ?>
@@ -199,7 +199,7 @@ $companyShort   = 'AC';
     </div>
 
     <!-- Hero Content Overlay -->
-    <div class="absolute inset-0 flex items-center pt-20 sm:pt-16 px-4 sm:px-6 lg:px-16 2xl:px-32 w-full z-20">
+    <div class="relative py-24 sm:py-28 px-4 sm:px-6 lg:px-16 2xl:px-32 w-full z-20">
         <div class="max-w-7xl mx-auto w-full">
             <div class="flex flex-col space-y-4 sm:space-y-5 lg:space-y-6 items-start justify-start max-w-5xl">
             
@@ -219,13 +219,13 @@ $companyShort   = 'AC';
             </p>
 
             <!-- Actions -->
-            <div class="flex flex-wrap items-center gap-3 sm:gap-4 lg:gap-6 pt-1">
-                <a href="simulation" class="px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] font-extrabold text-xs sm:text-sm lg:text-base shadow-2xl shadow-[#0F2942]/30 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5 sm:gap-3 border border-white/80">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 lg:gap-6 pt-1 w-full sm:w-auto">
+                <a href="simulation" class="w-full sm:w-auto justify-center px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] font-extrabold text-xs sm:text-sm lg:text-base shadow-2xl shadow-[#0F2942]/30 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5 sm:gap-3 border border-white/80">
                     <i class="fa-solid fa-play text-xs sm:text-sm"></i>
                     <span>Uji Coba Simulasi 7-Tahap PoC</span>
                 </a>
                 
-                <a href="dashboard" class="px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-[#0F2942]/45 sm:bg-[#0F2942]/35 hover:bg-[#0F2942]/55 border-2 border-white/80 text-white font-semibold text-xs sm:text-sm lg:text-base backdrop-blur-md transition-all flex items-center gap-2 shadow-lg">
+                <a href="dashboard" class="w-full sm:w-auto justify-center px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-[#0F2942]/45 sm:bg-[#0F2942]/35 hover:bg-[#0F2942]/55 border-2 border-white/80 text-white font-semibold text-xs sm:text-sm lg:text-base backdrop-blur-md transition-all flex items-center gap-2 shadow-lg">
                     <i class="fa-solid fa-chart-pie text-xs sm:text-sm text-[#BAE9F4]"></i>
                     <span>Buka Dashboard Eksekutif</span>
                 </a>
@@ -244,7 +244,7 @@ $companyShort   = 'AC';
      - Logo + Headline profil + Pill button "Profil Kami"
      - 2 Kolom teks justified yang rapi dan elegan
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="relative pt-12 lg:pt-20 pb-16 px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] via-white to-[#F7F7ED]/60 overflow-hidden">
+<section class="relative pt-10 sm:pt-12 lg:pt-20 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] via-white to-[#F7F7ED]/60 overflow-hidden">
     
     <!-- Top-Right Blue Gradient Kawung Pattern Asset -->
     <img src="assets/img/injourney/pattern-blue-gradient.svg" alt="Aero Blue Pattern" class="absolute top-0 right-0 w-48 xl:w-80 pointer-events-none opacity-90 select-none">
@@ -331,7 +331,7 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 2: FAKTA & CAPAIAN METRIK (GRADASI BIRU AEROSPACE)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section style="background-color: #BAE9F4; background-image: radial-gradient(circle at 10% 10%, rgba(161,208,247,0.95) 0%, transparent 55%), radial-gradient(circle at 90% 12%, rgba(186,233,244,0.95) 0%, transparent 55%), radial-gradient(circle at 12% 90%, rgba(255,220,169,0.96) 0%, transparent 58%), radial-gradient(circle at 50% 50%, rgba(247,247,237,0.85) 0%, transparent 65%), linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 42%, #F7F7ED 74%, #FFDCA9 100%);" class="text-[#0F2942] py-14 lg:py-20 px-6 lg:px-16 2xl:px-32 relative overflow-hidden select-none">
+<section style="background-color: #BAE9F4; background-image: radial-gradient(circle at 10% 10%, rgba(161,208,247,0.95) 0%, transparent 55%), radial-gradient(circle at 90% 12%, rgba(186,233,244,0.95) 0%, transparent 55%), radial-gradient(circle at 12% 90%, rgba(255,220,169,0.96) 0%, transparent 58%), radial-gradient(circle at 50% 50%, rgba(247,247,237,0.85) 0%, transparent 65%), linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 42%, #F7F7ED 74%, #FFDCA9 100%);" class="text-[#0F2942] py-12 sm:py-14 lg:py-20 px-4 sm:px-6 lg:px-16 2xl:px-32 relative overflow-hidden select-none">
     <!-- Subtle Sky Glow Orbs -->
     <div class="pointer-events-none absolute -top-24 right-10 w-80 h-80 rounded-full bg-sky-400/20 blur-3xl"></div>
     <div class="pointer-events-none absolute -bottom-24 left-10 w-80 h-80 rounded-full bg-white/10 blur-3xl"></div>
@@ -392,22 +392,22 @@ $companyShort   = 'AC';
         </div>
 
         <!-- Secondary SLA KPI Badges -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-[#0F2942]/15 text-center">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 pt-6 border-t border-[#0F2942]/15 text-center">
             <div class="p-3 rounded-xl bg-white/60 border border-white shadow-xs">
-                <span class="text-2xl lg:text-3xl font-black text-[#0F2942] block">&minus;81%</span>
-                <span class="text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Penurunan Dwell Time</span>
+                <span class="text-xl sm:text-2xl lg:text-3xl font-black text-[#0F2942] block">&minus;81%</span>
+                <span class="text-[11px] sm:text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Penurunan Dwell Time</span>
             </div>
             <div class="p-3 rounded-xl bg-white/60 border border-white shadow-xs">
-                <span class="text-2xl lg:text-3xl font-black text-[#0F2942] block">99.8%</span>
-                <span class="text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Akurasi Pembacaan AIDC</span>
+                <span class="text-xl sm:text-2xl lg:text-3xl font-black text-[#0F2942] block">99.8%</span>
+                <span class="text-[11px] sm:text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Akurasi Pembacaan AIDC</span>
             </div>
             <div class="p-3 rounded-xl bg-white/60 border border-white shadow-xs">
-                <span class="text-2xl lg:text-3xl font-black text-[#1E4E79] block">&lt; 45 Mnt</span>
-                <span class="text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Turnaround Kargo</span>
+                <span class="text-xl sm:text-2xl lg:text-3xl font-black text-[#1E4E79] block">&lt; 45 Mnt</span>
+                <span class="text-[11px] sm:text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Turnaround Kargo</span>
             </div>
             <div class="p-3 rounded-xl bg-white/60 border border-white shadow-xs">
-                <span class="text-2xl lg:text-3xl font-black text-[#0F2942] block">100% CSD</span>
-                <span class="text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Kepatuhan Regulasi ICAO</span>
+                <span class="text-xl sm:text-2xl lg:text-3xl font-black text-[#0F2942] block">100% CSD</span>
+                <span class="text-[11px] sm:text-xs text-[#1E4E79] uppercase tracking-wider font-semibold">Kepatuhan Regulasi ICAO</span>
             </div>
         </div>
 
@@ -418,21 +418,21 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 3: LAYANAN & BISNIS KONSULTANSI (GRADASI PUTIH KE BIRU MUDA)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="py-16 lg:py-24 px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-white via-[#F7F7ED]/65 to-white">
-    <div class="max-w-7xl mx-auto space-y-12">
+<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-white via-[#F7F7ED]/65 to-white">
+    <div class="max-w-7xl mx-auto space-y-10 sm:space-y-12">
         
         <!-- Header -->
-        <div class="flex flex-col-reverse lg:flex-row justify-between items-start gap-8 border-b border-[#A1D0F7]/75 pb-8">
-            <div class="text-slate-600 text-base lg:text-lg max-w-2xl text-left sm:text-justify leading-relaxed">
+        <div class="flex flex-col-reverse lg:flex-row justify-between items-start gap-6 sm:gap-8 border-b border-[#A1D0F7]/75 pb-6 sm:pb-8">
+            <div class="text-slate-600 text-sm sm:text-base lg:text-lg max-w-2xl text-left sm:text-justify leading-relaxed">
                 Kami menyediakan enam pilar konsultansi terpadu untuk merancang transformasi terminal kargo bandara menuju era otomasi penuh, memastikan kesinambungan antara aspek legal, keamanan aviasi, dan efisiensi waktu operasional.
             </div>
-            <h2 class="text-3xl lg:text-5xl font-extrabold text-[#0F2942] tracking-tight text-right flex-shrink-0">
+            <h2 class="text-2xl sm:text-3xl lg:text-5xl font-extrabold text-[#0F2942] tracking-tight text-left lg:text-right flex-shrink-0">
                 Pilar Rekomendasi<br><span class="bg-gradient-to-r from-[#1E4E79] via-[#1E4E79] to-[#2B6CB0] bg-clip-text text-transparent">Sistem Kargo</span>
             </h2>
         </div>
 
         <!-- Grid 6 Layanan / Bisnis Konsultansi -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
             
             <!-- Item 1: Airport Cargo Terminal -->
             <div class="p-8 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/80 to-[#BAE9F4]/30 border border-[#A1D0F7]/75 hover:border-blue-400/80 hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-1 transition-all duration-300 space-y-4 group relative overflow-hidden">
@@ -533,50 +533,50 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 4: INTERACTIVE SELECTOR (BANNER GRADASI BIRU ROYAL - CERULEAN)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section style="background-color: #BAE9F4; background-image: linear-gradient(125deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%);" class="py-12 px-6 lg:px-16 2xl:px-32 relative select-none border-y border-white">
+<section style="background-color: #BAE9F4; background-image: linear-gradient(125deg, #A1D0F7 0%, #BAE9F4 38%, #F7F7ED 74%, #FFDCA9 100%);" class="py-10 sm:py-12 px-4 sm:px-6 lg:px-16 2xl:px-32 relative select-none border-y border-white">
     <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
         
         <div class="text-center lg:text-left space-y-1">
             <span class="text-xs uppercase font-extrabold tracking-widest text-[#1E4E79]">Laboratorium Uji Alur</span>
-            <h3 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942]">Temukan Informasi &amp; Uji Alur Data Kargo</h3>
+            <h3 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F2942]">Temukan Informasi &amp; Uji Alur Data Kargo</h3>
         </div>
 
         <!-- Aero Blue Styled Trigger Bar -->
         <div class="w-full lg:w-auto relative">
-            <button id="selector-trigger" class="w-full lg:w-96 py-3.5 px-6 rounded-full lg:rounded-xl bg-white/85 hover:bg-white text-[#0F2942] font-extrabold text-sm lg:text-base flex items-center justify-between shadow-xl shadow-blue-950/35 border border-white/25 transition-all cursor-pointer">
+            <button id="selector-trigger" class="w-full lg:w-96 py-3.5 px-5 sm:px-6 rounded-full lg:rounded-xl bg-white/85 hover:bg-white text-[#0F2942] font-extrabold text-sm lg:text-base flex items-center justify-between shadow-xl shadow-blue-950/35 border border-white/25 transition-all cursor-pointer">
                 <span>Pilih Tahapan Alur Kargo</span>
                 <i class="fa-solid fa-chevron-down text-xs ml-3 transition-transform" id="selector-chevron"></i>
             </button>
 
             <!-- Dropdown Menu Box -->
-            <div id="selector-dropdown" class="hidden absolute left-0 right-0 mt-3 p-4 rounded-2xl bg-gradient-to-b from-[#0F2942] to-[#0F2942] text-white shadow-2xl z-30 border border-sky-300/35 backdrop-blur-xl space-y-2">
-                <a href="simulation?stage=1" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">1. Kedatangan Truk (TMS Gate Inbound)</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
+            <div id="selector-dropdown" class="hidden absolute left-0 right-0 mt-3 p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-[#0F2942] to-[#0F2942] text-white shadow-2xl z-30 border border-sky-300/35 backdrop-blur-xl space-y-1.5 sm:space-y-2 max-h-[65vh] overflow-y-auto">
+                <a href="simulation?stage=1" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">1. Kedatangan Truk (TMS Gate Inbound)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold flex-shrink-0">READY</span>
                 </a>
-                <a href="simulation?stage=2" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">2. Pemindaian Gerbang RFID (GS1 SSCC 18D)</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
+                <a href="simulation?stage=2" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">2. Pemindaian Gerbang RFID (GS1 SSCC 18D)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold flex-shrink-0">READY</span>
                 </a>
-                <a href="simulation?stage=3" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">3. Registrasi Kargo CMS (e-AWB Match)</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
+                <a href="simulation?stage=3" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">3. Registrasi Kargo CMS (e-AWB Match)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold flex-shrink-0">READY</span>
                 </a>
-                <a href="simulation?stage=4" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">4. Pemeriksaan Keamanan AVSEC (CSD)</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 font-bold">ACTIVE</span>
+                <a href="simulation?stage=4" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">4. Pemeriksaan Keamanan AVSEC (CSD)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 font-bold flex-shrink-0">ACTIVE</span>
                 </a>
-                <a href="simulation?stage=5" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">5. Penimbangan ULD Smart Scale (15T)</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
+                <a href="simulation?stage=5" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">5. Penimbangan ULD Smart Scale (15T)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold flex-shrink-0">STANDBY</span>
                 </a>
-                <a href="simulation?stage=6" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">6. Build-Up ULD &amp; Weight/Balance Plan</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
+                <a href="simulation?stage=6" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">6. Build-Up ULD &amp; Weight/Balance Plan</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold flex-shrink-0">STANDBY</span>
                 </a>
-                <a href="simulation?stage=7" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
-                    <span class="text-sm font-semibold">7. Pemuatan Pesawat &amp; Manifes Final</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
+                <a href="simulation?stage=7" class="flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="text-xs sm:text-sm font-semibold">7. Pemuatan Pesawat &amp; Manifes Final</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold flex-shrink-0">STANDBY</span>
                 </a>
                 <div class="pt-2 border-t border-white/20 text-center">
                     <a href="simulation" class="text-xs font-bold text-sky-200 hover:text-white underline">
@@ -593,7 +593,7 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 5: ARSITEKTUR 4-LAYER IT LOGISTIK
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="py-16 lg:py-24 px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] via-[#BAE9F4]/25 to-white">
+<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] via-[#BAE9F4]/25 to-white">
     <div class="max-w-7xl mx-auto space-y-12">
         
         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
@@ -673,18 +673,18 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 6: TIM KONSULTAN (PT AEROSPACE CONSULTANT)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="py-16 lg:py-24 px-6 lg:px-16 2xl:px-32 bg-white">
-    <div class="max-w-7xl mx-auto space-y-12">
+<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-16 2xl:px-32 bg-white">
+    <div class="max-w-7xl mx-auto space-y-10 sm:space-y-12">
         
         <div class="text-center max-w-2xl mx-auto space-y-3">
             <span class="text-xs uppercase font-bold tracking-widest text-[#1E4E79]">Penasihat Teknis Proyek</span>
-            <h2 class="text-3xl lg:text-4xl font-extrabold text-[#0F2942]"><?= $companyName ?></h2>
+            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0F2942]"><?= $companyName ?></h2>
             <p class="text-sm lg:text-base text-slate-600">
                 Susunan tim spesialis penasihat arsitektur dan integrasi sistem digital Air Cargo &amp; Intermodal Terminal.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">
             
             <!-- Member 1: Lead Architect -->
             <div class="p-8 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/80 to-[#BAE9F4]/30 border border-[#A1D0F7]/75 text-center space-y-4 hover:border-blue-400/70 hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-1 transition-all group">
@@ -751,13 +751,13 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SECTION 7: BERITA & PUBLIKASI
      ═══════════════════════════════════════════════════════════════════════════ -->
-<section class="py-16 lg:py-24 px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] to-[#BAE9F4]/35">
-    <div class="max-w-7xl mx-auto space-y-12">
+<section class="py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-16 2xl:px-32 bg-gradient-to-b from-[#F7F7ED] to-[#BAE9F4]/35">
+    <div class="max-w-7xl mx-auto space-y-10 sm:space-y-12">
         
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-[#A1D0F7]/70 pb-6">
             <div>
                 <span class="text-xs uppercase font-bold tracking-widest text-[#1E4E79]">Publikasi &bull; Berita Terkini</span>
-                <h2 class="text-3xl lg:text-4xl font-extrabold text-[#0F2942]">Wawasan Industri &amp; Regulasi</h2>
+                <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0F2942]">Wawasan Industri &amp; Regulasi</h2>
             </div>
             <a href="dashboard" class="text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] flex items-center gap-1">
                 <span>Lihat Seluruh Publikasi</span>
@@ -765,7 +765,7 @@ $companyShort   = 'AC';
             </a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
             
             <!-- Article 1 -->
             <div class="bg-gradient-to-b from-white via-[#F7F7ED]/70 to-[#BAE9F4]/25 rounded-2xl overflow-hidden border border-[#A1D0F7]/75 shadow-sm hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-1 transition-all flex flex-col justify-between group">
@@ -860,7 +860,7 @@ $companyShort   = 'AC';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      FOOTER (GRADASI BIRU AEROSPACE & PUTIH)
      ═══════════════════════════════════════════════════════════════════════════ -->
-<footer style="background-color: #BAE9F4; background-image: radial-gradient(circle at 10% 10%, rgba(161, 208, 247, 0.95) 0%, transparent 55%), radial-gradient(circle at 90% 12%, rgba(186, 233, 244, 0.95) 0%, transparent 55%), radial-gradient(circle at 12% 90%, rgba(255, 220, 169, 0.96) 0%, transparent 58%), radial-gradient(circle at 90% 88%, rgba(186, 233, 244, 0.95) 0%, transparent 55%), radial-gradient(circle at 50% 50%, rgba(247, 247, 237, 0.85) 0%, transparent 65%), linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 42%, #F7F7ED 74%, #FFDCA9 100%);" class="bg-sexy-blue-mesh text-[#0F2942] pt-16 pb-10 px-6 lg:px-16 2xl:px-32 select-none relative overflow-hidden border-t border-white">
+<footer style="background-color: #BAE9F4; background-image: radial-gradient(circle at 10% 10%, rgba(161, 208, 247, 0.95) 0%, transparent 55%), radial-gradient(circle at 90% 12%, rgba(186, 233, 244, 0.95) 0%, transparent 55%), radial-gradient(circle at 12% 90%, rgba(255, 220, 169, 0.96) 0%, transparent 58%), radial-gradient(circle at 90% 88%, rgba(186, 233, 244, 0.95) 0%, transparent 55%), radial-gradient(circle at 50% 50%, rgba(247, 247, 237, 0.85) 0%, transparent 65%), linear-gradient(135deg, #A1D0F7 0%, #BAE9F4 42%, #F7F7ED 74%, #FFDCA9 100%);" class="bg-sexy-blue-mesh text-[#0F2942] pt-12 sm:pt-16 pb-8 sm:pb-10 px-4 sm:px-6 lg:px-16 2xl:px-32 select-none relative overflow-hidden border-t border-white">
     <div class="max-w-7xl mx-auto space-y-12 relative z-10">
         
         <!-- 5-Column Footer Grid -->

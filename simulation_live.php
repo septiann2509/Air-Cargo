@@ -394,7 +394,7 @@ include __DIR__ . '/includes/header.php';
     /* Milestone Notification Toast */
     #milestone-banner {
         position: absolute;
-        top: 155px;
+        top: 205px;
         left: 50%;
         transform: translateX(-50%) translateY(-20px);
         opacity: 0;
@@ -1240,8 +1240,9 @@ function setAgentPanelTheme(mode) {
     const lp = document.getElementById('ai-label-perceive');
     const lt = document.getElementById('ai-label-think');
     const la = document.getElementById('ai-label-act');
+    const widthCls = aiAgentMinimized ? 'md:w-[260px]' : 'md:w-[345px]';
     if (mode === 'loadmaster') {
-        if (panel) panel.className = 'absolute top-[122px] left-4 z-20 w-[345px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-sky-400/45 shadow-2xl text-white';
+        if (panel) panel.className = `absolute bottom-[112px] left-2 right-2 md:bottom-auto md:top-[122px] md:left-4 md:right-auto z-20 ${widthCls} max-w-[calc(100vw-16px)] max-h-[36dvh] md:max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-sky-400/45 shadow-2xl text-white`;
         if (hdr) hdr.className = 'flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-blue-900/75 to-slate-900/60 sticky top-0 z-10';
         if (icon) icon.className = 'w-6 h-6 rounded-lg bg-blue-500/25 border border-sky-300/40 flex items-center justify-center text-blue-200 text-xs';
         if (title) title.textContent = 'AI AGENT LOADMASTER';
@@ -1250,7 +1251,7 @@ function setAgentPanelTheme(mode) {
         if (lt) lt.textContent = '— uji ±5%, HEA & ULD';
         if (la) la.textContent = '— kunci CoG / CCA';
     } else {
-        if (panel) panel.className = 'absolute top-[122px] left-4 z-20 w-[345px] max-w-[calc(100vw-32px)] max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white';
+        if (panel) panel.className = `absolute bottom-[112px] left-2 right-2 md:bottom-auto md:top-[122px] md:left-4 md:right-auto z-20 ${widthCls} max-w-[calc(100vw-16px)] max-h-[36dvh] md:max-h-[calc(100%-192px)] overflow-y-auto rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-violet-400/40 shadow-2xl text-white`;
         if (hdr) hdr.className = 'flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10 bg-gradient-to-r from-violet-900/70 to-slate-900/60 sticky top-0 z-10';
         if (icon) icon.className = 'w-6 h-6 rounded-lg bg-violet-500/25 border border-violet-300/40 flex items-center justify-center text-violet-200 text-xs';
         if (title) title.textContent = 'AI AGENT AVSEC';
@@ -1642,8 +1643,8 @@ function toggleAiAgentMinimize() {
     const btn = document.getElementById('ai-agent-min-btn');
     if (body) body.classList.toggle('hidden', aiAgentMinimized);
     if (panel) {
-        panel.classList.toggle('w-[345px]', !aiAgentMinimized);
-        panel.classList.toggle('w-[260px]', aiAgentMinimized);
+        panel.classList.toggle('md:w-[345px]', !aiAgentMinimized);
+        panel.classList.toggle('md:w-[260px]', aiAgentMinimized);
     }
     if (icon) icon.className = aiAgentMinimized ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
     if (btn) btn.title = aiAgentMinimized ? 'Perbesar panel AI' : 'Minimalkan panel AI';
@@ -1667,11 +1668,13 @@ function toggleBottomBannerMinimize(key) {
     if (banner) {
         banner.classList.toggle(cfg.fullWidthClass, !cfg.minimized);
         banner.classList.toggle('p-3.5', !cfg.minimized);
-        banner.classList.toggle('bottom-24', !cfg.minimized);
+        banner.classList.toggle('bottom-[112px]', !cfg.minimized);
+        banner.classList.toggle('md:bottom-24', !cfg.minimized);
         banner.classList.toggle('!w-auto', cfg.minimized);
         banner.classList.toggle('!px-3.5', cfg.minimized);
         banner.classList.toggle('!py-2', cfg.minimized);
-        banner.classList.toggle('!bottom-16', cfg.minimized);
+        banner.classList.toggle('!bottom-[112px]', cfg.minimized);
+        banner.classList.toggle('md:!bottom-16', cfg.minimized);
     }
     if (icon) icon.className = cfg.minimized ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
     if (btn) btn.title = cfg.minimized ? 'Perbesar panel' : 'Minimalkan panel';

@@ -170,39 +170,42 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Top Executive Card -->
         <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="w-2 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                    <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-[#0F2942] tracking-tight">Matriks Risiko &amp; Business Continuity Plan</h1>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        BCP &middot; RPO = 0
-                    </span>
+            <div class="min-w-0">
+                <div class="flex items-start sm:items-center gap-2.5">
+                    <span class="w-2 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-[#0F2942] tracking-tight leading-snug">Matriks Risiko &amp; Business Continuity Plan</h1>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider flex-shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            BCP &middot; RPO = 0
+                        </span>
+                    </div>
                 </div>
-                <p class="text-xs lg:text-sm text-slate-500 mt-1.5 pl-4">
+                <p class="text-xs lg:text-sm text-slate-500 mt-1.5 pl-0 sm:pl-4 leading-relaxed">
                     Kontrol mitigasi gangguan sistem, jaringan, MHE, dan integritas data pada operasional <strong class="text-[#0F2942] font-semibold"><?= htmlspecialchars($user['organization']) ?></strong>
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="cargo_input#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto flex-shrink-0">
+                <a href="cargo_input#bcp-resilience-panel" class="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-[11px] sm:text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-wifi text-xs text-[#0F2942]"></i>
                     <span>Uji Web Error 503</span>
                 </a>
-                <a href="cargo_input?focus=anti-double#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-[#0F2942] font-bold text-xs border border-amber-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="cargo_input?focus=anti-double#bcp-resilience-panel" class="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-[#0F2942] font-bold text-[11px] sm:text-xs border border-amber-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-fingerprint text-xs text-amber-700"></i>
                     <span>Uji Klik Ganda</span>
                 </a>
-                <a href="cargo_input#live-ai-prescreen-box" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#0F2942] font-bold text-xs border border-indigo-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="cargo_input#live-ai-prescreen-box" class="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#0F2942] font-bold text-[11px] sm:text-xs border border-indigo-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
                     <span>Cek Hybrid AI</span>
                 </a>
-                <a href="simulation_live" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="simulation_live" class="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-[11px] sm:text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-gamepad text-xs text-[#1E4E79]"></i>
                     <span>Simulasi Live 3D</span>
                 </a>
-                <button type="button" onclick="window.location.reload()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] border border-gray-200/90 text-xs shadow-xs transition-colors cursor-pointer" title="Muat Ulang Status Risiko">
+                <button type="button" onclick="window.location.reload()" class="col-span-2 sm:col-span-1 justify-center px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-[#1E4E79] border border-gray-200/90 text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer" title="Muat Ulang Status Risiko">
                     <i class="fa-solid fa-arrows-rotate"></i>
+                    <span class="sm:hidden">Muat Ulang Status Risiko</span>
                 </button>
             </div>
         </div>
@@ -288,25 +291,25 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Category Filter Strip -->
-        <div class="bg-white p-2.5 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="bg-white p-2 sm:p-2.5 rounded-2xl border border-gray-200/85 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
             <div class="flex flex-wrap items-center gap-1.5" id="riskCategoryTabs">
-                <button type="button" onclick="filterRiskMatrix('all')" id="rtab-all" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('all')" id="rtab-all" class="risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer">
                     <i class="fa-solid fa-layer-group"></i>
                     <span>Semua (4 Kontrol)</span>
                 </button>
-                <button type="button" onclick="filterRiskMatrix('system')" id="rtab-system" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('system')" id="rtab-system" class="risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer">
                     <i class="fa-solid fa-wifi"></i>
                     <span>Web Error</span>
                 </button>
-                <button type="button" onclick="filterRiskMatrix('duplicate')" id="rtab-duplicate" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-amber-50 hover:text-amber-800 border border-gray-200/90 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('duplicate')" id="rtab-duplicate" class="risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-700 hover:bg-amber-50 hover:text-amber-800 border border-gray-200/90 cursor-pointer">
                     <i class="fa-solid fa-fingerprint"></i>
                     <span>Uji Klik Ganda</span>
                 </button>
-                <button type="button" onclick="filterRiskMatrix('ai')" id="rtab-ai" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200/90 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('ai')" id="rtab-ai" class="risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200/90 cursor-pointer">
                     <i class="fa-solid fa-robot"></i>
                     <span>Hybrid AI</span>
                 </button>
-                <button type="button" onclick="filterRiskMatrix('live')" id="rtab-live" class="risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-700 border border-gray-200/90 cursor-pointer">
+                <button type="button" onclick="filterRiskMatrix('live')" id="rtab-live" class="risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-rose-700 border border-gray-200/90 cursor-pointer">
                     <i class="fa-solid fa-gamepad"></i>
                     <span>Simulasi Live</span>
                 </button>
@@ -437,8 +440,8 @@ include __DIR__ . '/includes/header.php';
                                         $isIdempLog = (strpos((string)$log['id'], 'LOG-IDEMP-') === 0) || (strpos((string)$log['id'], 'LOG-INP-') === 0);
                                     ?>
                                     <tr class="hover:bg-sky-50/30">
-                                        <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap"><?= htmlspecialchars($log['timestamp']) ?></td>
-                                        <td class="py-2.5 px-3 font-bold text-[#0F2942] whitespace-nowrap"><?= htmlspecialchars($log['awb_number'] ?: $log['cargo_id']) ?></td>
+                                        <td class="py-2.5 px-3 text-slate-500 whitespace-normal sm:whitespace-nowrap"><?= htmlspecialchars($log['timestamp']) ?></td>
+                                        <td class="py-2.5 px-3 font-bold text-[#0F2942] whitespace-normal sm:whitespace-nowrap break-all sm:break-normal"><?= htmlspecialchars($log['awb_number'] ?: $log['cargo_id']) ?></td>
                                         <td class="py-2.5 px-3 font-sans text-slate-700">
                                             <?= htmlspecialchars($log['action']) ?>
                                             <?php if ($isIdempLog): ?>
@@ -512,9 +515,9 @@ include __DIR__ . '/includes/header.php';
             const btn = document.getElementById('rtab-' + key);
             if (!btn) return;
             if (key === cat) {
-                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer';
+                btn.className = 'risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15 cursor-pointer';
             } else {
-                btn.className = 'risk-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer';
+                btn.className = 'risk-tab-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-1.5 sm:gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200/90 cursor-pointer';
             }
         });
 

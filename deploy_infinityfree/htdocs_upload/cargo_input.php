@@ -91,24 +91,26 @@ if (!function_exists('getStatusBadgeClass')) {
     <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         <!-- Section 1: Page Header Card -->
-        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
-                <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Input Data Kargo (Single Entry Point)</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider">
-                    ZERO RE-ENTRY
-                </span>
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                <span class="w-2 sm:w-2.5 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight leading-snug">Input Data Kargo (Single Entry Point)</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/30 uppercase tracking-wider flex-shrink-0">
+                        ZERO RE-ENTRY
+                    </span>
+                </div>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                <a href="simulation?system=tms" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-900/10 hover:opacity-95 transition-all">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto flex-shrink-0">
+                <a href="simulation?system=tms" class="col-span-2 sm:col-span-1 justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-900/10 hover:opacity-95 transition-all">
                     <i class="fa-solid fa-truck"></i>
                     <span>Buka Dashboard TMS</span>
                 </a>
-                <a href="simulation_live" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-[#1E4E79] hover:bg-sky-100 font-bold text-xs transition-all">
+                <a href="simulation_live" class="justify-center inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-[#1E4E79] hover:bg-sky-100 font-bold text-xs transition-all">
                     <i class="fa-solid fa-gamepad"></i>
                     <span>Simulasi Live</span>
                 </a>
-                <a href="simulation" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#1E4E79]/30 bg-white text-[#1E4E79] hover:bg-[#1E4E79]/5 font-bold text-xs transition-all">
+                <a href="simulation" class="justify-center inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl border border-[#1E4E79]/30 bg-white text-[#1E4E79] hover:bg-[#1E4E79]/5 font-bold text-xs transition-all">
                     <i class="fa-solid fa-microchip"></i>
                     <span>Simulasi 7-Tahap</span>
                 </a>
@@ -148,12 +150,12 @@ if (!function_exists('getStatusBadgeClass')) {
                             Belum ada data tertunda. Aktifkan "Simulasi Web Error" lalu simpan kargo untuk menguji mode offline.
                         </span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="btn-bcp-duplicate-test" onclick="runCargoInputIdempotencyProof()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs" title="Kirim payload yang sama 2x bersamaan dengan Idempotency-Key identik untuk membuktikan DB hanya masuk 1 data">
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                        <button type="button" id="btn-bcp-duplicate-test" onclick="runCargoInputIdempotencyProof()" class="justify-center px-3 py-2 sm:py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs" title="Kirim payload yang sama 2x bersamaan dengan Idempotency-Key identik untuk membuktikan DB hanya masuk 1 data">
                             <i class="fa-solid fa-fingerprint"></i>
                             <span>Uji Kirim Ganda 2x (Anti-Double)</span>
                         </button>
-                        <button type="button" id="btn-bcp-sync-now" onclick="flushOfflineBcpQueue()" class="px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] transition-all cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                        <button type="button" id="btn-bcp-sync-now" onclick="flushOfflineBcpQueue()" class="justify-center px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] font-extrabold bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] hover:to-[#FFDCA9] text-[#0F2942] transition-all cursor-pointer flex items-center gap-1.5 shadow-xs disabled:opacity-40 disabled:cursor-not-allowed" disabled>
                             <i class="fa-solid fa-rotate"></i>
                             <span>Sinkronkan Antrean ke DB</span>
                         </button>
@@ -547,8 +549,8 @@ if (!function_exists('getStatusBadgeClass')) {
                                     </span>
                                 </div>
                                 <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                                    <span id="prev-transporter" class="truncate max-w-[180px] sm:max-w-[220px]">-</span>
-                                    <span class="font-mono text-[#1E4E79] font-semibold whitespace-nowrap">TAS: Auto-generated</span>
+                                    <span id="prev-transporter" class="truncate min-w-0 flex-1">-</span>
+                                    <span class="font-mono text-[#1E4E79] font-semibold whitespace-nowrap flex-shrink-0">TAS: Auto-generated</span>
                                 </div>
                             </div>
 
@@ -590,11 +592,11 @@ if (!function_exists('getStatusBadgeClass')) {
         <!-- Section 4: Existing Cargo Table -->
         <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-3.5 sm:p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-gray-100">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
-                    <div>
-                        <h2 class="text-lg lg:text-xl font-extrabold text-[#0F2942]">Kargo yang Sudah Terdaftar</h2>
-                        <p class="text-xs text-slate-500">Daftar kargo hasil Single Entry Point yang otomatis terintegrasi ke Dashboard TMS, Simulasi 7-Tahap, dan Simulasi Live.</p>
+                <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <span class="w-2 sm:w-2.5 h-6 flex-shrink-0 mt-0.5 sm:mt-0 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
+                    <div class="min-w-0">
+                        <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#0F2942]">Kargo yang Sudah Terdaftar</h2>
+                        <p class="text-xs text-slate-500 leading-relaxed">Daftar kargo hasil Single Entry Point yang otomatis terintegrasi ke Dashboard TMS, Simulasi 7-Tahap, dan Simulasi Live.</p>
                     </div>
                 </div>
                 <span id="registered-cargo-count" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1E4E79]/10 text-[#1E4E79] border border-[#1E4E79]/20 self-start sm:self-auto">
@@ -1421,7 +1423,7 @@ function toggleWebErrorSimulationMode(isError) {
     const panel = document.getElementById('bcp-resilience-panel');
     const badge = document.getElementById('bcp-connection-badge');
     if (isError) {
-        if (panel) panel.className = 'bg-rose-50/40 p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
+        if (panel) panel.className = 'bg-rose-50/40 p-4 sm:p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
         if (badge) {
             badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
             badge.textContent = 'SIMULASI WEB ERROR (HTTP 503 · OFFLINE BUFFER AKTIF)';
@@ -1435,7 +1437,7 @@ function toggleWebErrorSimulationMode(isError) {
             timer: 2400
         });
     } else {
-        if (panel) panel.className = 'bg-white p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all';
+        if (panel) panel.className = 'bg-white p-4 sm:p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all';
         if (badge) {
             badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
             badge.textContent = 'WEB NORMAL (ONLINE) · RPO=0';
@@ -1652,9 +1654,9 @@ async function flushOfflineBcpQueue() {
 
     const rowsHtml = syncedSummary.map(s => s.error
         ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">${escHtmlInput(s.plate)}: Gagal (${escHtmlInput(s.error)})</div>`
-        : `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center justify-between gap-2">
-                <span><strong>${escHtmlInput(s.plate)}</strong> &middot; ${escHtmlInput(s.awb)} (${escHtmlInput(s.cargo_id)})</span>
-                <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-emerald-300">${s.dupContent ? 'DATA SAMA SUDAH DI DB (DIBLOKIR)' : (s.replayed ? 'REPLAY BLOCKED (1x DB)' : 'CREATED 1x IN DB')}</span>
+        : `<div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span class="break-words"><strong>${escHtmlInput(s.plate)}</strong> &middot; ${escHtmlInput(s.awb)} (${escHtmlInput(s.cargo_id)})</span>
+                <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-white border border-emerald-300 self-start sm:self-auto flex-shrink-0">${s.dupContent ? 'DATA SAMA SUDAH DI DB (DIBLOKIR)' : (s.replayed ? 'REPLAY BLOCKED (1x DB)' : 'CREATED 1x IN DB')}</span>
            </div>`
     ).join('');
 
@@ -2265,7 +2267,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (savedErr) {
             const panel = document.getElementById('bcp-resilience-panel');
             const badge = document.getElementById('bcp-connection-badge');
-            if (panel) panel.className = 'bg-rose-50/40 p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
+            if (panel) panel.className = 'bg-rose-50/40 p-4 sm:p-5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-3 transition-all';
             if (badge) {
                 badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse';
                 badge.textContent = 'SIMULASI WEB ERROR (HTTP 503 · OFFLINE BUFFER AKTIF)';
