@@ -67,11 +67,11 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="flex items-center space-x-2.5">
-            <a href="simulation_live.php" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 text-xs font-extrabold shadow-md shadow-sky-500/20 transition-all flex items-center border border-sky-300/40">
+            <a href="simulation_live" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 text-xs font-extrabold shadow-md shadow-sky-500/20 transition-all flex items-center border border-sky-300/40">
                 <i class="fa-solid fa-gamepad mr-1.5 text-[#0F2942]"></i>
                 <span>Simulasi Live</span>
             </a>
-            <a href="cargo_input.php" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center">
+            <a href="cargo_input" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#1E4E79] text-xs font-bold border border-gray-300 shadow-sm transition-all flex items-center">
                 <i class="fa-solid fa-plus mr-1.5 text-[#1E4E79]"></i>
                 <span>Input Kargo</span>
             </a>
@@ -89,7 +89,7 @@ include __DIR__ . '/includes/header.php';
     <div class="flex flex-wrap gap-2 pb-1">
         <?php foreach ($allowedTables as $tblKey => $tblMeta): ?>
             <?php $isActive = ($activeTable === $tblKey); ?>
-            <a href="database_viewer.php?table=<?= urlencode($tblKey) ?>" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 border-transparent shadow-md shadow-sky-500/20 transform -translate-y-0.5' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#1E4E79] shadow-sm' ?>">
+            <a href="database_viewer?table=<?= urlencode($tblKey) ?>" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-2 <?= $isActive ? 'bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 border-transparent shadow-md shadow-sky-500/20 transform -translate-y-0.5' : 'bg-white text-slate-600 border-gray-200/90 hover:bg-slate-50 hover:text-[#1E4E79] shadow-sm' ?>">
                 <i class="fa-solid <?= $tblMeta['icon'] ?> text-xs <?= $isActive ? 'text-white' : 'text-slate-400' ?>"></i>
                 <span><?= $tblMeta['name'] ?></span>
             </a>
@@ -125,6 +125,10 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Table Container (InJourney Clean White Card) -->
     <div class="bg-white rounded-2xl border border-gray-200/90 shadow-sm overflow-hidden">
+        <div class="md:hidden flex items-center justify-between px-3.5 py-2 bg-sky-50/80 border-b border-sky-100 text-[11px] font-semibold text-[#1E4E79]">
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-arrows-left-right text-sky-600"></i> Geser tabel ke samping untuk semua kolom</span>
+            <span class="text-[10px] text-slate-500 font-normal">Ketuk sel JSON</span>
+        </div>
         <div class="overflow-x-auto min-h-[340px]" id="tableDataWrapper">
             <div class="p-16 text-center text-slate-400 text-xs">
                 <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-[#1E4E79]"></i>
@@ -149,7 +153,7 @@ include __DIR__ . '/includes/header.php';
         <p class="text-[11px] text-slate-500 mb-2">Representasi terformat dari data JSON yang tersimpan di kolom database.</p>
         
         <div class="flex-grow overflow-auto bg-[#0F2942] border border-slate-700/80 rounded-xl text-xs font-mono p-4 my-2 text-emerald-300 shadow-inner">
-            <pre id="cellModalContent" class="leading-relaxed text-[11px]"></pre>
+            <pre id="cellModalContent" class="leading-relaxed text-[11px] whitespace-pre-wrap break-words"></pre>
         </div>
         
         <div class="flex items-center justify-between pt-3 border-t border-gray-100 mt-2">

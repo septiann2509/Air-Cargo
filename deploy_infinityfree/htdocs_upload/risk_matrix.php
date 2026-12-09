@@ -72,7 +72,7 @@ $riskRows = [
         'target'   => 'RPO = 0 · Offline Buffer',
         'liveText' => $webInputIdempCount > 0 ? ($webInputIdempCount . ' Event Input BCP') : 'Offline Buffer Siap',
         'liveOk'   => true,
-        'href'     => 'cargo_input.php#bcp-resilience-panel',
+        'href'     => 'cargo_input#bcp-resilience-panel',
         'btnLabel' => 'Uji Web Error 503',
         'btnIcon'  => 'fa-wifi'
     ],
@@ -87,10 +87,10 @@ $riskRows = [
         'target'   => 'RPO = 0 · Strict 1x DB',
         'liveText' => $totalIdempCount > 0 ? ($totalIdempCount . ' Guard Tercatat') : 'Anti-Klik Ganda Aktif',
         'liveOk'   => true,
-        'href'     => 'cargo_input.php?focus=anti-double#bcp-resilience-panel',
+        'href'     => 'cargo_input?focus=anti-double#bcp-resilience-panel',
         'btnLabel' => 'Uji Klik Ganda',
         'btnIcon'  => 'fa-fingerprint',
-        'altHref'  => 'simulation.php?bcp_test=idemp#resilienceLabStrip',
+        'altHref'  => 'simulation?bcp_test=idemp#resilienceLabStrip',
         'altLabel' => 'Uji di 7-Tahap'
     ],
     [
@@ -104,7 +104,7 @@ $riskRows = [
         'target'   => 'Zero Downtime AI',
         'liveText' => $llmConfigured ? ('Gemini + PHP Aktif') : 'PHP Deterministik Aktif',
         'liveOk'   => $isAiReady,
-        'href'     => 'cargo_input.php#live-ai-prescreen-box',
+        'href'     => 'cargo_input#live-ai-prescreen-box',
         'btnLabel' => 'Cek Hybrid AI',
         'btnIcon'  => 'fa-robot'
     ],
@@ -119,7 +119,7 @@ $riskRows = [
         'target'   => 'Lock < 1 Detik · Live 3D',
         'liveText' => ($suspectCount . ' Karantina · ' . $weightDiscCount . ' e-CCA/Overload'),
         'liveOk'   => true,
-        'href'     => 'simulation_live.php',
+        'href'     => 'simulation_live',
         'btnLabel' => 'Uji Simulasi Live 3D',
         'btnIcon'  => 'fa-gamepad'
     ],
@@ -166,10 +166,10 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- KONTEN UTAMA DASHBOARD MATRIKS RISIKO -->
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6 lg:py-8 space-y-6">
 
         <!-- Top Executive Card -->
-        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 backdrop-blur-sm p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
                     <span class="w-2 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
@@ -185,19 +185,19 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <a href="cargo_input.php#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="cargo_input#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] border border-white/80 font-extrabold text-xs shadow-md shadow-sky-500/20 transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-wifi text-xs text-[#0F2942]"></i>
                     <span>Uji Web Error 503</span>
                 </a>
-                <a href="cargo_input.php?focus=anti-double#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-[#0F2942] font-bold text-xs border border-amber-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="cargo_input?focus=anti-double#bcp-resilience-panel" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-[#0F2942] font-bold text-xs border border-amber-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-fingerprint text-xs text-amber-700"></i>
                     <span>Uji Klik Ganda</span>
                 </a>
-                <a href="cargo_input.php#live-ai-prescreen-box" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#0F2942] font-bold text-xs border border-indigo-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="cargo_input#live-ai-prescreen-box" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#0F2942] font-bold text-xs border border-indigo-200 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-robot text-xs text-indigo-600"></i>
                     <span>Cek Hybrid AI</span>
                 </a>
-                <a href="simulation_live.php" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
+                <a href="simulation_live" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-[#0F2942] font-bold text-xs border border-gray-200/90 shadow-xs transition-all flex items-center gap-1.5 transform hover:-translate-y-0.5">
                     <i class="fa-solid fa-gamepad text-xs text-[#1E4E79]"></i>
                     <span>Simulasi Live 3D</span>
                 </a>
@@ -330,7 +330,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="overflow-x-auto risk-thin-scroll">
-                <table class="w-full text-left text-xs text-slate-600">
+                <table class="w-full mobile-card-table text-left text-xs text-slate-600">
                     <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-600 font-bold border-b border-gray-200 uppercase text-[10.5px] tracking-wider">
                         <tr>
                             <th class="py-3.5 px-4 text-center w-12">#</th>
@@ -394,13 +394,13 @@ include __DIR__ . '/includes/header.php';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
             <!-- Left (7 cols): Recent Exception / BCP / Quarantine Audit Logs -->
-            <div class="lg:col-span-7 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col gap-4 h-full">
+            <div class="lg:col-span-7 min-w-0 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col gap-4 h-full">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
                     <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2">
                         <i class="fa-solid fa-clipboard-check text-[#1E4E79]"></i>
                         Audit Log Mitigasi &amp; Exception Terkini
                     </h3>
-                    <a href="database_viewer.php?table=scan_logs" class="text-xs font-bold text-[#1E4E79] hover:text-[#A1D0F7] inline-flex items-center gap-1">
+                    <a href="database_viewer?table=scan_logs" class="text-xs font-bold text-[#1E4E79] hover:text-[#A1D0F7] inline-flex items-center gap-1">
                         <span>Buka Scan Logs</span>
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </a>
@@ -414,14 +414,14 @@ include __DIR__ . '/includes/header.php';
                         <p class="font-bold text-slate-600 text-xs">Belum ada log exception atau transaksi BCP terekam</p>
                         <p class="text-[11px] text-slate-400 mt-1 mb-3">Jalankan uji Web Error 503 atau Uji Klik Ganda di Input Kargo, atau Simulasi Live 3D.</p>
                         <div class="flex flex-wrap items-center justify-center gap-2">
-                            <a href="cargo_input.php#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] border border-sky-200 text-[11px] font-bold transition-all">Uji Web Error 503</a>
-                            <a href="cargo_input.php?focus=anti-double#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition-all">Uji Klik Ganda</a>
-                            <a href="simulation_live.php" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-gray-200 text-[11px] font-bold transition-all">Simulasi Live 3D</a>
+                            <a href="cargo_input#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1E4E79] border border-sky-200 text-[11px] font-bold transition-all">Uji Web Error 503</a>
+                            <a href="cargo_input?focus=anti-double#bcp-resilience-panel" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition-all">Uji Klik Ganda</a>
+                            <a href="simulation_live" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-gray-200 text-[11px] font-bold transition-all">Simulasi Live 3D</a>
                         </div>
                     </div>
                 <?php else: ?>
                     <div class="overflow-x-auto risk-thin-scroll rounded-xl border border-gray-100">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full md:min-w-[540px] mobile-card-table text-left text-xs">
                             <thead class="bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 text-slate-500 font-bold uppercase text-[10px] border-b border-gray-200">
                                 <tr>
                                     <th class="py-2.5 px-3">Waktu</th>
@@ -459,9 +459,9 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Right (5 cols): Browser Edge Buffer Live Monitor & Hybrid AI Info -->
-            <div class="lg:col-span-5 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col justify-between gap-4 h-full">
+            <div class="lg:col-span-5 min-w-0 bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-4 sm:p-5 lg:p-6 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col justify-between gap-4 h-full">
                 <div class="space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
                         <h3 class="text-sm font-extrabold text-[#0F2942] flex items-center gap-2">
                             <i class="fa-solid fa-hard-drive text-[#1E4E79]"></i>
                             Monitor Edge Buffer &amp; Hybrid AI
@@ -488,7 +488,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <a href="cargo_input.php#bcp-resilience-panel" class="block text-center py-2.5 px-3 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 hover:bg-sky-50 text-[#1E4E79] hover:text-[#0F2942] text-xs font-bold border border-gray-200 hover:border-sky-300 transition-all shadow-xs">
+                <a href="cargo_input#bcp-resilience-panel" class="block text-center py-2.5 px-3 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED]/70 to-[#FFDCA9]/25 hover:bg-sky-50 text-[#1E4E79] hover:text-[#0F2942] text-xs font-bold border border-gray-200 hover:border-sky-300 transition-all shadow-xs">
                     <i class="fa-solid fa-sliders mr-1"></i> Kelola Antrean Offline &amp; Konfigurasi AI
                 </a>
             </div>

@@ -3,20 +3,20 @@
 // Panel Sidebar Navigasi Sisi Kiri bersama (muncul saat tombol Strip 3 / Menu di kiri atas diklik)
 $showOperationalActions = $showOperationalActions ?? true;
 $navItems = [
-    ['href' => 'index.php',           'page' => 'index.php',           'icon' => 'fa-compass',        'label' => 'Beranda',             'badge' => null],
-    ['href' => 'dashboard.php',       'page' => 'dashboard.php',       'icon' => 'fa-chart-pie',      'label' => 'Dashboard Eksekutif', 'badge' => null],
-    ['href' => 'cargo_input.php',     'page' => 'cargo_input.php',     'icon' => 'fa-truck-ramp-box', 'label' => 'Input Kargo',         'badge' => 'Single Entry'],
-    ['href' => 'simulation_live.php', 'page' => 'simulation_live.php', 'icon' => 'fa-gamepad',        'label' => 'Simulasi Live',       'badge' => 'Live 3D'],
-    ['href' => 'database_viewer.php', 'page' => 'database_viewer.php', 'icon' => 'fa-database',       'label' => 'Database Live',       'badge' => '11 Tabel'],
-    ['href' => 'risk_matrix.php',     'page' => 'risk_matrix.php',     'icon' => 'fa-shield-halved',  'label' => 'Matriks Risiko',      'badge' => 'BCP'],
+    ['href' => './',              'page' => 'index.php',           'icon' => 'fa-compass',        'label' => 'Beranda',             'badge' => null],
+    ['href' => 'dashboard',       'page' => 'dashboard.php',       'icon' => 'fa-chart-pie',      'label' => 'Dashboard Eksekutif', 'badge' => null],
+    ['href' => 'cargo_input',     'page' => 'cargo_input.php',     'icon' => 'fa-truck-ramp-box', 'label' => 'Input Kargo',         'badge' => 'Single Entry'],
+    ['href' => 'simulation_live', 'page' => 'simulation_live.php', 'icon' => 'fa-gamepad',        'label' => 'Simulasi Live',       'badge' => 'Live 3D'],
+    ['href' => 'database_viewer', 'page' => 'database_viewer.php', 'icon' => 'fa-database',       'label' => 'Database Live',       'badge' => '11 Tabel'],
+    ['href' => 'risk_matrix',     'page' => 'risk_matrix.php',     'icon' => 'fa-shield-halved',  'label' => 'Matriks Risiko',      'badge' => 'BCP'],
 ];
 $simSubSystems = [
-    ['href' => 'simulation.php?system=all',             'icon' => 'fa-arrows-split-up-and-left', 'label' => 'Alur Terpadu 7-Tahap'],
-    ['href' => 'simulation.php?system=tms',             'icon' => 'fa-truck',                    'label' => 'Transport Management System & TAS Gate'],
-    ['href' => 'simulation.php?system=cms',             'icon' => 'fa-laptop-code',              'label' => 'Cargo Management System & Inbound AIDC'],
-    ['href' => 'simulation.php?system=avsec',           'icon' => 'fa-shield-halved',            'label' => 'Aviation Security & Screening'],
-    ['href' => 'simulation.php?system=load_balance',    'icon' => 'fa-scale-balanced',           'label' => 'Load & Balance — Smart Scale & ULD Build-Up'],
-    ['href' => 'simulation.php?system=flight_dispatch', 'icon' => 'fa-plane-departure',          'label' => 'Flight Dispatch, CEISA 4.0 & ERP Settlement'],
+    ['href' => 'simulation?system=all',             'icon' => 'fa-arrows-split-up-and-left', 'label' => 'Alur Terpadu 7-Tahap'],
+    ['href' => 'simulation?system=tms',             'icon' => 'fa-truck',                    'label' => 'Transport Management System & TAS Gate'],
+    ['href' => 'simulation?system=cms',             'icon' => 'fa-laptop-code',              'label' => 'Cargo Management System & Inbound AIDC'],
+    ['href' => 'simulation?system=avsec',           'icon' => 'fa-shield-halved',            'label' => 'Aviation Security & Screening'],
+    ['href' => 'simulation?system=load_balance',    'icon' => 'fa-scale-balanced',           'label' => 'Load & Balance — Smart Scale & ULD Build-Up'],
+    ['href' => 'simulation?system=flight_dispatch', 'icon' => 'fa-plane-departure',          'label' => 'Flight Dispatch, CEISA 4.0 & ERP Settlement'],
 ];
 ?>
 <!-- Backdrop Sidebar Navigasi Kiri -->
@@ -27,7 +27,7 @@ $simSubSystems = [
 
     <!-- Header Sidebar + Logo -->
     <div class="p-4 border-b border-white/60 flex items-center justify-between gap-2 bg-white/40 backdrop-blur-md">
-        <a href="index.php" class="flex items-center gap-2.5 group min-w-0">
+        <a href="./" class="flex items-center gap-2.5 group min-w-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white via-[#F7F7ED] to-[#BAE9F4] text-[#0F2942] flex items-center justify-center font-black shadow-md ring-1 ring-white flex-shrink-0">
                 <span class="text-xs font-black tracking-tight text-[#0F2942]">AC</span>
             </div>
@@ -66,7 +66,7 @@ $simSubSystems = [
                 <?php $isSimAct = ($currentPage === 'simulation.php'); ?>
                 <div class="rounded-xl <?= $isSimAct ? 'bg-white/45 border border-white/80' : '' ?>">
                     <div class="flex items-center justify-between">
-                        <a href="simulation.php" class="flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all <?= $isSimAct ? 'bg-white text-[#0F2942] shadow-md shadow-[#1E4E79]/15 font-extrabold' : 'text-[#0F2942]/90 hover:text-[#0F2942] hover:bg-white/55' ?>">
+                        <a href="simulation" class="flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all <?= $isSimAct ? 'bg-white text-[#0F2942] shadow-md shadow-[#1E4E79]/15 font-extrabold' : 'text-[#0F2942]/90 hover:text-[#0F2942] hover:bg-white/55' ?>">
                             <i class="fa-solid fa-microchip w-4 text-center text-xs text-[#1E4E79]"></i>
                             <span class="truncate">Simulasi 7-Tahap</span>
                             <span class="ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-extrabold <?= $isSimAct ? 'bg-[#BAE9F4]/60 text-[#0F2942] border border-[#A1D0F7]' : 'bg-white/60 text-[#1E4E79] border border-white/80' ?>">PoC</span>

@@ -140,7 +140,7 @@ async function switchToNextPendingTruck() {
                 color: '#0F2942',
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             }).then(sw => {
-                if (sw.isConfirmed) window.location.href = 'cargo_input.php';
+                if (sw.isConfirmed) window.location.href = 'cargo_input';
             });
             return;
         }
@@ -324,7 +324,7 @@ function renderEmptySimulationState(targetSystem = null) {
     }
     const actionWrap = document.getElementById('stageActionButtons');
     if (actionWrap) {
-        actionWrap.innerHTML = `<a href="cargo_input.php" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md flex items-center gap-2">
+        actionWrap.innerHTML = `<a href="cargo_input" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md flex items-center gap-2">
             <i class="fa-solid fa-plus"></i><span>Input Kargo Baru</span>
         </a>`;
     }
@@ -4697,12 +4697,12 @@ function renderLoadmasterAgentPanelBox(agent) {
 }
 
 function buildLiveSimulationUrl(c) {
-    if (!c || !c.id) return 'simulation_live.php';
+    if (!c || !c.id) return 'simulation_live';
     const xray = c.xray_result
         || (currentMasterPayload && currentMasterPayload.system_metadata && currentMasterPayload.system_metadata.pre_alert_xray_scenario)
         || (c.status === 'SUSPECT' ? 'SUSPECT' : 'CLEARED');
     const dock = c.dock_slot || 'DOCK-02';
-    return `simulation_live.php?cargo_id=${encodeURIComponent(c.id)}&xray=${encodeURIComponent(xray)}&dock=${encodeURIComponent(dock)}&autostart=1`;
+    return `simulation_live?cargo_id=${encodeURIComponent(c.id)}&xray=${encodeURIComponent(xray)}&dock=${encodeURIComponent(dock)}&autostart=1`;
 }
 
 function openLiveSimulationForCargo() {
@@ -4725,7 +4725,7 @@ function openReturnedCargoLiveReplay(openNewTab = true) {
     const rej = getCargoRejectionInfo(currentCargoData);
     const xrayParam = rej.stage <= 4 ? 'SUSPECT' : 'CLEARED';
     const dock = currentCargoData.dock_slot || 'DOCK-02';
-    const url = `simulation_live.php?cargo_id=${encodeURIComponent(currentCargoData.id)}&xray=${encodeURIComponent(xrayParam)}&dock=${encodeURIComponent(dock)}&autostart=1&return_replay=1`;
+    const url = `simulation_live?cargo_id=${encodeURIComponent(currentCargoData.id)}&xray=${encodeURIComponent(xrayParam)}&dock=${encodeURIComponent(dock)}&autostart=1&return_replay=1`;
     if (openNewTab) {
         const win = window.open(url, '_blank');
         if (!win) {
@@ -4797,7 +4797,7 @@ async function runIdempotencyDuplicateTest() {
     if (cargoStatus === 'RETURNED_TO_TRUCK') {
         Swal.fire({
             title: 'Kargo Sudah Diretur ke Truk',
-            html: 'Kargo yang dipilih berstatus <strong>RETURNED_TO_TRUCK</strong> sehingga alurnya telah ditutup. Pilih kargo lain pada dropdown di atas atau jalankan uji pada <a href="cargo_input.php?focus=anti-double" class="text-[#1E4E79] underline font-bold">Input Kargo &amp; Pre-Gate AI</a>.',
+            html: 'Kargo yang dipilih berstatus <strong>RETURNED_TO_TRUCK</strong> sehingga alurnya telah ditutup. Pilih kargo lain pada dropdown di atas atau jalankan uji pada <a href="cargo_input?focus=anti-double" class="text-[#1E4E79] underline font-bold">Input Kargo &amp; Pre-Gate AI</a>.',
             icon: 'info',
             confirmButtonColor: '#1E4E79'
         });

@@ -160,44 +160,44 @@ include __DIR__ . '/includes/header.php';
 
         <!-- SYSTEM DASHBOARD SWITCHER TABS (Pembagian Khusus Sesuai Alur: Kedatangan Truk s/d Flight Loading) -->
         <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-3 rounded-2xl border border-[#A1D0F7]/65 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-1.5" id="systemTabSwitcher">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap sm:overflow-visible" id="systemTabSwitcher">
                 <!-- Tab 1: Alur Terpadu 7-Tahap -->
-                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15">
+                <button type="button" onclick="switchSystemDashboard('all')" id="tabBtn-all" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 shadow-md shadow-[#1E4E79]/15">
                     <i class="fa-solid fa-arrows-split-up-and-left text-sm"></i>
                     <span>Alur Terpadu 7-Tahap</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-white/80 text-[#0F2942] border border-white font-extrabold tracking-wide uppercase">All-in-One</span>
                 </button>
 
                 <!-- Tab 2: Transport Management System & TAS Gate -->
-                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('tms')" id="tabBtn-tms" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-truck text-sm"></i>
                     <span>Transport Management System &amp; TAS Gate</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 1</span>
                 </button>
 
                 <!-- Tab 3: Cargo Management System & Inbound AIDC -->
-                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('cms')" id="tabBtn-cms" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-laptop-code text-sm"></i>
                     <span>Cargo Management System &amp; Inbound AIDC</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 2-3</span>
                 </button>
 
                 <!-- Tab 4: Aviation Security & Screening -->
-                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('avsec')" id="tabBtn-avsec" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-shield-halved text-sm"></i>
                     <span>Aviation Security &amp; Screening</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 4</span>
                 </button>
 
                 <!-- Tab 5: Load & Balance — Smart Scale & ULD Build-Up -->
-                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('load_balance')" id="tabBtn-load_balance" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-scale-balanced text-sm"></i>
                     <span>Load &amp; Balance — Smart Scale &amp; ULD Build-Up</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 5-6</span>
                 </button>
 
                 <!-- Tab 6: Flight Dispatch, CEISA 4.0 & ERP Settlement -->
-                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
+                <button type="button" onclick="switchSystemDashboard('flight_dispatch')" id="tabBtn-flight_dispatch" class="system-tab-btn flex-shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center gap-2 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-[#1E4E79] border border-gray-200">
                     <i class="fa-solid fa-plane-departure text-sm"></i>
                     <span>Flight Dispatch, CEISA 4.0 &amp; ERP Settlement</span>
                     <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-extrabold">Tahap 7</span>
@@ -262,40 +262,40 @@ include __DIR__ . '/includes/header.php';
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
                 <!-- Left Column: Stage Visualizer & Interactive Triggers (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
                     
                     <!-- Stage Detail & Execution Card -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <!-- Stage Header -->
-                        <div class="flex items-center justify-between pb-4 mb-5 border-b border-gray-100">
-                            <div class="flex items-center space-x-3">
-                                <div id="activeStageIconWrap" class="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-xl shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-5 border-b border-gray-100">
+                            <div class="flex items-center space-x-3 min-w-0">
+                                <div id="activeStageIconWrap" class="w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0 rounded-xl bg-sky-50 border border-sky-200 text-[#1E4E79] flex items-center justify-center text-lg sm:text-xl shadow-sm">
                                     <i id="activeStageIcon" class="fa-solid fa-truck"></i>
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <span id="activeStageNumber" class="text-[10px] font-mono uppercase tracking-wider text-[#1E4E79] font-bold">Tahap 1 dari 7</span>
                                     <h2 id="activeStageTitle" class="text-base lg:text-lg font-bold text-[#0F2942]">Kedatangan Truk &amp; Booking Slot (TMS/TAS)</h2>
                                 </div>
                             </div>
-                            <span id="stageCompleteBadge" class="text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            <span id="stageCompleteBadge" class="text-xs px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">
                                 Status: Pending
                             </span>
                         </div>
 
                         <!-- Hardware & Software Badges (Layer 1 Virtual Sensing via JSON Payload) -->
-                        <div class="grid grid-cols-2 gap-3 mb-5 text-xs">
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
-                                <div class="flex items-center justify-between">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200 min-w-0">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
                                     <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Layer 1: Hardware Lapangan</span>
-                                    <span class="text-[9px] font-mono font-bold text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 flex items-center gap-1">
+                                    <span class="text-[9px] font-mono font-bold text-[#1E4E79] bg-sky-50 px-2 py-0.5 rounded border border-sky-200 inline-flex items-center gap-1 whitespace-nowrap">
                                         <i class="fa-solid fa-code text-[8px]"></i> JSON Payload Surrogate
                                     </span>
                                 </div>
-                                <span id="activeHardwareName" class="text-[#0F2942] font-bold block mt-1">-</span>
+                                <span id="activeHardwareName" class="text-[#0F2942] font-bold block mt-1.5">-</span>
                             </div>
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-gray-200 min-w-0">
                                 <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Layer 3: Software Sistem</span>
-                                <span id="activeSoftwareName" class="text-[#0F2942] font-bold block mt-0.5">-</span>
+                                <span id="activeSoftwareName" class="text-[#0F2942] font-bold block mt-1.5">-</span>
                             </div>
                         </div>
 
@@ -404,11 +404,11 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Live JSON Payload Inspector & Transaction Logs (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
                     
                     <!-- JSON Payload Inspector Card -->
-                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[520px]">
-                        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                    <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[420px] sm:h-[520px] min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                             <div class="flex items-center space-x-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-[#1E4E79]"></span>
                                 <h3 class="text-xs font-bold text-[#0F2942]">REST API &amp; JSON Payload Inspector</h3>
@@ -557,7 +557,7 @@ include __DIR__ . '/includes/header.php';
             <!-- TMS Main Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column: Dock Management & Auto-Synced Truck Console (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
                     
                     <!-- Visual Dock Allocation Cards -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
@@ -625,7 +625,7 @@ include __DIR__ . '/includes/header.php';
                                     Tidak ada pengisian ulang data di TMS. Sistem hanya menerima atribut transportasi &amp; slot dock yang dibutuhkan modul TMS (detail komoditas, berat, &amp; SSCC tetap di CMS/W&amp;B).
                                 </p>
                             </div>
-                            <a href="cargo_input.php" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs transition-all">
+                            <a href="cargo_input" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-[#1E4E79] font-bold text-[11px] border border-sky-300 shadow-xs transition-all">
                                 <i class="fa-solid fa-plus"></i>
                                 <span>Input Kargo Baru</span>
                             </a>
@@ -769,7 +769,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
 
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
                                 <thead>
                                     <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
                                         <th class="py-2.5 px-3">Plat Nomor</th>
@@ -825,7 +825,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: TMS Dedicated Payload Inspector & Advisory (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
                     
                     <!-- TMS JSON Payload Inspector -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
@@ -954,7 +954,7 @@ include __DIR__ . '/includes/header.php';
             <!-- CMS Main Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
                     
                     <!-- Scanner & e-AWB Workstation Card (JSON Ingestion) -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 relative overflow-hidden">
@@ -1046,7 +1046,7 @@ include __DIR__ . '/includes/header.php';
                             <span id="cms-cargo-count-badge" class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-gray-200 font-bold"><?= count($cmsRegisteredCargos) ?> Shipment</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
                                 <thead>
                                     <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
                                         <th class="py-2.5 px-3">Air Waybill (e-AWB)</th>
@@ -1092,7 +1092,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Dedicated Payload Inspector & Recommendations (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
                     
                     <!-- CMS JSON Payload Inspector -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
@@ -1225,7 +1225,7 @@ include __DIR__ . '/includes/header.php';
             <!-- AVSEC Main Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column: Dual-View Console & CSD Certificate (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
                     
                     <!-- AVSEC X-Ray Screening Stream Console (Menggantikan Hardware Fisik dengan Data JSON) -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
@@ -1359,7 +1359,7 @@ include __DIR__ . '/includes/header.php';
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($secChecks) ?> Record</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
                                 <thead>
                                     <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
                                         <th class="py-2.5 px-3">Air Waybill</th>
@@ -1393,7 +1393,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: AVSEC Dedicated Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
                     
                     <!-- AVSEC JSON Payload Inspector -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
@@ -1526,7 +1526,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Load & Balance Main Grid (Tahap 5-6) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column: Workstation & Controls (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
                     
                     <!-- Smart Floor Scale & ULD Build-Up Workstation Card -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
@@ -1798,7 +1798,7 @@ include __DIR__ . '/includes/header.php';
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($ulds) ?> ULD</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
                                 <thead>
                                     <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
                                         <th class="py-2.5 px-3">Kode ULD</th>
@@ -1835,7 +1835,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Dedicated Weight & ULD Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
                     
                     <!-- Weight & Balance JSON Payload Inspector -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
@@ -1971,7 +1971,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Flight Dispatch Main Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left Column: Stage 7 Execution & Flight Manifests (7 cols) -->
-                <div class="lg:col-span-7 space-y-6">
+                <div class="lg:col-span-7 min-w-0 space-y-6">
 
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-gray-100 gap-2">
@@ -2126,7 +2126,7 @@ include __DIR__ . '/includes/header.php';
                             <span class="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-gray-200 font-bold"><?= count($flights) ?> Flight</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
+                            <table class="w-full md:min-w-[600px] mobile-card-table text-left text-xs">
                                 <thead>
                                     <tr class="text-[10px] uppercase font-bold text-slate-400 border-b border-gray-100 bg-slate-50/50">
                                         <th class="py-2.5 px-3">Flight</th>
@@ -2163,7 +2163,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Right Column: Stage 7 Dedicated Payload & Advisory (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
+                <div class="lg:col-span-5 min-w-0 space-y-6">
 
                     <!-- Flight Dispatch JSON Payload Inspector -->
                     <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col h-[460px]">
@@ -2291,7 +2291,7 @@ include __DIR__ . '/includes/header.php';
     function changeCargo(cargoId) {
         const urlParams = new URLSearchParams(window.location.search);
         urlParams.set('cargo_id', cargoId);
-        window.location.href = 'simulation.php?' + urlParams.toString();
+        window.location.href = 'simulation?' + urlParams.toString();
     }
 </script>
 

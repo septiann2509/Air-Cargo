@@ -152,7 +152,7 @@ $companyShort   = 'AC';
                 <span class="hidden sm:inline text-xs font-extrabold tracking-wide uppercase">Menu</span>
             </button>
 
-            <a href="index.php" class="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none group min-w-0">
+            <a href="./" class="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none group min-w-0">
                 <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-white via-sky-50 to-blue-200 text-[#0F2942] flex items-center justify-center font-black shadow-lg shadow-blue-950/30 ring-1 ring-white/60 group-hover:scale-105 transition-transform flex-shrink-0">
                     <span class="text-xs sm:text-sm font-black tracking-tight text-[#0F2942]">AC</span>
                 </div>
@@ -186,23 +186,25 @@ $companyShort   = 'AC';
     
     <!-- Background Video Lokal -->
     <div class="relative w-full h-screen">
-        <!-- Overlay ringan bernuansa pastel agar video bandara tampak cerah, terang & menyatu dengan tema -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#0F2942]/22 via-[#A1D0F7]/10 to-transparent z-10 pointer-events-none"></div>
+        <!-- Overlay ringan bernuansa pastel agar video bandara tampak cerah, terang & teks tetap tajam di HP -->
+        <div class="absolute inset-0 bg-gradient-to-b from-[#0F2942]/45 via-[#0F2942]/25 to-[#0F2942]/40 sm:bg-gradient-to-r sm:from-[#0F2942]/28 sm:via-[#A1D0F7]/10 sm:to-transparent z-10 pointer-events-none"></div>
         <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#BAE9F4]/20 to-transparent z-10 pointer-events-none"></div>
         
         <video id="hero-video" class="object-cover w-full h-screen" style="filter: brightness(1.88) contrast(1.08) saturate(1.16);" width="100%" loop autoplay muted playsinline preload="auto">
+<?php if (file_exists(__DIR__ . '/assets/video/injourney_hero.mp4')): ?>
             <source src="assets/video/injourney_hero.mp4" type="video/mp4">
-            <source src="https://injourneyairports.id/assets/home-background-video-renamed-BHhD8CQ5.mp4" type="video/mp4">
+<?php endif; ?>
+            <source src="https://cdn.jsdelivr.net/gh/septiann2509/Air-Cargo@main/assets/video/injourney_hero.mp4" type="video/mp4">
         </video>
     </div>
 
     <!-- Hero Content Overlay -->
-    <div class="absolute inset-0 flex items-center pt-14 sm:pt-16 px-6 lg:px-16 2xl:px-32 w-full z-20">
+    <div class="absolute inset-0 flex items-center pt-20 sm:pt-16 px-4 sm:px-6 lg:px-16 2xl:px-32 w-full z-20">
         <div class="max-w-7xl mx-auto w-full">
-            <div class="flex flex-col space-y-5 lg:space-y-6 items-start justify-start max-w-5xl">
+            <div class="flex flex-col space-y-4 sm:space-y-5 lg:space-y-6 items-start justify-start max-w-5xl">
             
             <!-- Category Tagline -->
-            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#0F2942]/35 border border-[#BAE9F4]/70 text-[#F7F7ED] text-xs 2xl:text-sm font-bold tracking-wider uppercase backdrop-blur-md shadow-lg">
+            <div class="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-[#0F2942]/45 sm:bg-[#0F2942]/35 border border-[#BAE9F4]/70 text-[#F7F7ED] text-[10.5px] sm:text-xs 2xl:text-sm font-bold tracking-wider uppercase backdrop-blur-md shadow-lg">
                 <i class="fa-solid fa-plane-departure text-xs text-[#FFDCA9]"></i>
                 <span>Laporan Konsultansi Teknologi Logistik Bandara</span>
             </div>
@@ -212,19 +214,19 @@ $companyShort   = 'AC';
                 Transformasi Digital <span class="bg-gradient-to-r from-[#BAE9F4] via-[#F7F7ED] to-[#FFDCA9] bg-clip-text text-transparent" style="text-shadow: none; filter: drop-shadow(0 3px 12px rgba(6, 19, 44, 0.9));">Air Cargo</span> &amp; Intermodal Terminal
             </h1>
 
-            <p class="text-white/95 text-base lg:text-lg 2xl:text-2xl font-normal max-w-3xl leading-relaxed hero-desc-shadow">
+            <p class="text-white/95 text-sm sm:text-base lg:text-lg 2xl:text-2xl font-normal max-w-3xl leading-relaxed hero-desc-shadow">
                 Rekomendasi arsitektur 4-layer IT logistik terpadu, standardisasi serial data GS1 SSCC 18-digit, dan simulasi otomasi alur fisik-digital kargo udara dari gerbang darat hingga pesawat.
             </p>
 
             <!-- Actions -->
-            <div class="flex flex-wrap items-center gap-4 lg:gap-6 pt-1">
-                <a href="simulation.php" class="px-6 py-3.5 lg:px-8 lg:py-4 rounded-full bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] font-extrabold text-sm lg:text-base shadow-2xl shadow-[#0F2942]/30 transition-all transform hover:-translate-y-0.5 flex items-center gap-3 border border-white/80">
-                    <i class="fa-solid fa-play text-sm"></i>
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4 lg:gap-6 pt-1">
+                <a href="simulation" class="px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] hover:from-[#8EC5F5] hover:to-[#FFD08C] text-[#0F2942] font-extrabold text-xs sm:text-sm lg:text-base shadow-2xl shadow-[#0F2942]/30 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5 sm:gap-3 border border-white/80">
+                    <i class="fa-solid fa-play text-xs sm:text-sm"></i>
                     <span>Uji Coba Simulasi 7-Tahap PoC</span>
                 </a>
                 
-                <a href="dashboard.php" class="px-6 py-3.5 lg:px-8 lg:py-4 rounded-full bg-[#0F2942]/35 hover:bg-[#0F2942]/55 border-2 border-white/80 text-white font-semibold text-sm lg:text-base backdrop-blur-md transition-all flex items-center gap-2 shadow-lg">
-                    <i class="fa-solid fa-chart-pie text-sm text-[#BAE9F4]"></i>
+                <a href="dashboard" class="px-5 py-3 sm:px-6 sm:py-3.5 lg:px-8 lg:py-4 rounded-full bg-[#0F2942]/45 sm:bg-[#0F2942]/35 hover:bg-[#0F2942]/55 border-2 border-white/80 text-white font-semibold text-xs sm:text-sm lg:text-base backdrop-blur-md transition-all flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-chart-pie text-xs sm:text-sm text-[#BAE9F4]"></i>
                     <span>Buka Dashboard Eksekutif</span>
                 </a>
             </div>
@@ -267,7 +269,7 @@ $companyShort   = 'AC';
             </div>
 
             <!-- Aero Blue Gradient Pill Button -->
-            <a href="dashboard.php" class="hidden xl:inline-flex items-center gap-2 px-6 py-2.5 border-2 border-[#1E4E79] text-[#1E4E79] hover:bg-gradient-to-r hover:from-[#1E4E79] hover:to-[#2B6CB0] hover:text-white hover:border-transparent rounded-full font-bold text-sm transition-all duration-300 transform hover:-translate-y-0.5 shadow-sm hover:shadow-lg hover:shadow-blue-500/25">
+            <a href="dashboard" class="hidden xl:inline-flex items-center gap-2 px-6 py-2.5 border-2 border-[#1E4E79] text-[#1E4E79] hover:bg-gradient-to-r hover:from-[#1E4E79] hover:to-[#2B6CB0] hover:text-white hover:border-transparent rounded-full font-bold text-sm transition-all duration-300 transform hover:-translate-y-0.5 shadow-sm hover:shadow-lg hover:shadow-blue-500/25">
                 <span>Eksplor Dashboard Eksekutif</span>
                 <i class="fa-solid fa-arrow-right text-xs"></i>
             </a>
@@ -277,7 +279,7 @@ $companyShort   = 'AC';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             
             <!-- Left Column: Deskripsi Profil & Keahlian (7 Cols) -->
-            <div class="lg:col-span-7 space-y-5 text-justify text-base lg:text-lg text-slate-700 leading-relaxed">
+            <div class="lg:col-span-7 space-y-5 text-left sm:text-justify text-base lg:text-lg text-slate-700 leading-relaxed">
                 <p>
                     <strong class="text-[#0F2942] font-semibold"><?= $companyName ?></strong> adalah firma konsultan teknologi logistik independen yang dibentuk untuk memberikan arahan strategis dan perancangan arsitektur sistem informasi kepada pengelola terminal kargo bandara serta entitas multimoda. Kami memposisikan diri secara tegas sebagai <span class="font-semibold text-[#1E4E79]">penasihat teknis (advisory team)</span> yang merumuskan rekomendasi komprehensif, bukan sebagai vendor pelaksana perangkat keras semata.
                 </p>
@@ -291,7 +293,7 @@ $companyShort   = 'AC';
                     <span class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#BAE9F4]/45 via-[#F7F7ED] to-[#FFDCA9]/45 text-[#0F2942] border border-[#A1D0F7] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
                         <i class="fa-solid fa-barcode text-[11px] text-[#2B6CB0]"></i> GS1 Solution Partner
                     </span>
-                    <a href="simulation.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1E4E79] via-[#1E4E79] to-[#2B6CB0] hover:from-[#0F2942] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-blue-500/25 transition-all transform hover:-translate-y-0.5">
+                    <a href="simulation" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1E4E79] via-[#1E4E79] to-[#2B6CB0] hover:from-[#0F2942] hover:to-[#A1D0F7] text-white text-xs font-bold shadow-md shadow-blue-500/25 transition-all transform hover:-translate-y-0.5">
                         <span>Uji Coba Simulasi 7-Tahap</span>
                         <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
@@ -342,7 +344,7 @@ $companyShort   = 'AC';
                 <span class="text-xs uppercase font-extrabold tracking-widest text-[#1E4E79]">Fakta Kinerja &bull; Target SLA</span>
                 <h2 class="text-3xl lg:text-4xl 2xl:text-5xl font-bold">Tolok Ukur Efisiensi Operasional</h2>
             </div>
-            <p class="text-[#0F2942]/80 text-sm lg:text-base max-w-md text-justify font-medium">
+            <p class="text-[#0F2942]/80 text-sm lg:text-base max-w-md text-left sm:text-justify font-medium">
                 Hasil analisis kami menetapkan target penurunan waktu tunggu dan tingkat akurasi tinggi melalui penerapan otomasi sensing AIDC dan validasi REST API.
             </p>
         </div>
@@ -421,7 +423,7 @@ $companyShort   = 'AC';
         
         <!-- Header -->
         <div class="flex flex-col-reverse lg:flex-row justify-between items-start gap-8 border-b border-[#A1D0F7]/75 pb-8">
-            <div class="text-slate-600 text-base lg:text-lg max-w-2xl text-justify leading-relaxed">
+            <div class="text-slate-600 text-base lg:text-lg max-w-2xl text-left sm:text-justify leading-relaxed">
                 Kami menyediakan enam pilar konsultansi terpadu untuk merancang transformasi terminal kargo bandara menuju era otomasi penuh, memastikan kesinambungan antara aspek legal, keamanan aviasi, dan efisiensi waktu operasional.
             </div>
             <h2 class="text-3xl lg:text-5xl font-extrabold text-[#0F2942] tracking-tight text-right flex-shrink-0">
@@ -438,10 +440,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-warehouse"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Terminal Kargo Bandara</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Perancangan alur kargo inbound dan outbound, pengelolaan zonasi gudang domestik dan internasional, serta integrasi platform Cargo Management System (CMS) berstandar IATA e-AWB.
                 </p>
-                <a href="dashboard.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="dashboard" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Lihat Dashboard Terminal</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -453,10 +455,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-truck-ramp-box"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Konektivitas Intermodal</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Penyelarasan sistem transportasi darat (TMS) armada truk dengan Truck Appointment System (TAS) gerbang bandara, memastikan waktu tiba terjadwal dan bebas antrean panjang.
                 </p>
-                <a href="simulation.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="simulation" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Simulasikan Gerbang Truk</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -468,10 +470,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Keamanan AVSEC Dual-View</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Rekomendasi mesin X-Ray dual-view berkemampuan identifikasi barang berbahaya (Dangerous Goods) dan penerbitan otomatis Cargo Security Declaration (CSD) sesuai mandat ICAO.
                 </p>
-                <a href="simulation.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="simulation" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Protokol CSD &bull; Cleared / Suspect</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -483,10 +485,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-scale-balanced"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Penimbangan ULD Presisi</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Sistem timbangan digital kapasitas 15 Ton dengan sertifikasi OIML R76, menghubungkan data berat kotor dan tara secara real-time ke modul Weight and Balance penerbangan.
                 </p>
-                <a href="database_viewer.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="database_viewer" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Lihat Rekor Timbangan Live</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -498,10 +500,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-qrcode"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Standardisasi GS1 SSCC</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Implementasi barcode 18-digit Serial Shipping Container Code (AI 00) dan Global Trade Item Number (GTIN) guna meniadakan duplikasi data dan human error pelabelan.
                 </p>
-                <a href="database_viewer.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="database_viewer" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Lihat Data Serial GS1 Live</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -513,10 +515,10 @@ $companyShort   = 'AC';
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
                 <h3 class="font-bold text-xl text-[#0F2942]">Kajian Kelayakan &amp; ROI</h3>
-                <p class="text-sm text-slate-600 text-justify leading-relaxed">
+                <p class="text-sm text-slate-600 text-left sm:text-justify leading-relaxed">
                     Analisis Return on Investment (ROI), pemetaan risiko implementasi bertahap (Phased Rollout), serta strategi manajemen perubahan bagi operator lapangan dan maskapai.
                 </p>
-                <a href="dashboard.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
+                <a href="dashboard" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] pt-2">
                     <span>Lihat Metrik ROI Eksekutif</span>
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </a>
@@ -548,36 +550,36 @@ $companyShort   = 'AC';
 
             <!-- Dropdown Menu Box -->
             <div id="selector-dropdown" class="hidden absolute left-0 right-0 mt-3 p-4 rounded-2xl bg-gradient-to-b from-[#0F2942] to-[#0F2942] text-white shadow-2xl z-30 border border-sky-300/35 backdrop-blur-xl space-y-2">
-                <a href="simulation.php?stage=1" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=1" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">1. Kedatangan Truk (TMS Gate Inbound)</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
                 </a>
-                <a href="simulation.php?stage=2" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=2" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">2. Pemindaian Gerbang RFID (GS1 SSCC 18D)</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
                 </a>
-                <a href="simulation.php?stage=3" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=3" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">3. Registrasi Kargo CMS (e-AWB Match)</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">READY</span>
                 </a>
-                <a href="simulation.php?stage=4" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=4" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">4. Pemeriksaan Keamanan AVSEC (CSD)</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 font-bold">ACTIVE</span>
                 </a>
-                <a href="simulation.php?stage=5" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=5" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">5. Penimbangan ULD Smart Scale (15T)</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
                 </a>
-                <a href="simulation.php?stage=6" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=6" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">6. Build-Up ULD &amp; Weight/Balance Plan</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
                 </a>
-                <a href="simulation.php?stage=7" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
+                <a href="simulation?stage=7" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-white/10 transition-colors">
                     <span class="text-sm font-semibold">7. Pemuatan Pesawat &amp; Manifes Final</span>
                     <span class="text-[10px] px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 font-bold">STANDBY</span>
                 </a>
                 <div class="pt-2 border-t border-white/20 text-center">
-                    <a href="simulation.php" class="text-xs font-bold text-sky-200 hover:text-white underline">
+                    <a href="simulation" class="text-xs font-bold text-sky-200 hover:text-white underline">
                         Buka Laboratorium Simulasi Lengkap &rarr;
                     </a>
                 </div>
@@ -599,7 +601,7 @@ $companyShort   = 'AC';
                 <span class="text-xs uppercase font-bold tracking-widest text-[#1E4E79]">Kerangka Kerja Rekomendasi</span>
                 <h2 class="text-3xl lg:text-4xl font-extrabold text-[#0F2942]">Taksonomi 4-Layer IT Logistik</h2>
             </div>
-            <p class="text-sm lg:text-base text-slate-600 max-w-md text-justify">
+            <p class="text-sm lg:text-base text-slate-600 max-w-md text-left sm:text-justify">
                 Struktur arsitektur modular yang menjamin pemisahan fungsi operasional antara perangkat keras lapangan, jaringan transmisi, logika perangkat lunak, dan format data pertukaran.
             </p>
         </div>
@@ -610,7 +612,7 @@ $companyShort   = 'AC';
             <div class="p-6 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#A1D0F7]/20 border border-[#A1D0F7]/75 border-t-4 border-t-[#FFDCA9] shadow-sm hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-0.5 transition-all space-y-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#2B6CB0]">Layer 01 &bull; Fisik</span>
                 <h3 class="font-bold text-lg text-[#0F2942]">Sensing &amp; Capture</h3>
-                <p class="text-xs text-slate-600 text-justify leading-relaxed">
+                <p class="text-xs text-slate-600 text-left sm:text-justify leading-relaxed">
                     Pengambilan data fisik otomatis tanpa entri manual melalui RFID UHF, Barcode Scanner 2D, Dual-View X-Ray, dan timbangan digital.
                 </p>
                 <div class="pt-2 flex flex-wrap gap-1.5">
@@ -624,7 +626,7 @@ $companyShort   = 'AC';
             <div class="p-6 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#A1D0F7]/20 border border-[#A1D0F7]/75 border-t-4 border-t-[#BAE9F4] shadow-sm hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-0.5 transition-all space-y-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#2B6CB0]">Layer 02 &bull; Jaringan</span>
                 <h3 class="font-bold text-lg text-[#0F2942]">Network Connectivity</h3>
-                <p class="text-xs text-slate-600 text-justify leading-relaxed">
+                <p class="text-xs text-slate-600 text-left sm:text-justify leading-relaxed">
                     Transmisi data berlatensi rendah dan tahan interferensi melalui Industrial Wi-Fi 6, kabel Ethernet, serial RS-232, dan koneksi seluler 4G/5G.
                 </p>
                 <div class="pt-2 flex flex-wrap gap-1.5">
@@ -638,7 +640,7 @@ $companyShort   = 'AC';
             <div class="p-6 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#A1D0F7]/20 border border-[#A1D0F7]/75 border-t-4 border-t-[#A1D0F7] shadow-sm hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-0.5 transition-all space-y-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E4E79]">Layer 03 &bull; Aplikasi</span>
                 <h3 class="font-bold text-lg text-[#0F2942]">Software Engine</h3>
-                <p class="text-xs text-slate-600 text-justify leading-relaxed">
+                <p class="text-xs text-slate-600 text-left sm:text-justify leading-relaxed">
                     Pusat pemrosesan keputusan operasional mencakup Cargo Management System (CMS), Truck Appointment (TAS), dan modul kalkulasi Weight &amp; Balance.
                 </p>
                 <div class="pt-2 flex flex-wrap gap-1.5">
@@ -652,7 +654,7 @@ $companyShort   = 'AC';
             <div class="p-6 rounded-2xl bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#A1D0F7]/20 border border-[#A1D0F7]/75 border-t-4 border-t-[#1E4E79] shadow-sm hover:shadow-xl hover:shadow-blue-600/10 hover:-translate-y-0.5 transition-all space-y-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#0F2942]">Layer 04 &bull; Protokol</span>
                 <h3 class="font-bold text-lg text-[#0F2942]">Integration &amp; GS1</h3>
-                <p class="text-xs text-slate-600 text-justify leading-relaxed">
+                <p class="text-xs text-slate-600 text-left sm:text-justify leading-relaxed">
                     Standar pertukaran universal berbasis REST API dengan payload JSON, mematuhi format GS1 SSCC (00), GTIN (01), dan protokol e-AWB IATA.
                 </p>
                 <div class="pt-2 flex flex-wrap gap-1.5">
@@ -757,7 +759,7 @@ $companyShort   = 'AC';
                 <span class="text-xs uppercase font-bold tracking-widest text-[#1E4E79]">Publikasi &bull; Berita Terkini</span>
                 <h2 class="text-3xl lg:text-4xl font-extrabold text-[#0F2942]">Wawasan Industri &amp; Regulasi</h2>
             </div>
-            <a href="dashboard.php" class="text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] flex items-center gap-1">
+            <a href="dashboard" class="text-xs font-bold text-[#1E4E79] hover:text-[#2B6CB0] flex items-center gap-1">
                 <span>Lihat Seluruh Publikasi</span>
                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
             </a>
@@ -780,12 +782,12 @@ $companyShort   = 'AC';
                         <h4 class="font-bold text-base text-[#0F2942] group-hover:text-[#1E4E79] transition-colors line-clamp-2">
                             Kesiapan Fasilitas Sisi Udara dan Landside Kargo di Tiga Bandara Utama InJourney Airports
                         </h4>
-                        <p class="text-xs text-slate-500 line-clamp-3 text-justify">
+                        <p class="text-xs text-slate-500 line-clamp-3 text-left sm:text-justify">
                             Pemulihan operasional kargo dan lalu lintas penerbangan dilakukan bertahap dengan penerapan Air Traffic Flow Management (ATFM) dan koordinasi sistem keselamatan aviasi.
                         </p>
                     </div>
                     <div class="pt-4 border-t border-[#A1D0F7]/75/70">
-                        <a href="simulation.php" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
+                        <a href="simulation" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
                             <span>Simulasikan Alur Kargo</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                         </a>
@@ -808,12 +810,12 @@ $companyShort   = 'AC';
                         <h4 class="font-bold text-base text-[#0F2942] group-hover:text-[#1E4E79] transition-colors line-clamp-2">
                             Penerapan SSCC 18-Digit sebagai Syarat Mutlak Akselerasi Dwell Time Kargo Udara
                         </h4>
-                        <p class="text-xs text-slate-500 line-clamp-3 text-justify">
+                        <p class="text-xs text-slate-500 line-clamp-3 text-left sm:text-justify">
                             Studi kasus implementasi AIDC membuktikan bahwa eliminasi manual barcode scan mampu menghemat waktu proses penerimaan kargo dari 180 detik menjadi 15 detik per palet.
                         </p>
                     </div>
                     <div class="pt-4 border-t border-[#A1D0F7]/75/70">
-                        <a href="database_viewer.php" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
+                        <a href="database_viewer" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
                             <span>Lihat Database SSCC Live</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                         </a>
@@ -836,12 +838,12 @@ $companyShort   = 'AC';
                         <h4 class="font-bold text-base text-[#0F2942] group-hover:text-[#1E4E79] transition-colors line-clamp-2">
                             Korelasi Berat Aktual ULD dengan Titik Keseimbangan Pesawat (Center of Gravity)
                         </h4>
-                        <p class="text-xs text-slate-500 line-clamp-3 text-justify">
+                        <p class="text-xs text-slate-500 line-clamp-3 text-left sm:text-justify">
                             Integrasi data otomatis dari Smart Scale ke sistem kalkulasi loadsheet meminimalisasi risiko kelebihan muatan serta menjamin efisiensi konsumsi bahan bakar armada.
                         </p>
                     </div>
                     <div class="pt-4 border-t border-[#A1D0F7]/75/70">
-                        <a href="simulation.php" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
+                        <a href="simulation" class="text-xs font-bold text-[#1E4E79] flex items-center gap-1.5 group-hover:text-[#2B6CB0]">
                             <span>Uji Penimbangan Smart Scale</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
                         </a>
@@ -875,7 +877,7 @@ $companyShort   = 'AC';
                         <span class="text-xs text-[#1E4E79] block uppercase tracking-wider font-bold"><?= $companyTagline ?></span>
                     </div>
                 </div>
-                <p class="text-xs text-[#0F2942]/85 leading-relaxed text-justify max-w-sm font-medium">
+                <p class="text-xs text-[#0F2942]/85 leading-relaxed text-left sm:text-justify max-w-sm font-medium">
                     Firma konsultan independen spesialis rancang bangun arsitektur teknologi kargo udara, integrasi alur logistik multimoda, dan implementasi otomasi alur fisik-digital bandara berstandar global.
                 </p>
                 <div class="pt-2 space-y-1.5 text-xs text-[#0F2942]/90 font-medium">
@@ -898,11 +900,11 @@ $companyShort   = 'AC';
             <div class="space-y-3">
                 <h4 class="font-extrabold text-sm tracking-wider uppercase text-[#0F2942]">Navigasi Utama</h4>
                 <ul class="space-y-2 text-xs text-[#0F2942]/85 font-semibold">
-                    <li><a href="index.php" class="hover:text-[#1E4E79] transition-colors">Beranda Konsultansi</a></li>
-                    <li><a href="dashboard.php" class="hover:text-[#1E4E79] transition-colors">Dashboard Eksekutif</a></li>
-                    <li><a href="simulation.php" class="hover:text-[#1E4E79] transition-colors">Simulasi 7-Tahap PoC</a></li>
-                    <li><a href="database_viewer.php" class="hover:text-[#1E4E79] transition-colors">Database Viewer Live</a></li>
-                    <li><a href="simulation_live.php" class="hover:text-[#1E4E79] transition-colors">Simulasi Live (3D Studio)</a></li>
+                    <li><a href="./" class="hover:text-[#1E4E79] transition-colors">Beranda Konsultansi</a></li>
+                    <li><a href="dashboard" class="hover:text-[#1E4E79] transition-colors">Dashboard Eksekutif</a></li>
+                    <li><a href="simulation" class="hover:text-[#1E4E79] transition-colors">Simulasi 7-Tahap PoC</a></li>
+                    <li><a href="database_viewer" class="hover:text-[#1E4E79] transition-colors">Database Viewer Live</a></li>
+                    <li><a href="simulation_live" class="hover:text-[#1E4E79] transition-colors">Simulasi Live (3D Studio)</a></li>
                 </ul>
             </div>
 

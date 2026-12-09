@@ -88,10 +88,10 @@ if (!function_exists('getStatusBadgeClass')) {
     </div>
 
     <!-- KONTEN UTAMA (Tengah) -->
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
 
         <!-- Section 1: Page Header Card -->
-        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="bg-gradient-to-r from-white via-[#F7F7ED]/85 to-[#BAE9F4]/35 p-4 sm:p-6 rounded-2xl border border-[#A1D0F7]/75 shadow-md shadow-[#1E4E79]/5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
                 <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
                 <h1 class="text-2xl lg:text-3xl font-extrabold text-[#0F2942] tracking-tight">Input Data Kargo (Single Entry Point)</h1>
@@ -100,15 +100,15 @@ if (!function_exists('getStatusBadgeClass')) {
                 </span>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="simulation.php?system=tms" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-900/10 hover:opacity-95 transition-all">
+                <a href="simulation?system=tms" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#A1D0F7] via-[#BAE9F4] to-[#FFDCA9] text-[#0F2942] border border-white/80 font-bold text-xs shadow-md shadow-sky-900/10 hover:opacity-95 transition-all">
                     <i class="fa-solid fa-truck"></i>
                     <span>Buka Dashboard TMS</span>
                 </a>
-                <a href="simulation_live.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-[#1E4E79] hover:bg-sky-100 font-bold text-xs transition-all">
+                <a href="simulation_live" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-[#1E4E79] hover:bg-sky-100 font-bold text-xs transition-all">
                     <i class="fa-solid fa-gamepad"></i>
                     <span>Simulasi Live</span>
                 </a>
-                <a href="simulation.php" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#1E4E79]/30 bg-white text-[#1E4E79] hover:bg-[#1E4E79]/5 font-bold text-xs transition-all">
+                <a href="simulation" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#1E4E79]/30 bg-white text-[#1E4E79] hover:bg-[#1E4E79]/5 font-bold text-xs transition-all">
                     <i class="fa-solid fa-microchip"></i>
                     <span>Simulasi 7-Tahap</span>
                 </a>
@@ -116,7 +116,7 @@ if (!function_exists('getStatusBadgeClass')) {
         </div>
 
         <!-- Section 1B: Panel Mitigasi Risiko Web Error & Antrean Offline (BCP Anti-Duplikat) -->
-        <div id="bcp-resilience-panel" class="bg-white p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all">
+        <div id="bcp-resilience-panel" class="bg-white p-4 sm:p-5 rounded-2xl border border-sky-200/90 shadow-sm space-y-3 transition-all">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
@@ -165,16 +165,16 @@ if (!function_exists('getStatusBadgeClass')) {
         </div>
 
         <!-- Section 2: Input Form Card (2-column grid on large screens) -->
-        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-3.5 sm:p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm">
             <form id="cargoForm" action="api/cargo_input.php" method="POST" autocomplete="off" onsubmit="event.preventDefault(); submitCargoForm('live');">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
                     
                     <!-- Left column (lg:col-span-7) -->
-                    <div class="lg:col-span-7 space-y-6">
+                    <div class="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
                         
                         <!-- Group 1: Informasi Pengiriman -->
-                        <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
+                        <div class="p-3.5 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4 min-w-0">
                             <h3 class="text-sm font-bold text-[#0F2942] mb-3 flex items-center gap-2">
                                 <i class="fa-solid fa-truck-ramp-box text-[#1E4E79]"></i>
                                 Informasi Pengiriman
@@ -221,7 +221,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                         Penerbangan / Rute Bandara <span class="text-rose-500">*</span>
                                     </label>
                                     <select id="flight_id" name="flight_id" required 
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                            class="w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                         <option value="" selected hidden></option>
                                         <?php
                                             $renderFlightOption = function(array $fl) {
@@ -265,7 +265,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         </div>
 
                         <!-- Group 2: Detail Kargo -->
-                        <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
+                        <div class="p-3.5 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4 min-w-0">
                             <h3 class="text-sm font-bold text-[#0F2942] mb-3 flex items-center gap-2">
                                 <i class="fa-solid fa-boxes-stacked text-[#1E4E79]"></i>
                                 Detail Kargo
@@ -276,7 +276,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                         Tipe Komoditas <span class="text-rose-500">*</span>
                                     </label>
                                     <select id="commodity_type" name="commodity_type" required 
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
+                                            class="w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                         <option value="" selected hidden></option>
                                         <option value="GENERAL_CARGO">GENERAL_CARGO</option>
                                         <option value="PERISHABLE">PERISHABLE</option>
@@ -304,7 +304,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                         <label class="block text-xs font-bold text-[#0F2942]" for="volume_cbm">
                                             Volume Kargo (m&sup3; / CBM) <span class="text-rose-500">*</span>
                                         </label>
@@ -324,7 +324,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         </div>
 
                         <!-- Group 3: Data Pre-Gate Truk (Diisi Pengirim / Transporter sebelum tiba — Dock oleh TMS di Gate) -->
-                        <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4">
+                        <div class="p-3.5 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-4 min-w-0">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <div>
                                     <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
@@ -372,7 +372,7 @@ if (!function_exists('getStatusBadgeClass')) {
                                         Penentuan Dermaga (Dock Slot TMS)
                                     </label>
                                     <select id="dock_slot" name="dock_slot" 
-                                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all font-semibold">
+                                            class="w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-slate-800 focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none transition-all font-semibold">
                                         <option value="" selected hidden></option>
                                         <option value="AUTO">Otomatis Dialokasikan TMS di Gerbang (Rekomendasi)</option>
                                         <option value="DOCK-01">Override Manual: Dermaga 01 (DOCK-01)</option>
@@ -385,7 +385,7 @@ if (!function_exists('getStatusBadgeClass')) {
                         </div>
 
                         <!-- Group 4: Screening Otomatis Hybrid AI Agent (LangGraph + Google AI Studio) -->
-                        <div class="p-5 rounded-2xl bg-violet-50/70 border border-violet-200/90 space-y-3">
+                        <div class="p-3.5 sm:p-5 rounded-2xl bg-violet-50/70 border border-violet-200/90 space-y-3 min-w-0">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
                                     <i class="fa-solid fa-robot text-violet-600"></i>
@@ -422,31 +422,31 @@ if (!function_exists('getStatusBadgeClass')) {
                         </div>
 
                         <!-- Group 5: Generator Input Otomatis Pre-Gate (Campuran Normal & Anomali) -->
-                        <div id="autoPreGateGeneratorBox" class="p-5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-amber-50/60 border border-[#1E4E79]/30 space-y-3 shadow-xs">
+                        <div id="autoPreGateGeneratorBox" class="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-amber-50/60 border border-[#1E4E79]/30 space-y-3 shadow-xs min-w-0 overflow-hidden">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2">
-                                    <i class="fa-solid fa-bolt text-amber-500"></i>
-                                    Input Otomatis Data Pre-Gate (Normal + Anomali)
+                                <h3 class="text-sm font-bold text-[#0F2942] flex items-center gap-2 min-w-0">
+                                    <i class="fa-solid fa-bolt text-amber-500 shrink-0"></i>
+                                    <span>Input Otomatis Data Pre-Gate (Normal + Anomali)</span>
                                 </h3>
-                                <span class="text-[10px] font-extrabold text-[#1E4E79] bg-sky-50 border border-sky-200 rounded-full px-2.5 py-0.5 uppercase tracking-wider">
+                                <span class="text-[10px] font-extrabold text-[#1E4E79] bg-sky-50 border border-sky-200 rounded-full px-2.5 py-0.5 uppercase tracking-wider whitespace-nowrap">
                                     PRE-GATE · TAS SCHEDULED
                                 </span>
                             </div>
                             <p class="text-xs text-slate-600 leading-relaxed">
                                 Generate batch kargo &amp; armada truk otomatis dalam status <strong>PRE-GATE (REGISTERED)</strong>. Sebagian data valid dan sebagian sengaja memuat anomali (X-Ray Tersembunyi, DG Tak Terdeklarasi, Deviasi Berat &gt; &plusmn;5% e-CCA, atau Overload ULD AKE &gt; 1.588 kg) agar terdeteksi oleh sistem simulasi.
                             </p>
-                            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1">
-                                <select id="autoBatchCount" aria-label="Jumlah Data Batch Pre-Gate" class="px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-[#0F2942] focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none">
+                            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1 min-w-0">
+                                <select id="autoBatchCount" aria-label="Jumlah Data Batch Pre-Gate" class="w-full sm:w-auto min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-[#0F2942] focus:border-[#A1D0F7] focus:ring-2 focus:ring-[#A1D0F7]/20 focus:outline-none">
                                     <option value="3">3 Data Pre-Gate (2 Normal + 1 Anomali)</option>
                                     <option value="5" selected>5 Data Pre-Gate (3 Normal + 2 Anomali)</option>
                                     <option value="8">8 Data Pre-Gate (4 Normal + 4 Anomali Lengkap)</option>
                                 </select>
-                                <button type="button" id="btn-auto-pregate-batch" onclick="generateAutoPreGateBatch()" class="px-4 py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#1E4E79] to-[#0F2942] hover:opacity-95 shadow-md shadow-sky-900/15 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                                <button type="button" id="btn-auto-pregate-batch" onclick="generateAutoPreGateBatch()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#1E4E79] to-[#0F2942] hover:opacity-95 shadow-md shadow-sky-900/15 transition-all text-xs flex items-center justify-center gap-2 cursor-pointer text-center">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300 shrink-0"></i>
                                     <span>Generate Batch Pre-Gate Otomatis</span>
                                 </button>
-                                <button type="button" id="btn-autofill-form" onclick="fillRandomPreGateForm()" class="px-3.5 py-2.5 rounded-xl font-bold text-[#1E4E79] bg-white hover:bg-sky-50 border border-sky-300 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                                    <i class="fa-solid fa-shuffle"></i>
+                                <button type="button" id="btn-autofill-form" onclick="fillRandomPreGateForm()" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl font-bold text-[#1E4E79] bg-white hover:bg-sky-50 border border-sky-300 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer text-center">
+                                    <i class="fa-solid fa-shuffle shrink-0"></i>
                                     <span>Isi Form Acak</span>
                                 </button>
                             </div>
@@ -455,14 +455,14 @@ if (!function_exists('getStatusBadgeClass')) {
                     </div>
 
                     <!-- Right column (lg:col-span-5): Preview Card & Flow Diagram -->
-                    <div class="lg:col-span-5">
-                        <div class="sticky top-24 bg-slate-50 border border-slate-200/90 rounded-2xl p-5 space-y-4 shadow-sm">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2 h-4 rounded-full bg-[#1E4E79]"></span>
-                                    <h3 class="text-sm font-bold text-[#0F2942]">Preview Data Kargo</h3>
+                    <div class="lg:col-span-5 min-w-0">
+                        <div class="lg:sticky lg:top-24 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-4 shrink-0 rounded-full bg-[#1E4E79]"></span>
+                                    <h3 class="text-sm font-bold text-[#0F2942] whitespace-nowrap">Preview Data Kargo</h3>
                                 </div>
-                                <span id="prev-xray" class="px-3 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                                <span id="prev-xray" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-200 whitespace-nowrap shrink-0">
                                     🤖 Evaluasi AI Agent
                                 </span>
                             </div>
@@ -534,21 +534,21 @@ if (!function_exists('getStatusBadgeClass')) {
                                 <span id="prev-hea-notice-text">Status: Heavy Cargo (HEA)</span>
                             </div>
 
-                            <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
-                                <div class="flex items-center justify-between">
+                            <div class="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-200 text-xs space-y-1.5 min-w-0">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
                                     <span class="text-[10px] uppercase font-bold text-slate-400">Data Masuk ke TMS (Filter Khusus TMS)</span>
-                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-50 text-[#1E4E79] font-bold border border-sky-200">Zero Re-entry</span>
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-50 text-[#1E4E79] font-bold border border-sky-200 whitespace-nowrap">Zero Re-entry</span>
                                 </div>
-                                <div class="flex items-center justify-between">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
                                     <span id="prev-plate" class="font-mono font-bold text-slate-800">-</span>
-                                    <span class="text-slate-500 text-[11px] flex items-center gap-1">
-                                        <i class="fa-solid fa-id-card text-slate-400 text-[10px]"></i>
-                                        <span id="prev-driver">-</span>
+                                    <span class="text-slate-500 text-[11px] flex items-center gap-1 min-w-0">
+                                        <i class="fa-solid fa-id-card text-slate-400 text-[10px] shrink-0"></i>
+                                        <span id="prev-driver" class="truncate">-</span>
                                     </span>
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                                    <span id="prev-transporter" class="truncate max-w-[180px]">-</span>
-                                    <span class="font-mono text-[#1E4E79] font-semibold">TAS: Auto-generated</span>
+                                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                                    <span id="prev-transporter" class="truncate max-w-[180px] sm:max-w-[220px]">-</span>
+                                    <span class="font-mono text-[#1E4E79] font-semibold whitespace-nowrap">TAS: Auto-generated</span>
                                 </div>
                             </div>
 
@@ -588,7 +588,7 @@ if (!function_exists('getStatusBadgeClass')) {
         </div>
 
         <!-- Section 4: Existing Cargo Table -->
-        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
+        <div class="bg-gradient-to-br from-white via-[#F7F7ED]/75 to-[#BAE9F4]/25 p-3.5 sm:p-6 lg:p-8 rounded-2xl border border-[#A1D0F7]/65 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-gray-100">
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-[#A1D0F7] to-[#1E4E79]"></span>
@@ -603,7 +603,7 @@ if (!function_exists('getStatusBadgeClass')) {
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+                <table class="w-full md:min-w-[820px] mobile-card-table text-left text-xs border-collapse">
                     <thead>
                         <tr class="bg-slate-50/80 border-b border-gray-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
                             <th class="py-3 px-4">AWB &amp; SSCC</th>
@@ -712,20 +712,20 @@ if (!function_exists('getStatusBadgeClass')) {
                                     </td>
                                     <td class="py-3 px-4 text-center">
                                         <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                            <a href="simulation.php?system=tms&cargo_id=<?= urlencode($cargo['id']) ?>" 
+                                            <a href="simulation?system=tms&cargo_id=<?= urlencode($cargo['id']) ?>" 
                                                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs" 
                                                title="Lihat Data Truk di Dashboard TMS">
                                                 <i class="fa-solid fa-truck"></i>
                                                 <span>TMS</span>
                                             </a>
                                             <?php $liveModeSuffix = ((int)$cargo['current_stage'] <= 1 && strtoupper((string)($cargo['status'] ?? '')) === 'REGISTERED') ? '&mode=autopilot' : ''; ?>
-                                            <a href="simulation_live.php?cargo_id=<?= urlencode($cargo['id']) . $liveModeSuffix ?>&autostart=1" 
+                                            <a href="simulation_live?cargo_id=<?= urlencode($cargo['id']) . $liveModeSuffix ?>&autostart=1" 
                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs" 
                                                title="Simulasi Live (Input &amp; Visual)">
                                                 <i class="fa-solid fa-gamepad text-amber-300"></i>
                                                 <span>Live 3D</span>
                                             </a>
-                                            <a href="simulation.php?cargo_id=<?= urlencode($cargo['id']) ?>" 
+                                            <a href="simulation?cargo_id=<?= urlencode($cargo['id']) ?>" 
                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs" 
                                                title="Simulasi 7-Tahap">
                                                 <i class="fa-solid fa-chart-column text-[#1E4E79]"></i>
@@ -1067,7 +1067,8 @@ function escHtmlInput(str) {
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function fillRandomPreGateForm(silent = false) {
@@ -1294,10 +1295,10 @@ function generateAutoPreGateBatch() {
                         <div class="mt-1">${badge}</div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <a href="simulation_live.php?cargo_id=${encodeURIComponent(it.cargo_id)}&mode=autopilot&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#A1D0F7] hover:bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-bold text-[10px] text-center">
+                        <a href="simulation_live?cargo_id=${encodeURIComponent(it.cargo_id)}&mode=autopilot&autostart=1" class="px-2.5 py-1.5 rounded-lg bg-[#A1D0F7] hover:bg-gradient-to-r from-[#A1D0F7] to-[#BAE9F4] text-[#0F2942] font-bold text-[10px] text-center">
                             Live 3D
                         </a>
-                        <a href="simulation.php?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
+                        <a href="simulation?cargo_id=${encodeURIComponent(it.cargo_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#0F2942] hover:bg-slate-800 text-white font-bold text-[10px] text-center">
                             7-Tahap &rarr;
                         </a>
                     </div>
@@ -1329,7 +1330,7 @@ function generateAutoPreGateBatch() {
             customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
         }).then(result => {
             if (result.isConfirmed && res.items && res.items[0]) {
-                window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.items[0].cargo_id)}&mode=autopilot&autostart=1`;
+                window.location.href = `simulation_live?cargo_id=${encodeURIComponent(res.items[0].cargo_id)}&mode=autopilot&autostart=1`;
             } else {
                 window.location.reload();
             }
@@ -1828,7 +1829,7 @@ async function runCargoInputIdempotencyProof() {
             color: '#0F2942'
         }).then(r => {
             if (r.dismiss === Swal.DismissReason.cancel && firstWriteRes?.cargo_id) {
-                window.location.href = `simulation.php?cargo_id=${encodeURIComponent(firstWriteRes.cargo_id)}`;
+                window.location.href = `simulation?cargo_id=${encodeURIComponent(firstWriteRes.cargo_id)}`;
             }
         });
     } catch (err) {
@@ -1943,7 +1944,7 @@ function submitCargoForm(redirectTo = 'sim', allowDuplicate = false) {
                     color: '#0F2942'
                 });
                 setTimeout(() => {
-                    window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
+                    window.location.href = `simulation_live?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
                 }, 450);
                 return;
             }
@@ -2013,17 +2014,17 @@ function submitCargoForm(redirectTo = 'sim', allowDuplicate = false) {
             }).then(result => {
                 if (result.isConfirmed) {
                     if (isSuspectDetected) {
-                        window.location.href = `simulation_live.php?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
+                        window.location.href = `simulation_live?cargo_id=${encodeURIComponent(res.cargo_id)}&xray=${encodeURIComponent(res.xray_result)}&mode=autopilot&autostart=1`;
                     } else if (redirectTo === 'tms') {
-                        window.location.href = `simulation.php?system=tms&cargo_id=${res.cargo_id}`;
+                        window.location.href = `simulation?system=tms&cargo_id=${res.cargo_id}`;
                     } else {
-                        window.location.href = `simulation.php?cargo_id=${res.cargo_id}`;
+                        window.location.href = `simulation?cargo_id=${res.cargo_id}`;
                     }
                 } else if (result.isDenied) {
                     if (isSuspectDetected) {
-                        window.location.href = `simulation.php?cargo_id=${encodeURIComponent(res.cargo_id)}`;
+                        window.location.href = `simulation?cargo_id=${encodeURIComponent(res.cargo_id)}`;
                     } else {
-                        window.location.href = `simulation_live.php?cargo_id=${res.cargo_id}&xray=${res.xray_result}&mode=autopilot&autostart=1`;
+                        window.location.href = `simulation_live?cargo_id=${res.cargo_id}&xray=${res.xray_result}&mode=autopilot&autostart=1`;
                     }
                 } else {
                     window.location.reload();
@@ -2084,7 +2085,7 @@ function submitCargoForm(redirectTo = 'sim', allowDuplicate = false) {
                 customClass: { popup: 'rounded-2xl shadow-2xl border border-gray-200' }
             }).then(r => {
                 if (r.isDenied && dupInfo.cargo_id) {
-                    window.location.href = `simulation.php?cargo_id=${encodeURIComponent(dupInfo.cargo_id)}`;
+                    window.location.href = `simulation?cargo_id=${encodeURIComponent(dupInfo.cargo_id)}`;
                 } else if (r.dismiss === Swal.DismissReason.cancel) {
                     submitCargoForm(redirectTo, true);
                 }
@@ -2369,9 +2370,9 @@ async function refreshRegisteredCargosTable() {
                     </td>
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                            <a href="simulation.php?system=tms&cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs"><i class="fa-solid fa-truck"></i><span>TMS</span></a>
-                            <a href="simulation_live.php?cargo_id=${encodeURIComponent(c.id)}${(Number(c.current_stage || 1) <= 1 && stUpper === 'REGISTERED') ? '&mode=autopilot' : ''}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
-                            <a href="simulation.php?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#1E4E79]"></i><span>7-Tahap</span></a>
+                            <a href="simulation?system=tms&cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all shadow-xs"><i class="fa-solid fa-truck"></i><span>TMS</span></a>
+                            <a href="simulation_live?cargo_id=${encodeURIComponent(c.id)}${(Number(c.current_stage || 1) <= 1 && stUpper === 'REGISTERED') ? '&mode=autopilot' : ''}&autostart=1" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition-all shadow-xs"><i class="fa-solid fa-gamepad text-amber-300"></i><span>Live 3D</span></a>
+                            <a href="simulation?cargo_id=${encodeURIComponent(c.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-all shadow-xs"><i class="fa-solid fa-chart-column text-[#1E4E79]"></i><span>7-Tahap</span></a>
                         </div>
                     </td>
                 </tr>`;

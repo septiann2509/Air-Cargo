@@ -2,17 +2,60 @@ IndexIgnore *
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
-RewriteCond %{REQUEST_URI} ^(.*)/(login|logout)\.php$ [NC]
-RewriteRule ^(login|logout)\.php$ %1/dashboard.php [R=302,L,NC]
+
+# Hanya izinkan metode HTTP GET, HEAD, dan POST
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD|POST)$ [NC]
+RewriteRule .* - [F,L]
 
 # Blokir akses langsung HTTP ke folder internal, sensitif, atau paket deploy
 RewriteRule ^(\.git|config|includes|avsec_agent|deploy_infinityfree|Kriteria\s+Penilaian|Materi|Hardware|Software|Data\s+Integrasi|Data\s+Integration|business\s+analysis|Business\s+Analyst|MATERI\s+UTS)(/|$) - [F,L,NC]
 
-# Blokir seluruh file/folder tersembunyi (dotfile seperti .env, .git, dll.)
+# Blokir directory listing / akses root folder api & assets
+RewriteRule ^(api|assets)/?$ - [F,L,NC]
+
+# Blokir akses HTTP ke skrip generator dokumen CLI
+RewriteRule ^api/(DocxGenerator|generate_docx)\.php$ - [F,L,NC]
+
+# Blokir seluruh file/folder tersembunyi (dotfile seperti .env, .git, .htaccess, dll.)
 RewriteRule (^|/)\. - [F,L]
+
+# Blokir pola serangan umum pada query string (path traversal, null byte, XSS/SQLi probe - raw & URL-encoded)
+RewriteCond %{QUERY_STRING} (\.\./|\.\.\\|%2e%2e|%00|(%3C|<)script|(%3C|<)iframe|javascript:|on(error|load|click)\s*=|union(\s|%20|\+)+select|into(\s|%20|\+)+outfile|benchmark\(|sleep\() [NC]
+RewriteRule .* - [F,L]
+
+# Redirect login/logout ke Clean URL dashboard
+RewriteCond %{REQUEST_URI} ^(.*)/(login|logout)(\.php)?/?$ [NC]
+RewriteRule ^(login|logout)(\.php)?/?$ %1/dashboard [R=302,L,NC]
+
+# Redirect index / index.php ke root folder agar URL bersih
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteCond %{THE_REQUEST} \s/+(.*/)?index(\.php)?[\s?] [NC]
+RewriteCond %{REQUEST_URI} ^(.*)/index(\.php)?/?$ [NC]
+RewriteRule ^index(\.php)?/?$ %1/ [R=302,L,NC]
+
+# Redirect URL halaman .php (selain /api/) ke Clean URL tanpa .php
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteCond %{THE_REQUEST} \s/+[^?\s]*\.php[\s?] [NC]
+RewriteCond %{REQUEST_URI} ^(.*)/([a-zA-Z0-9_-]+)\.php$ [NC]
+RewriteCond %{REQUEST_URI} !/api/ [NC]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^([a-zA-Z0-9_-]+)\.php$ %1/$1 [R=302,L,NC]
+
+# Hapus trailing slash pada Clean URL halaman (agar relative path assets/ dan api/ tetap benar)
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_URI} ^(.*)/([a-zA-Z0-9_-]+)/$
+RewriteRule ^([a-zA-Z0-9_-]+)/$ %1/$1 [R=302,L]
+
+# Rewrite Clean URL tanpa .php ke file .php terkait secara internal
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L,QSA]
 </IfModule>
 
-<FilesMatch "(?i)(\.env|\.sql|\.log|\.md|\.txt|\.zip|\.docx|\.pptx|\.pdf|\.xlsx|\.json|db_online.*\.php)$">
+<FilesMatch "(?i)(\.env|\.sql|\.log|\.md|\.txt|\.zip|\.docx|\.pptx|\.pdf|\.xlsx|\.json|\.bak|\.old|\.orig|\.tmp|\.swp|\.yml|\.yaml|\.ini|\.conf|\.sh|\.bat|\.py|\.lock|db_online.*\.php|error_log|composer\..*|package\..*)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
